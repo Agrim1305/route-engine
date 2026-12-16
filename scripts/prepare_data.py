@@ -22,6 +22,8 @@ SNAPSHOT = "2026-12-17T00:00:00Z"  # OSM data as of this instant, so a re-downlo
 ENDPOINT = "https://overpass-api.de/api/interpreter"
 USER_AGENT = "route-engine-data-prep"
 MAX_SPLIT_DEPTH = 3
+ATTEMPTS = 5
+TRANSIENT_STATUS = {429, 502, 503, 504}
 
 # Drivable classes and the speed (km/h) assumed when a road has no usable maxspeed tag.
 DEFAULT_KMH = {
@@ -79,32 +81,34 @@ def closed_to_cars(tags):
     return False
 
 
-def fetch(query):
+def fetch(query, endpoint, retry_seconds):
     """One Overpass response as (bytes, parsed). Raises TimeoutError if the area is too big."""
     request = urllib.request.Request(
-        ENDPOINT, data=urllib.parse.urlencode({"data": query}).encode(),
+        endpoint, data=urllib.parse.urlencode({"data": query}).encode(),
         headers={"User-Agent": USER_AGENT})
-    for attempt in range(1, 6):
+    for attempt in range(1, ATTEMPTS + 1):
         try:
             with urllib.request.urlopen(request, timeout=300) as response:
                 body = response.read()
             break
         except urllib.error.HTTPError as error:
-            if error.code not in (429, 504):
+            if error.code not in TRANSIENT_STATUS:
                 raise
             print(f"  server busy (HTTP {error.code}), attempt {attempt}", file=sys.stderr)
-            if error.code == 504 and attempt >= 3:
+            if error.code == 504 and attempt >= 3:  # a gateway timeout: the area may be too big
                 raise TimeoutError("HTTP 504 three times") from error
-            time.sleep(30 * attempt)
+        except urllib.error.URLError as error:
+            print(f"  network error ({error.reason}), attempt {attempt}", file=sys.stderr)
+        time.sleep(retry_seconds * attempt)
     else:
-        raise SystemExit("Overpass kept rate limiting; try again later")
+        raise SystemExit(f"Overpass failed {ATTEMPTS} times; try again later")
     parsed = json.loads(body)
     if "runtime error" in parsed.get("remark", ""):  # Overpass reports query timeouts with HTTP 200
         raise TimeoutError(parsed["remark"])
     return body, parsed
 
 
-def download(bbox, date, raw_dir, depth=0):
+def download(bbox, date, raw_dir, endpoint, retry_seconds, depth=0):
     """Raw tile files covering bbox, splitting an area into quarters if it times out."""
     south, west, north, east = bbox
     classes = "|".join(DEFAULT_KMH)
@@ -117,7 +121,7 @@ def download(bbox, date, raw_dir, depth=0):
         return [path]
     print(f"downloading {bbox}", file=sys.stderr)
     try:
-        body, parsed = fetch(query)
+        body, parsed = fetch(query, endpoint, retry_seconds)
     except TimeoutError as error:
         if depth >= MAX_SPLIT_DEPTH:
             raise SystemExit(f"tile {bbox} still times out: {error}") from error
@@ -126,7 +130,8 @@ def download(bbox, date, raw_dir, depth=0):
         mid_lon = round((west + east) / 2, 5)
         quarters = [(south, west, mid_lat, mid_lon), (south, mid_lon, mid_lat, east),
                     (mid_lat, west, north, mid_lon), (mid_lat, mid_lon, north, east)]
-        return [p for q in quarters for p in download(q, date, raw_dir, depth + 1)]
+        return [p for q in quarters
+                for p in download(q, date, raw_dir, endpoint, retry_seconds, depth + 1)]
     base = parsed["osm3s"]["timestamp_osm_base"]
     if base < date:
         raise SystemExit(f"server data ({base}) is older than the snapshot date ({date})")
@@ -221,12 +226,14 @@ def main():
     parser.add_argument("--from-raw", type=pathlib.Path, nargs="+", help="use these files, no download")
     parser.add_argument("--crop", help="south,west,north,east: keep only segments inside this box")
     parser.add_argument("--out", type=pathlib.Path, default=pathlib.Path("data/adelaide.edges.tsv"))
+    parser.add_argument("--endpoint", default=ENDPOINT, help="Overpass interpreter URL")
+    parser.add_argument("--retry-seconds", type=float, default=30, help="base wait between retries")
     args = parser.parse_args()
 
     raw_files = args.from_raw
     if not raw_files:
         args.raw_dir.mkdir(parents=True, exist_ok=True)
-        raw_files = download(BBOX, args.date, args.raw_dir)
+        raw_files = download(BBOX, args.date, args.raw_dir, args.endpoint, args.retry_seconds)
     crop = tuple(float(v) for v in args.crop.split(",")) if args.crop else None
     report = {
         "bbox": BBOX,
