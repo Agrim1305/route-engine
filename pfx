@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Runs the pfx CLI, rebuilding the jar first if any source is newer than it.
+set -euo pipefail
+cd "$(dirname "$0")"
+jar=target/pfx.jar
+if [ ! -f "$jar" ] || [ -n "$(find src pom.xml -newer "$jar" -print -quit)" ]; then
+  mvn -q -B -DskipTests package
+fi
+exec java -jar "$jar" "$@"
