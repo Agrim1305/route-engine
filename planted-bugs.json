@@ -1,0 +1,15 @@
+[
+  {"name": "merged edge forgets the middle segments",
+   "file": "src/main/java/routeengine/graph/GraphBuilder.java",
+   "find": "total += weight[step];", "replace": "total += 0;",
+   "test": "GraphBuilderTest"},
+  {"name": "merges through any node with two roads in and two out",
+   "file": "src/main/java/routeengine/graph/GraphBuilder.java",
+   "find": "return a != b && a != v && b != v && (c == a && d == b || c == b && d == a);",
+   "replace": "return a != b && a != v && b != v;",
+   "test": "GraphBuilderTest"},
+  {"name": "oneway=-1 read as forward",
+   "file": "scripts/prepare_data.py",
+   "find": "return False, True", "replace": "return True, False",
+   "test": "ConversionTest"}
+]
