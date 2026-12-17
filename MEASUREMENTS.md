@@ -102,13 +102,15 @@ OpenStreetMap as of 2026-12-17T00:00:00Z, fetched as one tile of
 4 <!-- claim: results/planted-bugs.json /planted -->: two chain-merging mistakes, a backwards
 `oneway=-1`, and a wrong figure in this file. Run 2026-12-17 on commit `2fa0efb`.
 
-### Not measured or not verified
+### Not measured or not verified, at the end of step 1
 
-- Query time, merged against unmerged. It needs the router (step 2), so the merge decision is open.
+- Query time, merged against unmerged (measured in step 2).
 - That downloading again with the same date gives an identical file.
-- That another machine builds a byte-identical graph. CI has never run: there is no GitHub repo yet.
-- Running on a Java 21 JVM. The code is compiled for 21 but has only run on 25.
+- That another machine builds a byte-identical graph.
+- Running on a Java 21 JVM (CI has done so since the first push).
 - Splitting into tiles against the real Overpass server (only against the test's local one).
+
+The figures above are for graph file version 1. Step 2 changed the format; current sizes are below.
 
 ## Step 2: query time
 
@@ -125,3 +127,79 @@ typical random pair of points.
 Reasoning, in Agrim's words: "A* will save much less than on Pathfinder's walking graph, because the
 estimate divides by the fastest speed (110 km/h) while most roads are 50 to 60 km/h, so it's a weak
 guess."
+
+### Result
+
+- **When and where:** 2026-12-17, commit `90a935a`, same Mac and JDK as step 1.
+- **Conditions:** on AC power. Other apps were not closed. The load average is in each JSON file and
+  was higher than in step 1.
+- **Method:** 1,000 <!-- claim: results/query-time.json /pairs --> random pairs of junctions (seed 1), the same places on both graphs,
+  after 200 <!-- claim: results/query-time.json /warmupPairs --> untimed warm-up pairs, timed 3 <!-- claim: results/query-time.json /rounds --> times over in one JVM with the order rotated. A time
+  covers one search and building its path, not snapping. Pairs where the two graphs gave different
+  travel times: 0 <!-- claim: results/query-time.json /pairsWhereGraphsDisagree -->.
+- The typical pair is 23.3 <!-- claim: results/query-time.json /typicalRoute/medianMinutes --> minutes and 26.5 km <!-- claim: results/query-time.json /typicalRoute/medianKilometers --> apart (medians).
+
+```bash
+./pfx build-graph --report results/graph-build-v2.json
+./pfx build-graph --no-merge --out data/adelaide-unmerged.graph --report results/graph-build-unmerged-v2.json
+./pfx graph-stats --graph merged=data/adelaide.graph --graph unmerged=data/adelaide-unmerged.graph --graph empty=data/empty.graph --runs 10 --out results/graph-stats-v2.json
+./pfx query-bench --graph merged=data/adelaide.graph --graph unmerged=data/adelaide-unmerged.graph --pairs 1000 --warmup 200 --rounds 3 --seed 1 --out results/query-time.json
+./pfx route --file golden/spot-check.json --out results/spot-check.json
+```
+
+| Median time | Merged: predicted | Merged: measured | Unmerged: predicted | Unmerged: measured |
+|---|---|---|---|---|
+| Dijkstra | ~10 ms | 2.8 ms <!-- claim: results/query-time.json /graphs/merged/dijkstra/medianMillis --> | ~50 ms | 12.5 ms <!-- claim: results/query-time.json /graphs/unmerged/dijkstra/medianMillis --> |
+| A* | ~5 ms | 1.8 ms <!-- claim: results/query-time.json /graphs/merged/astar/medianMillis --> | ~25 ms | 8.4 ms <!-- claim: results/query-time.json /graphs/unmerged/astar/medianMillis --> |
+
+### Merged against unmerged
+
+| Measure | Chains merged | Every shape point kept |
+|---|---|---|
+| Nodes | 72,219 <!-- claim: results/graph-stats-v2.json /graphs/merged/nodes --> | 389,121 <!-- claim: results/graph-stats-v2.json /graphs/unmerged/nodes --> |
+| Directed edges | 171,814 <!-- claim: results/graph-stats-v2.json /graphs/merged/edges --> | 722,210 <!-- claim: results/graph-stats-v2.json /graphs/unmerged/edges --> |
+| Graph file | 9.5 MB <!-- claim: results/graph-stats-v2.json /graphs/merged/fileBytes /1e6 --> | 10.4 MB <!-- claim: results/graph-stats-v2.json /graphs/unmerged/fileBytes /1e6 --> |
+| Load time, median of 10 | 46.8 ms <!-- claim: results/graph-stats-v2.json /graphs/merged/loadMillis/median --> | 48.5 ms <!-- claim: results/graph-stats-v2.json /graphs/unmerged/loadMillis/median --> |
+| Live heap after load, median | 17.8 MB <!-- claim: results/graph-stats-v2.json /graphs/merged/heapBytes/median /1e6 --> | 17.0 MB <!-- claim: results/graph-stats-v2.json /graphs/unmerged/heapBytes/median /1e6 --> |
+| Dijkstra, 95th percentile | 5.2 ms <!-- claim: results/query-time.json /graphs/merged/dijkstra/p95Millis --> | 24.7 ms <!-- claim: results/query-time.json /graphs/unmerged/dijkstra/p95Millis --> |
+| A*, 95th percentile | 5.3 ms <!-- claim: results/query-time.json /graphs/merged/astar/p95Millis --> | 26.4 ms <!-- claim: results/query-time.json /graphs/unmerged/astar/p95Millis --> |
+| Smallest margin of the A* estimate below an edge's cost | 1 ms <!-- claim: results/query-time.json /graphs/merged/estimate/smallestMarginMillis --> | 0 ms <!-- claim: results/query-time.json /graphs/unmerged/estimate/smallestMarginMillis --> |
+| Edges at that margin | 22 <!-- claim: results/query-time.json /graphs/merged/estimate/edgesAtSmallestMargin --> | 2 <!-- claim: results/query-time.json /graphs/unmerged/estimate/edgesAtSmallestMargin --> |
+| Edges checked | 171,814 <!-- claim: results/query-time.json /graphs/merged/estimate/edgesChecked --> | 722,210 <!-- claim: results/query-time.json /graphs/unmerged/estimate/edgesChecked --> |
+
+The estimate never exceeded an edge's true cost.
+
+Why routes can start mid-road: if they could only start at junctions, 5,112 <!-- claim: results/query-time.json /graphs/merged/junctionOnlySnapping/moreThan1kmFromAnyNode --> of the
+316,902 <!-- claim: results/query-time.json /graphs/merged/junctionOnlySnapping/distinctShapePoints --> points that merging folds into edges would be refused (over the 1 km snapping limit from
+any junction), and 70,332 <!-- claim: results/query-time.json /graphs/merged/junctionOnlySnapping/moreThan100mFromAnyNode --> would start more than 100 m away. No prediction was asked for.
+
+The merge decision was made on an earlier run, before routes could start mid-road (commit
+`db03cbc`). It showed the same gap in search time.
+
+### Surprises
+
+1. **All four medians came in several times under the prediction.**
+2. **A* saved less than predicted.** It was predicted to take half of Dijkstra's time on a typical
+   pair and takes more than half on both graphs.
+3. **At the 95th percentile A* is slower than Dijkstra on both graphs.** Not explained yet. Left for
+   profiling (step 6), so that the prediction for that step stays blind.
+4. **Merging no longer loads faster or uses less memory.** Storing times along each merged edge made
+   the merged file bigger; it now loads about as fast as the unmerged one and holds more heap. Why the
+   load time rose was not tested. Faster searching is what merging still buys.
+5. These times hint at how much less work A* does than Dijkstra, which is a step 3 prediction, so that
+   one is no longer fully blind. Node counts have not been looked at.
+
+### Spot check against Google Maps (by hand)
+
+Our times assume every road is driven at its speed limit or class default, with no traffic, traffic
+lights or turn delays. The Google columns are typed in by hand by Agrim, not produced by a command, so
+no check covers them. To compare like with like, set Google's departure time to late at night.
+
+| Route | From | To | Our time | Our distance | Google time | Departure set in Google | Link |
+|---|---|---|---|---|---|---|---|
+| Victoria Square to Adelaide Airport | -34.92852,138.60070 | -34.93943,138.53453 | 7.3 min <!-- claim: results/spot-check.json /routes/0/seconds /60 --> | 6.8 km <!-- claim: results/spot-check.json /routes/0/meters /1000 --> | | | [open](https://www.google.com/maps/dir/?api=1&origin=-34.92852,138.60070&destination=-34.93943,138.53453&travelmode=driving) |
+| Elizabeth to Noarlunga Centre | -34.71683,138.66885 | -35.13885,138.49693 | 45.8 min <!-- claim: results/spot-check.json /routes/1/seconds /60 --> | 55.4 km <!-- claim: results/spot-check.json /routes/1/meters /1000 --> | | | [open](https://www.google.com/maps/dir/?api=1&origin=-34.71683,138.66885&destination=-35.13885,138.49693&travelmode=driving) |
+| Victoria Square to Mount Barker | -34.92852,138.60070 | -35.06661,138.85882 | 22.5 min <!-- claim: results/spot-check.json /routes/2/seconds /60 --> | 32.5 km <!-- claim: results/spot-check.json /routes/2/meters /1000 --> | | | [open](https://www.google.com/maps/dir/?api=1&origin=-34.92852,138.60070&destination=-35.06661,138.85882&travelmode=driving) |
+
+These are the snapped points that were routed between. The airport destination is 236 m <!-- claim: results/spot-check.json /routes/0/toSnappedMeters -->
+from the coordinate asked for in `golden/spot-check.json`, the nearest road in the graph.

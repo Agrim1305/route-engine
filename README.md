@@ -1,7 +1,7 @@
 # route-engine
 
 A routing service for Greater Adelaide's driving roads, with a CLI (`pfx`) for checking a change
-before release. In progress: step 1 (map data and graph) of 7. See
+before release. In progress: step 2 (routing) of 7. See
 [DECISIONS.md](DECISIONS.md), [MEASUREMENTS.md](MEASUREMENTS.md) and [FAILURES.md](FAILURES.md).
 
 ## Build the graph
@@ -15,6 +15,22 @@ python3 -I scripts/prepare_data.py
 ```
 
 Needs Java 21 or newer, Maven and Python 3.
+
+## Route
+
+```bash
+./pfx route --file golden/spot-check.json
+```
+
+The file lists `{name, from: [lat, lng], to: [lat, lng]}` pairs.
+
+## Known limits
+
+- About half the road segments have no usable speed limit in the map and use a default speed for
+  their road class: 361,576 <!-- claim: results/graph-build-v2.json /dataPrep/directedSegmentsDefaultSpeed --> of 723,772 <!-- claim: results/graph-build-v2.json /dataPrep/directedSegments --> directed segments.
+- No turn restrictions, traffic lights, turn delays or traffic.
+- Roads are cut off at the edge of the covered box.
+- Single machine. Local measurements are on JDK 25; CI builds and tests on Java 21.
 
 ## Map data
 

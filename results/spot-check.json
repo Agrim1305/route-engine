@@ -1,0 +1,49 @@
+{
+  "run" : {
+    "command" : "pfx route --graph data/adelaide.graph --file golden/spot-check.json --out results/spot-check.json",
+    "date" : "2026-12-17T10:33:07Z",
+    "commit" : "90a935aba62cac75692d6844849460ef0a047060",
+    "dirty" : false,
+    "machine" : "Apple M4, 4 performance + 6 efficiency cores, 16 GiB, macOS 27.0.1",
+    "jdk" : "25.0.4.1+1-LTS Eclipse Adoptium",
+    "jvmFlags" : [ ],
+    "power" : "Now drawing from 'AC Power'",
+    "loadAverage" : "{ 2.78 3.08 2.91 }"
+  },
+  "algorithm" : "dijkstra",
+  "graphSha256" : "bfe3992f6be3de3cf8bc9a19a9ce297df762b3d6ebc7988127f0b8f54b44c06f",
+  "routes" : [ {
+    "name" : "Victoria Square to Adelaide Airport",
+    "from" : [ -34.9285, 138.6007 ],
+    "to" : [ -34.9409, 138.5364 ],
+    "fromSnapped" : [ -34.9285241, 138.600704 ],
+    "fromSnappedMeters" : 2.704498691507697,
+    "toSnapped" : [ -34.9394309, 138.5345296 ],
+    "toSnappedMeters" : 236.1199616566969,
+    "millis" : 440870,
+    "seconds" : 440.87,
+    "meters" : 6767.577575506357
+  }, {
+    "name" : "Elizabeth to Noarlunga Centre",
+    "from" : [ -34.718, 138.669 ],
+    "to" : [ -35.1402, 138.4966 ],
+    "fromSnapped" : [ -34.7168302, 138.6688512 ],
+    "fromSnappedMeters" : 130.78506112842675,
+    "toSnapped" : [ -35.1388524, 138.4969255 ],
+    "toSnappedMeters" : 152.74160251340163,
+    "millis" : 2746527,
+    "seconds" : 2746.527,
+    "meters" : 55422.115726865246
+  }, {
+    "name" : "Victoria Square to Mount Barker",
+    "from" : [ -34.9285, 138.6007 ],
+    "to" : [ -35.0665, 138.859 ],
+    "fromSnapped" : [ -34.9285241, 138.600704 ],
+    "fromSnappedMeters" : 2.704498691507697,
+    "toSnapped" : [ -35.0666072, 138.8588232 ],
+    "toSnappedMeters" : 20.02508869951403,
+    "millis" : 1352250,
+    "seconds" : 1352.25,
+    "meters" : 32543.562313843926
+  } ]
+}

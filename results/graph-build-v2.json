@@ -1,0 +1,44 @@
+{
+  "run" : {
+    "command" : "pfx build-graph --edges data/adelaide.edges.tsv --out data/adelaide.graph --report results/graph-build-v2.json",
+    "date" : "2026-12-17T10:31:30Z",
+    "commit" : "90a935aba62cac75692d6844849460ef0a047060",
+    "dirty" : false,
+    "machine" : "Apple M4, 4 performance + 6 efficiency cores, 16 GiB, macOS 27.0.1",
+    "jdk" : "25.0.4.1+1-LTS Eclipse Adoptium",
+    "jvmFlags" : [ ],
+    "power" : "Now drawing from 'AC Power'",
+    "loadAverage" : "{ 5.13 3.41 2.99 }"
+  },
+  "dataPrep" : {
+    "bbox" : [ -35.35, 138.43, -34.5, 139.1 ],
+    "crop" : null,
+    "snapshotDate" : "2026-12-17T00:00:00Z",
+    "tiles" : [ {
+      "file" : "tile_bb6821d110f8.json",
+      "bytes" : 57144981,
+      "sha256" : "b69fc8960eeefc6e9c2dc7f5da612f6b8de7ff00e6327f2e6b574e4c749c15bf",
+      "bbox" : [ -35.35, 138.43, -34.5, 139.1 ],
+      "downloadedAt" : "2026-12-17T00:12:12Z",
+      "serverTimestampOsmBase" : "2026-12-17T00:10:38Z"
+    } ],
+    "nodes" : 390146,
+    "directedSegments" : 723772,
+    "waysUsed" : 65486,
+    "waysDroppedNoCarAccess" : 157,
+    "waysDroppedReversible" : 0,
+    "directedSegmentsDefaultSpeed" : 361576,
+    "unparsedMaxspeed" : { },
+    "edgeListSha256" : "402e6bbb6b545e5409ec72266c4d2bef974279b6df9355de4445ef6411a143a9"
+  },
+  "merged" : true,
+  "componentNodes" : 389121,
+  "componentSegments" : 722210,
+  "droppedNodes" : 1025,
+  "droppedSegments" : 1562,
+  "nodes" : 72219,
+  "edges" : 171814,
+  "shapePoints" : 550396,
+  "maxSpeedKmh" : 110.0,
+  "sha256" : "bfe3992f6be3de3cf8bc9a19a9ce297df762b3d6ebc7988127f0b8f54b44c06f"
+}

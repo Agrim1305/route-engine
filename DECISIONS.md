@@ -75,17 +75,20 @@ Each entry: what was chosen, what else was considered, and why.
 - **Why:** one-way traps and islands cut off by the box would make random pairs fail for reasons
   unrelated to the router. Unreachable pairs are tested separately on small hand-made graphs.
 
-## 10. Merging chains of shape points (provisional)
-- **Under test:** a point with one road in and one out, or the same two both ways, is folded into
-  one edge that keeps its shape. Merging continues across changes of speed or road class, because
-  the time is summed segment by segment. A ring with no junction keeps one node.
-- **Alternative:** every shape point is a node.
-- **Not decided yet:** query time needs the router (step 2). Merging also makes snapping to the
-  nearest *node* much coarser on long rural roads. Both builds exist until then.
+## 10. Merge chains of shape points, and let routes start mid-road
+- **Chosen:** a point with one road in and one out, or the same two both ways, is folded into one edge
+  that keeps its shape and the time from its start to each point. Merging continues across changes of
+  speed or road class, because the time is summed segment by segment. A ring with no junction keeps one
+  node. Routes can start and end at any folded point, so merging never changes an answer.
+- **Alternatives:** every shape point a node (simpler, searches several times slower); merge but snap
+  only to junctions (simple and fast, but refuses points that are on a road). Figures in
+  MEASUREMENTS.md, step 2.
+- **Why:** search time is what a service pays on every request. The cost is extra code in snapping and
+  at both ends of a search, and it gave back the load-time and memory advantage.
 
 ## 11. Graph file
-- **Chosen:** a small header, then raw little-endian `int` arrays; counts and offsets are validated
-  on load.
+- **Chosen:** a small header, then raw little-endian `int` arrays; counts, offsets and the times along
+  each edge are validated on load. Version 2 added those times.
 - **Alternative:** a serialisation library; or compressing coordinates.
 - **Why:** quick to load, easy to explain, nothing to add to the build.
 
@@ -100,3 +103,21 @@ Each entry: what was chosen, what else was considered, and why.
   `./pfx planted-bugs` breaks a throwaway copy of the code and requires the tests to fail.
 - **Alternative:** trust that green tests mean something; a mutation-testing library.
 - **Why:** a check that has never failed is unproven. A short hand-picked list is enough to read.
+
+## 14. One search loop for Dijkstra and A*
+- **Chosen:** best-first search with a binary heap of `long`s, stale entries skipped when popped, no
+  closed set. A* adds `floor(straight-line distance / fastest speed in the graph)` in ms, using the
+  same coordinates and distance function as edge lengths. Fresh arrays for every search.
+- **Alternatives:** two separate implementations; a closed set; arrays reused between searches.
+- **Why:** edge costs are whole milliseconds rounded up, so they are never below the straight-line
+  time, which makes the floored estimate consistent except for floating-point rounding. Without a
+  closed set, rounding cannot cost optimality anyway. Reusing arrays waits for profiling.
+- **Limit:** A* and Dijkstra share this loop, so comparing them cannot catch a bug inside it. The unit
+  tests also compare both with a separate, deliberately simple Dijkstra.
+
+## 15. Snapping
+- **Chosen:** the nearest node or shape point within 1 km, found through a grid of cells about 275 m
+  across. A two-way road can be joined in either direction.
+- **Alternative:** the nearest position along a road segment.
+- **Why:** the brief asks for nearest-node snapping. Ceiling: on a long straight segment the nearest
+  point can be some way from the true position, and there is no notion of heading or side of the road.
