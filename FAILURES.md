@@ -68,3 +68,10 @@ Figures here come from one-off investigation runs whose output was not saved; th
   almost zero near a pole.
 - **Fix:** queries more than 1 km north or south of every point return at once. Tests and CI now have
   time limits, because nothing would have stopped this hang. **Broken:** `05ac5da`. **Commit:** `dfabb57`
+
+## 7. A new graph format crashed commands on the old data file (2026-12-17)
+- **Noticed:** the first run of `pfx route` printed a stack trace on the graph built in step 1.
+- **Root cause:** author's mistake (Claude): the file format changed, and `./pfx` rebuilds the
+  program but not the data.
+- **Fix:** the message says to rebuild, and a command that cannot run prints one line and exits 2.
+  Step 4's `serve` must rebuild an old graph itself. **Commit:** `9eb82db`
