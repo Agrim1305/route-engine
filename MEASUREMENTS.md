@@ -392,3 +392,20 @@ check saw each.
 | Every road costs a second more, in the loop both routers share | missed | caught |
 
 Neither check is enough alone.
+
+### The chord estimate, applied: before and after
+
+#### Prediction
+
+Agrim, 2026-12-17, committed before the runs below. The study above had already timed the chord on the
+merged graph, so the prediction is for the graph with every shape point kept, which had not been timed
+with it. It is informed by the study, not blind.
+
+| Measure | Predicted |
+|---|---|
+| A* median query time, every shape point kept, with the chord (8.4 ms before) | ~7.1 ms |
+
+Reasoning, in Agrim's words: "on the merged graph, the cheaper estimate cut A*'s median by about 15%
+(1.75 ms down to 1.5 ms). The shape-point graph does the same estimate work per node, just over many
+more nodes, so expect a similar 15% saving: 8.4 ms × 0.85 ≈ 7.1 ms. If it comes out much better or
+worse than that, the difference is your next story."
