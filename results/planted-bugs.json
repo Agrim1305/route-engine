@@ -1,14 +1,14 @@
 {
   "run" : {
     "command" : "pfx planted-bugs --bugs planted-bugs.json --out results/planted-bugs.json",
-    "date" : "2026-12-17T00:18:22Z",
-    "commit" : "42deae1b4360b10086cd30e8254bcedec76500db",
+    "date" : "2026-12-17T00:23:21Z",
+    "commit" : "8cba208610c638a7e4ccc75999bcad9900fdeba5",
     "dirty" : false,
     "machine" : "Apple M4, 4 performance + 6 efficiency cores, 16 GiB, macOS 27.0.1",
     "jdk" : "25.0.4.1+1-LTS Eclipse Adoptium",
     "jvmFlags" : [ ],
     "power" : "Now drawing from 'AC Power'",
-    "loadAverage" : "{ 2.83 3.01 2.69 }"
+    "loadAverage" : "{ 2.79 3.18 2.96 }"
   },
   "bugs" : [ {
     "name" : "merged edge forgets the middle segments",
@@ -37,7 +37,7 @@
     "test" : "ClaimsTest",
     "passesWithoutBug" : true,
     "caught" : true,
-    "firstFailure" : "ClaimsTest.everyFigureInTheDocsMatchesItsSavedResult:22 expected: <[]> but was: <[MEASUREMENTS.md:43: says 72,000 but results/graph-stats.json /graphs/merged/nodes gives 72219]>"
+    "firstFailure" : "ClaimsTest.everyFigureInTheDocsMatchesItsSavedResult:22 expected: <[]> but was: <[MEASUREMENTS.md:45: says 72,000 but results/graph-stats.json /graphs/merged/nodes gives 72219]>"
   } ],
   "planted" : 4,
   "caught" : 4

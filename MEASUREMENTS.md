@@ -96,7 +96,7 @@ OpenStreetMap as of 2026-12-17T00:00:00Z, fetched as one tile of
 `planted-bugs.json`, and requires the named test to fail (and to pass without the bug). Caught:
 4 <!-- claim: results/planted-bugs.json /caught --> of
 4 <!-- claim: results/planted-bugs.json /planted -->: two chain-merging mistakes, a backwards
-`oneway=-1`, and a wrong figure in this file. Run 2026-12-17 on commit `42deae1`.
+`oneway=-1`, and a wrong figure in this file. Run 2026-12-17 on commit `8cba208`.
 
 ### Not measured or not verified
 
