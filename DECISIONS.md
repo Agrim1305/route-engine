@@ -112,8 +112,9 @@ Each entry: what was chosen, what else was considered, and why.
 - **Why:** edge costs are whole milliseconds rounded up, so they are never below the straight-line
   time, which makes the floored estimate consistent except for floating-point rounding. Without a
   closed set, rounding cannot cost optimality anyway. Reusing arrays waits for profiling.
-- **Limit:** A* and Dijkstra share this loop, so comparing them cannot catch a bug inside it. The unit
-  tests also compare both with a separate, deliberately simple Dijkstra.
+- **Limit:** A* and Dijkstra share this loop, so comparing them cannot catch a bug that changes both
+  answers the same way. The golden routes and a separate, deliberately simple Dijkstra in the unit
+  tests cover that. (This first said "a bug inside it"; a planted early stop showed that too strong.)
 
 ## 15. Snapping
 - **Chosen:** the nearest node or shape point within 1 km, found through a grid of cells about 275 m
@@ -123,3 +124,14 @@ Each entry: what was chosen, what else was considered, and why.
   point can be some way from the true position. The 1 km limit is to a mapped point, so a few long
   straight stretches refuse a coordinate that is on the road. There is no notion of heading or side of
   the road.
+
+## 16. What `pfx verify` checks
+- **Chosen:** A* against Dijkstra on seeded random pairs of road points, mid-road included, requiring
+  the same whole milliseconds; then 20 named routes within 1% of recorded times. Exit 0 passed, 1 a
+  check failed, 2 it could not run.
+- **Alternatives:** junction pairs only; a tolerance between the routers; expected times taken from a
+  map service.
+- **Why:** mid-road places run code that junction pairs never reach. The two routers share the weights,
+  so any difference at all is a bug. The times are deterministic, so 1% only allows for trivial change;
+  a new map download may need the golden times recorded again. Times from this engine detect change
+  only; times from a map service would include traffic and lights, which are not modelled.

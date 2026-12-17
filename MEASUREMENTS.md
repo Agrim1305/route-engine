@@ -374,3 +374,18 @@ per node, as guessed. On A*'s slowest routes it examines most of the nodes Dijks
 "nearly as many".
 
 Not studied: the unmerged graph.
+
+### Planted bugs `pfx verify` must catch
+
+`./pfx planted-bugs --out results/planted-bugs-step3.json`: 13 <!-- claim: results/planted-bugs-step3.json /planted --> bugs planted one at a time in a throwaway copy,
+13 <!-- claim: results/planted-bugs-step3.json /caught --> caught. Four of them are judged by `pfx verify` on the small test graph; the file records which
+check saw each.
+
+| Planted bug | A* against Dijkstra | Golden routes |
+|---|---|---|
+| A* estimate can exceed the true time | caught | missed |
+| Search stops at the first way found to the goal | caught | missed |
+| A start part-way along a road ignores the part already driven | missed | caught |
+| Every road costs a second more, in the loop both routers share | missed | caught |
+
+Neither check is enough alone.
