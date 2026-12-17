@@ -62,10 +62,7 @@ final class GraphStats implements Callable<Integer> {
             summarise(entry.putObject("loadMillis"),
                     loads.stream().mapToDouble(s -> s.get("loadNanos").asLong() / 1e6).toArray());
             summarise(entry.putObject("heapBytes"),
-                    loads.stream().mapToDouble(s -> s.get("heapAfterBytes").asLong()).toArray());
-            summarise(entry.putObject("graphHeapBytes"), loads.stream()
-                    .mapToDouble(s -> s.get("heapAfterBytes").asLong() - s.get("heapBeforeBytes").asLong())
-                    .toArray());
+                    loads.stream().mapToDouble(x -> x.get("heapBytes").asLong()).toArray());
             summary.append(String.format("%s: %d nodes, %d edges, %d bytes, median load %.1f ms; ",
                     graph.getKey(), first.get("nodes").asInt(), first.get("edges").asInt(),
                     Files.size(graph.getValue()), entry.at("/loadMillis/median").asDouble()));

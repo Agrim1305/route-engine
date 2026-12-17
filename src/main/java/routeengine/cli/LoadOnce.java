@@ -20,16 +20,14 @@ final class LoadOnce implements Callable<Integer> {
     @Override
     public Integer call() throws IOException {
         MemoryMXBean memory = ManagementFactory.getMemoryMXBean();
-        long before = liveHeap(memory);
         long start = System.nanoTime();
         Graph graph = Graph.load(file);
         long nanos = System.nanoTime() - start;
-        long after = liveHeap(memory);
+        long heap = liveHeap(memory);
 
         ObjectNode result = Output.JSON.createObjectNode();
         result.put("loadNanos", nanos);
-        result.put("heapBeforeBytes", before);
-        result.put("heapAfterBytes", after);
+        result.put("heapBytes", heap); // the whole JVM's live heap with the graph loaded
         result.put("maxHeapBytes", Runtime.getRuntime().maxMemory());
         result.put("gc", String.join(", ", ManagementFactory.getGarbageCollectorMXBeans().stream()
                 .map(GarbageCollectorMXBean::getName).toList()));
