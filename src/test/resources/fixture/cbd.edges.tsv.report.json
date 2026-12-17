@@ -1,0 +1,38 @@
+{
+  "bbox": [
+    -35.35,
+    138.43,
+    -34.5,
+    139.1
+  ],
+  "crop": [
+    -34.94,
+    138.575,
+    -34.895,
+    138.625
+  ],
+  "snapshotDate": "2026-12-17T00:00:00Z",
+  "tiles": [
+    {
+      "file": "tile_bb6821d110f8.json",
+      "bytes": 57144981,
+      "sha256": "b69fc8960eeefc6e9c2dc7f5da612f6b8de7ff00e6327f2e6b574e4c749c15bf",
+      "bbox": [
+        -35.35,
+        138.43,
+        -34.5,
+        139.1
+      ],
+      "downloadedAt": "2026-12-17T00:12:12Z",
+      "serverTimestampOsmBase": "2026-12-17T00:10:38Z"
+    }
+  ],
+  "nodes": 10804,
+  "directedSegments": 17022,
+  "waysUsed": 2805,
+  "waysDroppedNoCarAccess": 157,
+  "waysDroppedReversible": 0,
+  "directedSegmentsDefaultSpeed": 3969,
+  "unparsedMaxspeed": {},
+  "edgeListSha256": "308d71a8700a3842d32b607941f6ca1259d22510b8cd782a68c628241af7d820"
+}

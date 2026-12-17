@@ -1,0 +1,6 @@
+cbd.edges.tsv is derived from OpenStreetMap data for the Adelaide CBD and North Adelaide.
+(c) OpenStreetMap contributors, Open Database Licence (ODbL) 1.0
+https://www.openstreetmap.org/copyright
+
+Recreate with:
+python3 -I scripts/prepare_data.py --crop=-34.940,138.575,-34.895,138.625 --out src/test/resources/fixture/cbd.edges.tsv
