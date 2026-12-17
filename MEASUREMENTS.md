@@ -197,9 +197,9 @@ no check covers them. To compare like with like, set Google's departure time to 
 
 | Route | From | To | Our time | Our distance | Google time | Departure set in Google | Link |
 |---|---|---|---|---|---|---|---|
-| Victoria Square to Adelaide Airport | -34.92852,138.60070 | -34.93943,138.53453 | 7.3 min <!-- claim: results/spot-check.json /routes/0/seconds /60 --> | 6.8 km <!-- claim: results/spot-check.json /routes/0/meters /1000 --> | | | [open](https://www.google.com/maps/dir/?api=1&origin=-34.92852,138.60070&destination=-34.93943,138.53453&travelmode=driving) |
-| Elizabeth to Noarlunga Centre | -34.71683,138.66885 | -35.13885,138.49693 | 45.8 min <!-- claim: results/spot-check.json /routes/1/seconds /60 --> | 55.4 km <!-- claim: results/spot-check.json /routes/1/meters /1000 --> | | | [open](https://www.google.com/maps/dir/?api=1&origin=-34.71683,138.66885&destination=-35.13885,138.49693&travelmode=driving) |
-| Victoria Square to Mount Barker | -34.92852,138.60070 | -35.06661,138.85882 | 22.5 min <!-- claim: results/spot-check.json /routes/2/seconds /60 --> | 32.5 km <!-- claim: results/spot-check.json /routes/2/meters /1000 --> | | | [open](https://www.google.com/maps/dir/?api=1&origin=-34.92852,138.60070&destination=-35.06661,138.85882&travelmode=driving) |
+| Victoria Square to Adelaide Airport | -34.92852,138.60070 | -34.93943,138.53453 | 7.3 min <!-- claim: results/spot-check.json /routes/0/seconds /60 --> | 6.8 km <!-- claim: results/spot-check.json /routes/0/meters /1000 --> | | 2:00 am, weekday | [open](https://www.google.com/maps/dir/?api=1&origin=-34.92852,138.60070&destination=-34.93943,138.53453&travelmode=driving) |
+| Elizabeth to Noarlunga Centre | -34.71683,138.66885 | -35.13885,138.49693 | 45.8 min <!-- claim: results/spot-check.json /routes/1/seconds /60 --> | 55.4 km <!-- claim: results/spot-check.json /routes/1/meters /1000 --> | | 2:00 am, weekday | [open](https://www.google.com/maps/dir/?api=1&origin=-34.71683,138.66885&destination=-35.13885,138.49693&travelmode=driving) |
+| Victoria Square to Mount Barker | -34.92852,138.60070 | -35.06661,138.85882 | 22.5 min <!-- claim: results/spot-check.json /routes/2/seconds /60 --> | 32.5 km <!-- claim: results/spot-check.json /routes/2/meters /1000 --> | | 2:00 am, weekday | [open](https://www.google.com/maps/dir/?api=1&origin=-34.92852,138.60070&destination=-35.06661,138.85882&travelmode=driving) |
 
 These are the snapped points that were routed between. The airport destination is 236 m <!-- claim: results/spot-check.json /routes/0/toSnappedMeters -->
 from the coordinate asked for in `golden/spot-check.json`, the nearest road in the graph.
@@ -232,3 +232,22 @@ No prediction was given for why A* is slower on the slowest routes. Claude's gue
 measuring: most of the extra cost is the estimate's arithmetic (a `StrictMath` haversine for every
 node the search reaches), and on A*'s slowest routes it reaches nearly as many nodes as Dijkstra, so
 it pays that cost and saves little.
+
+### Result: A* against Dijkstra
+
+`pfx verify --out results/verify.json`: seed 1, 1,000 <!-- claim: results/verify.json /pairs --> pairs of road
+points (mid-road included), 20 <!-- claim: results/verify.json /golden/routes --> golden routes, commit and
+machine as stamped in the file.
+
+| Measure | Predicted | Result |
+|---|---|---|
+| Pairs where the travel times differ | 0 | 0 <!-- claim: results/verify.json /mismatches --> |
+| Fewer nodes A* examines, median pair | about 40% | 47.8% <!-- claim: results/verify.json /work/medianFewerNodesPercent --> |
+| Fewer nodes A* examines, all pairs added up | about 40% | 41.8% <!-- claim: results/verify.json /work/totalFewerNodesPercent --> |
+
+Golden routes off by more than the tolerance: 0 <!-- claim: results/verify.json /golden/failed -->.
+Nodes examined a second time by either search: 0 <!-- claim: results/verify.json /work/reopened -->.
+
+The two "fewer nodes" figures answer different questions, and the prediction did not say which, so
+both are shown. A* examined more of the network than predicted it would skip on the median pair; in
+total it is close to the prediction.
