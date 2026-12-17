@@ -95,9 +95,11 @@ public final class SearchRouter implements Router {
         Arrays.fill(cost, Integer.MAX_VALUE);
         Arrays.fill(toGo, estimating ? -1 : 0);
         LongHeap queue = new LongHeap(); // (cost + estimate) in the high half, node in the low half
+        int reached = 0;
         for (End start : starts) {
             int v = start.node;
             if (start.millis < cost[v]) {
+                reached += cost[v] == Integer.MAX_VALUE ? 1 : 0;
                 cost[v] = start.millis;
                 via[v] = -1;
                 if (toGo[v] < 0) {
@@ -106,7 +108,9 @@ public final class SearchRouter implements Router {
                 queue.push((long) (start.millis + toGo[v]) << 32 | v);
             }
         }
+        boolean[] examined = new boolean[n];
         int expanded = 0;
+        int reopened = 0;
         while (!queue.isEmpty()) {
             long head = queue.pop();
             int u = (int) head;
@@ -124,16 +128,19 @@ public final class SearchRouter implements Router {
                 break; // nothing still queued can finish sooner
             }
             expanded++;
+            reopened += examined[u] ? 1 : 0;
+            examined[u] = true;
             for (int e = graph.offsets[u]; e < graph.offsets[u + 1]; e++) {
                 int v = graph.targets[e];
-                int reached = cost[u] + graph.weights[e];
-                if (reached < cost[v]) {
-                    cost[v] = reached;
+                int time = cost[u] + graph.weights[e];
+                if (time < cost[v]) {
+                    reached += cost[v] == Integer.MAX_VALUE ? 1 : 0;
+                    cost[v] = time;
                     via[v] = e;
                     if (toGo[v] < 0) {
                         toGo[v] = estimate(graph, v, to.latE7(), to.lonE7());
                     }
-                    queue.push((long) (reached + toGo[v]) << 32 | v);
+                    queue.push((long) (time + toGo[v]) << 32 | v);
                 }
             }
         }
@@ -151,7 +158,7 @@ public final class SearchRouter implements Router {
                 }
             }
         }
-        return Optional.of(path.route(best, expanded));
+        return Optional.of(path.route(best, new Work(expanded, reached, reopened)));
     }
 
     private End[] ends(Place place, boolean leaving) {
@@ -217,12 +224,12 @@ public final class SearchRouter implements Router {
             }
         }
 
-        Route route(int millis, int expanded) {
+        Route route(int millis, Work work) {
             double meters = 0;
             for (int i = 1; i < lat.size(); i++) {
                 meters += Geo.meters(lat.get(i - 1), lon.get(i - 1), lat.get(i), lon.get(i));
             }
-            return new Route(millis, meters, expanded, lat.toArray(), lon.toArray());
+            return new Route(millis, meters, work, lat.toArray(), lon.toArray());
         }
     }
 }

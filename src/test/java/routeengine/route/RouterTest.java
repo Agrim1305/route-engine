@@ -66,9 +66,20 @@ class RouterTest {
                 Router.Route route = router.route(place, place).orElseThrow();
                 assertEquals(0, route.millis());
                 assertEquals(0, route.meters());
-                assertEquals(0, route.nodesExpanded());
+                // A mid-road point is reached from both ends of its road.
+                assertEquals(new Router.Work(0, point == 1 ? 2 : 1, 0), route.work());
                 assertPasses(list, route, point);
             }
+        }
+    }
+
+    @Test
+    void countsTheNodesItExaminedAndReached() {
+        EdgeList list = TestRoads.withNodes(4).twoWay(0, 1, 50).twoWay(1, 2, 50).twoWay(2, 3, 50).edgeList();
+        Graph g = GraphBuilder.build(list, false).graph();
+        for (SearchRouter router : routers(g)) { // on a line both look at the same nodes
+            // 0, 1 and 2 have their edges examined; 3, the goal, is reached but not examined.
+            assertEquals(new Router.Work(3, 4, 0), router.route(0, 3).orElseThrow().work());
         }
     }
 
