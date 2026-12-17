@@ -182,7 +182,8 @@ The merge decision was made on an earlier run, before routes could start mid-roa
 2. **A* saved less than predicted.** It was predicted to take half of Dijkstra's time on a typical
    pair and takes more than half on both graphs.
 3. **At the 95th percentile A* is slower than Dijkstra on both graphs.** Not explained yet. Left for
-   profiling (step 6), so that the prediction for that step stays blind.
+   profiling (step 6), so that the prediction for that step stays blind. (Explained and fixed in
+   step 3.)
 4. **Merging no longer loads faster or uses less memory.** Storing times along each merged edge made
    the merged file bigger; it now loads about as fast as the unmerged one and holds more heap. Why the
    load time rose was not tested. Faster searching is what merging still buys.
@@ -192,17 +193,41 @@ The merge decision was made on an earlier run, before routes could start mid-roa
 ### Spot check against Google Maps (by hand)
 
 Our times assume every road is driven at its speed limit or class default, with no traffic, traffic
-lights or turn delays. The Google columns are typed in by hand by Agrim, not produced by a command, so
-no check covers them. To compare like with like, set Google's departure time to late at night.
+lights or turn delays. The Google columns are Agrim's, typed in by hand: departure set to 2:00 am on
+a weekday, checked 17 December 2026. No command produces them, so no check covers them or the ratios.
+**Google was given place names, not coordinates** ("Noarlunga Railway Station" for the second route),
+so its trips start and end where it chose, not exactly where ours do.
 
-| Route | From | To | Our time | Our distance | Google time | Departure set in Google | Link |
-|---|---|---|---|---|---|---|---|
-| Victoria Square to Adelaide Airport | -34.92852,138.60070 | -34.93943,138.53453 | 7.3 min <!-- claim: results/spot-check.json /routes/0/seconds /60 --> | 6.8 km <!-- claim: results/spot-check.json /routes/0/meters /1000 --> | | 2:00 am, weekday | [open](https://www.google.com/maps/dir/?api=1&origin=-34.92852,138.60070&destination=-34.93943,138.53453&travelmode=driving) |
-| Elizabeth to Noarlunga Centre | -34.71683,138.66885 | -35.13885,138.49693 | 45.8 min <!-- claim: results/spot-check.json /routes/1/seconds /60 --> | 55.4 km <!-- claim: results/spot-check.json /routes/1/meters /1000 --> | | 2:00 am, weekday | [open](https://www.google.com/maps/dir/?api=1&origin=-34.71683,138.66885&destination=-35.13885,138.49693&travelmode=driving) |
-| Victoria Square to Mount Barker | -34.92852,138.60070 | -35.06661,138.85882 | 22.5 min <!-- claim: results/spot-check.json /routes/2/seconds /60 --> | 32.5 km <!-- claim: results/spot-check.json /routes/2/meters /1000 --> | | 2:00 am, weekday | [open](https://www.google.com/maps/dir/?api=1&origin=-34.92852,138.60070&destination=-35.06661,138.85882&travelmode=driving) |
+| Route | From | To | Our time | Our distance | Google typically | Google distance | Google time ÷ ours | Link |
+|---|---|---|---|---|---|---|---|---|
+| Victoria Square to Adelaide Airport | -34.92852,138.60070 | -34.93943,138.53453 | 7.3 min <!-- claim: results/spot-check.json /routes/0/seconds /60 --> | 6.8 km <!-- claim: results/spot-check.json /routes/0/meters /1000 --> | 10 min | 5.7 km | 1.36 | [open](https://www.google.com/maps/dir/?api=1&origin=-34.92852,138.60070&destination=-34.93943,138.53453&travelmode=driving) |
+| Elizabeth to Noarlunga Centre | -34.71683,138.66885 | -35.13885,138.49693 | 45.8 min <!-- claim: results/spot-check.json /routes/1/seconds /60 --> | 55.4 km <!-- claim: results/spot-check.json /routes/1/meters /1000 --> | 50 min to 1 hr, via M2 | 55.6 km | 1.09 to 1.31 | [open](https://www.google.com/maps/dir/?api=1&origin=-34.71683,138.66885&destination=-35.13885,138.49693&travelmode=driving) |
+| Victoria Square to Mount Barker | -34.92852,138.60070 | -35.06661,138.85882 | 22.5 min <!-- claim: results/spot-check.json /routes/2/seconds /60 --> | 32.5 km <!-- claim: results/spot-check.json /routes/2/meters /1000 --> | 30 to 45 min, via M1 | 34.7 km | 1.33 to 2.00 | [open](https://www.google.com/maps/dir/?api=1&origin=-34.92852,138.60070&destination=-35.06661,138.85882&travelmode=driving) |
 
-These are the snapped points that were routed between. The airport destination is 236 m <!-- claim: results/spot-check.json /routes/0/toSnappedMeters -->
-from the coordinate asked for in `golden/spot-check.json`, the nearest road in the graph.
+From and To are the snapped points our routes ran between. The airport destination is 236 m <!-- claim: results/spot-check.json /routes/0/toSnappedMeters -->
+from the coordinate asked for in `golden/spot-check.json`, the nearest road in the graph. The links
+send our coordinates to Google, so they show a slightly different trip from the figures above.
+
+**Observation** (three routes, one departure setting, checked once: not a finding). Our time is under
+the low end of Google's on all three: by 8% to Noarlunga, 25% to Mount Barker and 27% to the airport
+(1 − ours ÷ Google's low end). A model with no traffic lights, turns or acceleration should be out in
+that direction. The size of the gap does **not** follow the road type here: going by the road names
+on our own paths, the Mount Barker route is mostly South Eastern Freeway, while the Noarlunga route
+runs mostly on Main North Road and South Road before the Southern Expressway. Google's Mount Barker
+route is 2.2 km longer than ours, so it may not take the same roads. (The road names are from a
+one-off look at our paths whose output was not saved.)
+
+**The airport route is longer than Google's: 6.8 km against 5.7 km.** Our endpoint is not the
+terminal. The coordinate we asked for is a few hundred metres from the terminal building, and the
+roads closest to it are car park, forecourt and airside roads tagged `highway=service`, which the
+graph leaves out (DECISIONS.md, entry 4). It therefore snaps to a point on the other side, which
+our route reaches by driving well past the turn into the airport and along the one-way Western Link
+Road. Routed to the terminal building instead
+(`pfx route --file golden/airport-terminal.json --out results/spot-check-airport.json`; the point is
+the centre of OpenStreetMap's terminal outline), ours is
+6.1 km <!-- claim: results/spot-check-airport.json /routes/0/meters /1000 --> and
+6.6 min <!-- claim: results/spot-check-airport.json /routes/0/seconds /60 -->. The remaining 0.4 km
+is not explained: we do not know where Google's route ended.
 
 ### Do the checks catch anything?
 
@@ -343,7 +368,7 @@ changes one thing and times the result. A* supplied does exactly the same queue 
 runs its whole search in less time per node than the profile leaves to A*'s queue and loop, so some of
 the estimate's cost is evidently booked there. The priority queue is the largest cost in every variant.
 
-**6. Candidate fix, measured but not applied.** Milliseconds:
+**6. Candidate fix, measured before it was applied.** Milliseconds:
 
 | | Run 1 | Run 2 | Run 3 |
 |---|---|---|---|
@@ -409,3 +434,106 @@ Reasoning, in Agrim's words: "on the merged graph, the cheaper estimate cut A*'s
 (1.75 ms down to 1.5 ms). The shape-point graph does the same estimate work per node, just over many
 more nodes, so expect a similar 15% saving: 8.4 ms × 0.85 ≈ 7.1 ms. If it comes out much better or
 worse than that, the difference is your next story."
+
+#### Result
+
+- **When and where:** 2026-12-17. "Before" is commit `0e0d4de` (great-circle estimate), "after" is
+  commit `97a4b8b` (chord). Same Mac, JDK, graph files, seed and pairs.
+- **Conditions:** **on battery power**, unlike the earlier runs in this file, with other apps open and
+  the load average stamped in each result. Before and after runs alternated, one JVM each. The "before"
+  medians are close to step 2's, which were taken on mains power.
+- **Commands,** three times each:
+
+```bash
+./pfx query-bench --graph merged=data/adelaide.graph --graph unmerged=data/adelaide-unmerged.graph --pairs 1000 --warmup 200 --rounds 3 --seed 1 --out results/query-time-before-N.json
+./pfx query-bench --graph merged=data/adelaide.graph --graph unmerged=data/adelaide-unmerged.graph --pairs 1000 --warmup 200 --rounds 3 --seed 1 --out results/query-time-chord-N.json
+./pfx astar-study --graph merged=data/adelaide.graph --graph unmerged=data/adelaide-unmerged.graph --out results/astar-study-chord-N.json
+```
+
+The first is run in a checkout of `0e0d4de`, the other two here. Milliseconds, `query-bench`:
+
+| ms | Before, run 1 | run 2 | run 3 | After, run 1 | run 2 | run 3 |
+|---|---|---|---|---|---|---|
+| Merged, A*, median | 1.73 <!-- claim: results/query-time-before-1.json /graphs/merged/astar/medianMillis --> | 1.72 <!-- claim: results/query-time-before-2.json /graphs/merged/astar/medianMillis --> | 1.73 <!-- claim: results/query-time-before-3.json /graphs/merged/astar/medianMillis --> | 1.40 <!-- claim: results/query-time-chord-1.json /graphs/merged/astar/medianMillis --> | 1.37 <!-- claim: results/query-time-chord-2.json /graphs/merged/astar/medianMillis --> | 1.33 <!-- claim: results/query-time-chord-3.json /graphs/merged/astar/medianMillis --> |
+| Merged, A*, 95th percentile | 5.22 <!-- claim: results/query-time-before-1.json /graphs/merged/astar/p95Millis --> | 5.17 <!-- claim: results/query-time-before-2.json /graphs/merged/astar/p95Millis --> | 5.19 <!-- claim: results/query-time-before-3.json /graphs/merged/astar/p95Millis --> | 4.30 <!-- claim: results/query-time-chord-1.json /graphs/merged/astar/p95Millis --> | 4.23 <!-- claim: results/query-time-chord-2.json /graphs/merged/astar/p95Millis --> | 4.09 <!-- claim: results/query-time-chord-3.json /graphs/merged/astar/p95Millis --> |
+| Merged, Dijkstra, median | 2.82 <!-- claim: results/query-time-before-1.json /graphs/merged/dijkstra/medianMillis --> | 2.77 <!-- claim: results/query-time-before-2.json /graphs/merged/dijkstra/medianMillis --> | 2.79 <!-- claim: results/query-time-before-3.json /graphs/merged/dijkstra/medianMillis --> | 2.63 <!-- claim: results/query-time-chord-1.json /graphs/merged/dijkstra/medianMillis --> | 2.60 <!-- claim: results/query-time-chord-2.json /graphs/merged/dijkstra/medianMillis --> | 2.52 <!-- claim: results/query-time-chord-3.json /graphs/merged/dijkstra/medianMillis --> |
+| Merged, Dijkstra, 95th percentile | 5.14 <!-- claim: results/query-time-before-1.json /graphs/merged/dijkstra/p95Millis --> | 5.07 <!-- claim: results/query-time-before-2.json /graphs/merged/dijkstra/p95Millis --> | 5.08 <!-- claim: results/query-time-before-3.json /graphs/merged/dijkstra/p95Millis --> | 4.82 <!-- claim: results/query-time-chord-1.json /graphs/merged/dijkstra/p95Millis --> | 4.73 <!-- claim: results/query-time-chord-2.json /graphs/merged/dijkstra/p95Millis --> | 4.61 <!-- claim: results/query-time-chord-3.json /graphs/merged/dijkstra/p95Millis --> |
+| Unmerged, A*, median | 8.09 <!-- claim: results/query-time-before-1.json /graphs/unmerged/astar/medianMillis --> | 8.05 <!-- claim: results/query-time-before-2.json /graphs/unmerged/astar/medianMillis --> | 8.06 <!-- claim: results/query-time-before-3.json /graphs/unmerged/astar/medianMillis --> | 6.02 <!-- claim: results/query-time-chord-1.json /graphs/unmerged/astar/medianMillis --> | 6.03 <!-- claim: results/query-time-chord-2.json /graphs/unmerged/astar/medianMillis --> | 5.83 <!-- claim: results/query-time-chord-3.json /graphs/unmerged/astar/medianMillis --> |
+| Unmerged, A*, 95th percentile | 25.34 <!-- claim: results/query-time-before-1.json /graphs/unmerged/astar/p95Millis --> | 25.39 <!-- claim: results/query-time-before-2.json /graphs/unmerged/astar/p95Millis --> | 25.35 <!-- claim: results/query-time-before-3.json /graphs/unmerged/astar/p95Millis --> | 19.48 <!-- claim: results/query-time-chord-1.json /graphs/unmerged/astar/p95Millis --> | 19.19 <!-- claim: results/query-time-chord-2.json /graphs/unmerged/astar/p95Millis --> | 18.63 <!-- claim: results/query-time-chord-3.json /graphs/unmerged/astar/p95Millis --> |
+| Unmerged, Dijkstra, median | 12.35 <!-- claim: results/query-time-before-1.json /graphs/unmerged/dijkstra/medianMillis --> | 12.23 <!-- claim: results/query-time-before-2.json /graphs/unmerged/dijkstra/medianMillis --> | 12.19 <!-- claim: results/query-time-before-3.json /graphs/unmerged/dijkstra/medianMillis --> | 11.23 <!-- claim: results/query-time-chord-1.json /graphs/unmerged/dijkstra/medianMillis --> | 11.31 <!-- claim: results/query-time-chord-2.json /graphs/unmerged/dijkstra/medianMillis --> | 10.98 <!-- claim: results/query-time-chord-3.json /graphs/unmerged/dijkstra/medianMillis --> |
+| Unmerged, Dijkstra, 95th percentile | 24.32 <!-- claim: results/query-time-before-1.json /graphs/unmerged/dijkstra/p95Millis --> | 24.33 <!-- claim: results/query-time-before-2.json /graphs/unmerged/dijkstra/p95Millis --> | 24.14 <!-- claim: results/query-time-before-3.json /graphs/unmerged/dijkstra/p95Millis --> | 22.10 <!-- claim: results/query-time-chord-1.json /graphs/unmerged/dijkstra/p95Millis --> | 22.38 <!-- claim: results/query-time-chord-2.json /graphs/unmerged/dijkstra/p95Millis --> | 21.84 <!-- claim: results/query-time-chord-3.json /graphs/unmerged/dijkstra/p95Millis --> |
+
+**Against the prediction.** A* on the graph with every shape point kept was predicted at about 7.1 ms
+and took 6.02, 6.03 and 5.83 ms (table above): 25 to 28% under the runs before, where 15% was
+predicted. Part of that is not A*'s doing. Dijkstra's code did not change, yet its medians fell by 6
+to 10% as well. Timed alone, in a JVM that never ran A*, Dijkstra took the same time in the old and new
+builds (a one-off run, not saved), so the shift comes from sharing a JVM, and its one compiled search
+loop, with the old estimate. Measured against Dijkstra in the same run (A* median ÷ Dijkstra median),
+A* improved by 13 to 15% on the merged graph, as the study had suggested, and 18 to 20% with every
+shape point kept. Why the second is larger was not investigated, and A* alone in its own JVM was not
+measured.
+
+At the 95th percentile A* is now faster than Dijkstra on both graphs, which closes step 2's third
+surprise.
+
+**Both estimates in one run, `astar-study`,** merged graph:
+
+| ms unless said | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|
+| All pairs, median: Dijkstra | 2.59 <!-- claim: results/astar-study-chord-1.json /groups/all/medianMillis/dijkstra --> | 2.66 <!-- claim: results/astar-study-chord-2.json /groups/all/medianMillis/dijkstra --> | 2.68 <!-- claim: results/astar-study-chord-3.json /groups/all/medianMillis/dijkstra --> |
+| All pairs, median: A* before | 1.76 <!-- claim: results/astar-study-chord-1.json /groups/all/medianMillis/astarGreatCircle --> | 1.78 <!-- claim: results/astar-study-chord-2.json /groups/all/medianMillis/astarGreatCircle --> | 1.79 <!-- claim: results/astar-study-chord-3.json /groups/all/medianMillis/astarGreatCircle --> |
+| All pairs, median: A* after | 1.40 <!-- claim: results/astar-study-chord-1.json /groups/all/medianMillis/astarChord --> | 1.41 <!-- claim: results/astar-study-chord-2.json /groups/all/medianMillis/astarChord --> | 1.41 <!-- claim: results/astar-study-chord-3.json /groups/all/medianMillis/astarChord --> |
+| All pairs, 95th percentile: Dijkstra | 4.76 <!-- claim: results/astar-study-chord-1.json /groups/all/p95Millis/dijkstra --> | 4.87 <!-- claim: results/astar-study-chord-2.json /groups/all/p95Millis/dijkstra --> | 4.89 <!-- claim: results/astar-study-chord-3.json /groups/all/p95Millis/dijkstra --> |
+| All pairs, 95th percentile: A* before | 5.25 <!-- claim: results/astar-study-chord-1.json /groups/all/p95Millis/astarGreatCircle --> | 5.31 <!-- claim: results/astar-study-chord-2.json /groups/all/p95Millis/astarGreatCircle --> | 5.34 <!-- claim: results/astar-study-chord-3.json /groups/all/p95Millis/astarGreatCircle --> |
+| All pairs, 95th percentile: A* after | 4.26 <!-- claim: results/astar-study-chord-1.json /groups/all/p95Millis/astarChord --> | 4.33 <!-- claim: results/astar-study-chord-2.json /groups/all/p95Millis/astarChord --> | 4.32 <!-- claim: results/astar-study-chord-3.json /groups/all/p95Millis/astarChord --> |
+| All pairs: pairs where A* before is slower than Dijkstra | 236 <!-- claim: results/astar-study-chord-1.json /groups/all/pairsWhereAstarGreatCircleSlower --> | 218 <!-- claim: results/astar-study-chord-2.json /groups/all/pairsWhereAstarGreatCircleSlower --> | 227 <!-- claim: results/astar-study-chord-3.json /groups/all/pairsWhereAstarGreatCircleSlower --> |
+| All pairs: pairs where A* after is slower than Dijkstra | 41 <!-- claim: results/astar-study-chord-1.json /groups/all/pairsWhereAstarChordSlower --> | 40 <!-- claim: results/astar-study-chord-2.json /groups/all/pairsWhereAstarChordSlower --> | 38 <!-- claim: results/astar-study-chord-3.json /groups/all/pairsWhereAstarChordSlower --> |
+| Old A*'s slowest 50, median: Dijkstra | 4.72 <!-- claim: results/astar-study-chord-1.json /groups/astarSlowest/medianMillis/dijkstra --> | 4.83 <!-- claim: results/astar-study-chord-2.json /groups/astarSlowest/medianMillis/dijkstra --> | 4.87 <!-- claim: results/astar-study-chord-3.json /groups/astarSlowest/medianMillis/dijkstra --> |
+| Old A*'s slowest 50, median: A* before | 5.66 <!-- claim: results/astar-study-chord-1.json /groups/astarSlowest/medianMillis/astarGreatCircle --> | 5.75 <!-- claim: results/astar-study-chord-2.json /groups/astarSlowest/medianMillis/astarGreatCircle --> | 5.82 <!-- claim: results/astar-study-chord-3.json /groups/astarSlowest/medianMillis/astarGreatCircle --> |
+| Old A*'s slowest 50, median: A* after | 4.59 <!-- claim: results/astar-study-chord-1.json /groups/astarSlowest/medianMillis/astarChord --> | 4.68 <!-- claim: results/astar-study-chord-2.json /groups/astarSlowest/medianMillis/astarChord --> | 4.67 <!-- claim: results/astar-study-chord-3.json /groups/astarSlowest/medianMillis/astarChord --> |
+| Old A*'s slowest 50: pairs where A* before is slower than Dijkstra | 50 <!-- claim: results/astar-study-chord-1.json /groups/astarSlowest/pairsWhereAstarGreatCircleSlower --> | 50 <!-- claim: results/astar-study-chord-2.json /groups/astarSlowest/pairsWhereAstarGreatCircleSlower --> | 50 <!-- claim: results/astar-study-chord-3.json /groups/astarSlowest/pairsWhereAstarGreatCircleSlower --> |
+| Old A*'s slowest 50: pairs where A* after is slower than Dijkstra | 29 <!-- claim: results/astar-study-chord-1.json /groups/astarSlowest/pairsWhereAstarChordSlower --> | 28 <!-- claim: results/astar-study-chord-2.json /groups/astarSlowest/pairsWhereAstarChordSlower --> | 27 <!-- claim: results/astar-study-chord-3.json /groups/astarSlowest/pairsWhereAstarChordSlower --> |
+| All pairs, ns per node examined: A* before | 102 <!-- claim: results/astar-study-chord-1.json /groups/all/nanosPerNodeExamined/astarGreatCircle --> | 103 <!-- claim: results/astar-study-chord-2.json /groups/all/nanosPerNodeExamined/astarGreatCircle --> | 104 <!-- claim: results/astar-study-chord-3.json /groups/all/nanosPerNodeExamined/astarGreatCircle --> |
+| All pairs, ns per node examined: A* after | 82 <!-- claim: results/astar-study-chord-1.json /groups/all/nanosPerNodeExamined/astarChord --> | 83 <!-- claim: results/astar-study-chord-2.json /groups/all/nanosPerNodeExamined/astarChord --> | 83 <!-- claim: results/astar-study-chord-3.json /groups/all/nanosPerNodeExamined/astarChord --> |
+
+On the old A*'s slowest 50 pairs the new A* is only about level with Dijkstra, as part 6 above
+expected: the chord removes most of the extra cost per node and saves no extra nodes.
+
+**The chord never exceeds an edge's travel time.** `query-bench` checks every edge of both graphs:
+
+| Estimate on every edge | Merged: before | Merged: after | Unmerged: before | Unmerged: after |
+|---|---|---|---|---|
+| Smallest margin, ms | 1 <!-- claim: results/query-time-before-1.json /graphs/merged/estimate/smallestMarginMillis --> | 1 <!-- claim: results/query-time-chord-1.json /graphs/merged/estimate/smallestMarginMillis --> | 0 <!-- claim: results/query-time-before-1.json /graphs/unmerged/estimate/smallestMarginMillis --> | 0 <!-- claim: results/query-time-chord-1.json /graphs/unmerged/estimate/smallestMarginMillis --> |
+| Edges at that margin | 22 <!-- claim: results/query-time-before-1.json /graphs/merged/estimate/edgesAtSmallestMargin --> | 22 <!-- claim: results/query-time-chord-1.json /graphs/merged/estimate/edgesAtSmallestMargin --> | 2 <!-- claim: results/query-time-before-1.json /graphs/unmerged/estimate/edgesAtSmallestMargin --> | 2 <!-- claim: results/query-time-chord-1.json /graphs/unmerged/estimate/edgesAtSmallestMargin --> |
+| Edges checked | 171,814 <!-- claim: results/query-time-before-1.json /graphs/merged/estimate/edgesChecked --> | 171,814 <!-- claim: results/query-time-chord-1.json /graphs/merged/estimate/edgesChecked --> | 722,210 <!-- claim: results/query-time-before-1.json /graphs/unmerged/estimate/edgesChecked --> | 722,210 <!-- claim: results/query-time-chord-1.json /graphs/unmerged/estimate/edgesChecked --> |
+
+The margin is whole milliseconds between an edge's time and the estimate across it. The two edges at
+0 ms are road segments of zero length (two points at one coordinate), where both are 0; that was
+checked by a one-off count. In the tests, `theChordEstimateNeverExceedsAnyEdgesTravelTime` checks every
+edge of the test graph, merged and unmerged.
+
+**Same answers, same work.** `verify` on `97a4b8b`: pairs where A* and Dijkstra differ, 0 <!-- claim: results/verify-chord.json /mismatches -->;
+golden routes off, 0 <!-- claim: results/verify-chord.json /golden/failed -->. A* examined
+22,961,444 <!-- claim: results/verify-chord.json /work/astarNodesExamined --> nodes over the 1,000 pairs, against
+22,961,406 <!-- claim: results/verify.json /work/astarNodesExamined --> before: a chord is slightly shorter than its arc, so
+a few estimates round down differently.
+
+**Planted bugs** on the same commit: 14 <!-- claim: results/planted-bugs-step3-chord.json /planted --> planted,
+14 <!-- claim: results/planted-bugs-step3-chord.json /caught --> caught. The new one makes the chord one per cent too long, and
+the edge test fails on it.
+
+#### Hypothesis (not a finding): the estimate is too weak for A*'s worst routes
+
+On the old A*'s slowest 50 pairs, A* examines a median of only
+14 <!-- claim: results/astar-study-chord-1.json /groups/astarSlowest/medianFewerNodesPercentAstarChord -->% fewer nodes than Dijkstra.
+**Agrim's hypothesis:** the estimate, a straight line at
+110 <!-- claim: results/graph-build-v2.json /maxSpeedKmh --> km/h, is too weak there, and ALT landmarks (phase 2) are the lever.
+
+- **Counts against it:** at the start the estimate is
+  0.54 <!-- claim: results/astar-study-chord-1.json /groups/astarSlowest/medianEstimateShareOfTrueTime --> of the true time on these routes and
+  0.49 <!-- claim: results/astar-study-chord-1.json /groups/typical/medianEstimateShareOfTrueTime --> on typical ones, so it is not weaker there
+  at the start. And these 50 were picked by A*'s own time, which favours pairs where it saved little:
+  on Dijkstra's slowest 50 it skips
+  30 <!-- claim: results/astar-study-chord-1.json /groups/dijkstraSlowest/medianFewerNodesPercentAstarChord -->%.
+- **What would test it:** add ALT and count nodes examined on the same 50 pairs. If the hypothesis is
+  right, the share skipped rises sharply.

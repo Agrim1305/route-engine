@@ -40,8 +40,12 @@ from this engine, so they detect change and do not show that a time is right.
 - About half the road segments have no usable speed limit in the map and use a default speed for
   their road class: 361,576 <!-- claim: results/graph-build-v2.json /dataPrep/directedSegmentsDefaultSpeed --> of 723,772 <!-- claim: results/graph-build-v2.json /dataPrep/directedSegments --> directed segments.
 - No turn restrictions, traffic lights, turn delays or traffic.
-- Times assume every road is driven at its limit or class default. How optimistic that makes them has
-  not been measured yet; a comparison with Google Maps is pending.
+- Times assume every road is driven at its limit or class default, so they are on the low side. On
+  three routes compared by hand with Google Maps (2:00 am weekday departure, checked 17 December
+  2026), ours were 8% to 27% under the low end of Google's estimate. Three routes are too few to say
+  how large the error is in general ([MEASUREMENTS.md](MEASUREMENTS.md), step 2).
+- Car park, driveway and forecourt roads (`highway=service`) are left out. A coordinate among them
+  snaps to the nearest road outside, which can add driving; the airport spot-check route does.
 - Roads are cut off at the edge of the covered box.
 - A coordinate snaps to the nearest mapped point on a road, not the nearest position along it. On a
   long straight stretch the route can start some way off, and a coordinate on the road itself is

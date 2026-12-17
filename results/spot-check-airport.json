@@ -1,0 +1,27 @@
+{
+  "run" : {
+    "command" : "pfx route --graph data/adelaide.graph --file golden/airport-terminal.json --out results/spot-check-airport.json",
+    "date" : "2026-12-17T12:33:20Z",
+    "commit" : "97a4b8b799e61cac37586230abd8ac64c960683f",
+    "dirty" : false,
+    "machine" : "Apple M4, 4 performance + 6 efficiency cores, 16 GiB, macOS 27.0.1",
+    "jdk" : "25.0.4.1+1-LTS Eclipse Adoptium",
+    "jvmFlags" : [ ],
+    "power" : "Now drawing from 'Battery Power'",
+    "loadAverage" : "{ 2.57 2.58 2.50 }"
+  },
+  "algorithm" : "dijkstra",
+  "graphSha256" : "bfe3992f6be3de3cf8bc9a19a9ce297df762b3d6ebc7988127f0b8f54b44c06f",
+  "routes" : [ {
+    "name" : "Victoria Square to Adelaide Airport terminal",
+    "from" : [ -34.9285, 138.6007 ],
+    "to" : [ -34.93852, 138.53799 ],
+    "fromSnapped" : [ -34.9285241, 138.600704 ],
+    "fromSnappedMeters" : 2.704498691507697,
+    "toSnapped" : [ -34.9373819, 138.5371739 ],
+    "toSnappedMeters" : 146.79665693215952,
+    "millis" : 396735,
+    "seconds" : 396.735,
+    "meters" : 6137.47510444524
+  } ]
+}

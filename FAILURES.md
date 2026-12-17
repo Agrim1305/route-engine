@@ -82,6 +82,9 @@ Figures here come from one-off investigation runs whose output was not saved; th
   copies of build outputs in `target/`. None were found in `src/` or `.git/`, and `git fsck` passed.
 - **Fix:** `./pfx` rebuilds from clean, and local test runs use `mvn clean`. The cause remains while
   the project is in a synced folder. **Commit:** `cfed49b`
+- **Afterwards:** Agrim moved the project to `~/Projects/route-engine`, outside iCloud, on
+  2026-12-17. A clean build and all tests passed there, no duplicate files were found, and the graph
+  files matched the hashes in the saved results.
 
 ## 9. A profile blamed the estimate for work it did not do (2026-12-17)
 - **Noticed:** the first A* study showed Dijkstra, which computes no estimate, spending 26 to 40% of
