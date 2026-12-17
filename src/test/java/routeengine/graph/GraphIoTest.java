@@ -34,6 +34,16 @@ class GraphIoTest {
         }
     }
 
+    /** graph-stats loads one of these to measure what the JVM uses with no graph at all. */
+    @Test
+    void anEmptyEdgeListBuildsAGraphThatLoads() throws IOException {
+        Path edges = dir.resolve("empty.tsv");
+        Files.writeString(edges, "route-engine-edges 1\nnodes 0\nedges 0\n");
+        Path file = dir.resolve("empty");
+        GraphBuilder.build(EdgeList.read(edges), true).graph().write(file);
+        assertEquals(0, Graph.load(file).nodeCount());
+    }
+
     @Test
     void rejectsAnEdgePointingAtNoNode() throws IOException {
         Path file = dir.resolve("dangling");
