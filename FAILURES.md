@@ -82,3 +82,13 @@ Figures here come from one-off investigation runs whose output was not saved; th
   copies of build outputs in `target/`. None were found in `src/` or `.git/`, and `git fsck` passed.
 - **Fix:** `./pfx` rebuilds from clean, and local test runs use `mvn clean`. The cause remains while
   the project is in a synced folder. **Commit:** `cfed49b`
+
+## 9. A profile blamed the estimate for work it did not do (2026-12-17)
+- **Noticed:** the first A* study showed Dijkstra, which computes no estimate, spending 26 to 40% of
+  its samples in `SearchRouter.estimate`.
+- **Root cause:** the compiler had merged `estimate` into the search loop, and samples from the loop and
+  queue were booked to it. Adding `DebugNonSafepoints` alone did not fix it; keeping `estimate`
+  un-inlined did.
+- **Fix:** `astar-study` refuses to profile without both settings, and profiling is off by default. The
+  three wrong profiles stay in `results/astar-study-*.json`; their timings are unaffected.
+- **Commit:** `1d4b8bd`

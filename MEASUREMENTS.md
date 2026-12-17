@@ -251,3 +251,126 @@ Nodes examined a second time by either search: 0 <!-- claim: results/verify.json
 The two "fewer nodes" figures answer different questions, and the prediction did not say which, so
 both are shown. A* examined more of the network than predicted it would skip on the median pair; in
 total it is close to the prediction.
+
+### Why A* is slower on the slowest routes
+
+Asked for by Agrim after step 2. Evidence first; production search code has not been changed.
+
+**How.** `./pfx astar-study --graph merged=data/adelaide.graph --graph unmerged=data/adelaide-unmerged.graph
+--out results/astar-study-N.json`, three separate runs at one commit. It studies the merged graph, on the
+same 1,000 junction pairs as `query-bench`; each pair is timed 10 times per variant and the median
+used. Variants are interleaved pair by pair. Conditions: plugged in, other apps open, iCloud Drive
+syncing the folder; load average is stamped in each file.
+
+| Variant | What it isolates |
+|---|---|
+| Dijkstra, A* | the two as shipped |
+| Dijkstra computing | computes A*'s estimate and ignores it: the cost of the arithmetic |
+| A* supplied | A* reading estimates computed before the clock starts: A* without the arithmetic |
+| A* chord | candidate: straight line through the Earth from stored x, y, z. No trigonometry per node |
+
+**1. The gap is real.** Milliseconds:
+
+| | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|
+| 95th percentile of all pairs, Dijkstra | 4.79 <!-- claim: results/astar-study-1.json /groups/all/p95Millis/dijkstra --> | 4.84 <!-- claim: results/astar-study-2.json /groups/all/p95Millis/dijkstra --> | 4.89 <!-- claim: results/astar-study-3.json /groups/all/p95Millis/dijkstra --> |
+| 95th percentile of all pairs, A* | 5.21 <!-- claim: results/astar-study-1.json /groups/all/p95Millis/astar --> | 5.21 <!-- claim: results/astar-study-2.json /groups/all/p95Millis/astar --> | 5.30 <!-- claim: results/astar-study-3.json /groups/all/p95Millis/astar --> |
+| A*'s slowest 50 pairs, median, Dijkstra | 4.77 <!-- claim: results/astar-study-1.json /groups/astarSlowest/medianMillis/dijkstra --> | 4.81 <!-- claim: results/astar-study-2.json /groups/astarSlowest/medianMillis/dijkstra --> | 4.84 <!-- claim: results/astar-study-3.json /groups/astarSlowest/medianMillis/dijkstra --> |
+| A*'s slowest 50 pairs, median, A* | 5.64 <!-- claim: results/astar-study-1.json /groups/astarSlowest/medianMillis/astar --> | 5.69 <!-- claim: results/astar-study-2.json /groups/astarSlowest/medianMillis/astar --> | 5.77 <!-- claim: results/astar-study-3.json /groups/astarSlowest/medianMillis/astar --> |
+| Dijkstra's slowest 50 pairs, median, Dijkstra | 4.87 <!-- claim: results/astar-study-1.json /groups/dijkstraSlowest/medianMillis/dijkstra --> | 4.94 <!-- claim: results/astar-study-2.json /groups/dijkstraSlowest/medianMillis/dijkstra --> | 4.96 <!-- claim: results/astar-study-3.json /groups/dijkstraSlowest/medianMillis/dijkstra --> |
+| Dijkstra's slowest 50 pairs, median, A* | 4.84 <!-- claim: results/astar-study-1.json /groups/dijkstraSlowest/medianMillis/astar --> | 4.90 <!-- claim: results/astar-study-2.json /groups/dijkstraSlowest/medianMillis/astar --> | 4.97 <!-- claim: results/astar-study-3.json /groups/dijkstraSlowest/medianMillis/astar --> |
+| Pairs of 1,000 where A* is slower | 217 <!-- claim: results/astar-study-1.json /groups/all/pairsWhereAstarSlower --> | 211 <!-- claim: results/astar-study-2.json /groups/all/pairsWhereAstarSlower --> | 219 <!-- claim: results/astar-study-3.json /groups/all/pairsWhereAstarSlower --> |
+
+Step 2 compared the 95th percentiles of two separate lists of times. Pair by pair: on A*'s own slowest
+5% it loses on 50 <!-- claim: results/astar-study-1.json /groups/astarSlowest/pairsWhereAstarSlower --> of 50; on Dijkstra's slowest 5% the two are level. It is also not only a
+tail effect.
+
+**2. The estimate never causes extra work.** Pairs where A* examined more nodes than Dijkstra: 0 <!-- claim: results/astar-study-1.json /pairsWhereAstarExaminedMore -->.
+So "misleading" can only mean that it saves little.
+
+**3. A* costs more per node.** Nanoseconds per node examined:
+
+| | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|
+| Dijkstra | 70 <!-- claim: results/astar-study-1.json /groups/all/nanosPerNodeExamined/dijkstra --> | 70 <!-- claim: results/astar-study-2.json /groups/all/nanosPerNodeExamined/dijkstra --> | 71 <!-- claim: results/astar-study-3.json /groups/all/nanosPerNodeExamined/dijkstra --> |
+| A* | 101 <!-- claim: results/astar-study-1.json /groups/all/nanosPerNodeExamined/astar --> | 101 <!-- claim: results/astar-study-2.json /groups/all/nanosPerNodeExamined/astar --> | 103 <!-- claim: results/astar-study-3.json /groups/all/nanosPerNodeExamined/astar --> |
+| Dijkstra computing | 97 <!-- claim: results/astar-study-1.json /groups/all/nanosPerNodeExamined/dijkstraComputing --> | 97 <!-- claim: results/astar-study-2.json /groups/all/nanosPerNodeExamined/dijkstraComputing --> | 99 <!-- claim: results/astar-study-3.json /groups/all/nanosPerNodeExamined/dijkstraComputing --> |
+| A* supplied | 76 <!-- claim: results/astar-study-1.json /groups/all/nanosPerNodeExamined/astarSupplied --> | 77 <!-- claim: results/astar-study-2.json /groups/all/nanosPerNodeExamined/astarSupplied --> | 79 <!-- claim: results/astar-study-3.json /groups/all/nanosPerNodeExamined/astarSupplied --> |
+| A* chord | 85 <!-- claim: results/astar-study-1.json /groups/all/nanosPerNodeExamined/astarChord --> | 86 <!-- claim: results/astar-study-2.json /groups/all/nanosPerNodeExamined/astarChord --> | 88 <!-- claim: results/astar-study-3.json /groups/all/nanosPerNodeExamined/astarChord --> |
+
+Removing the arithmetic from A* takes most of the difference away, and adding it to Dijkstra creates
+it. The estimate is computed once per node reached, not once per push: A* reached 21,421 <!-- claim: results/astar-study-1.json /groups/all/meanNodesReached/astar --> nodes on an
+average pair and examined 21,128 <!-- claim: results/astar-study-1.json /groups/all/meanNodesExamined/astar -->.
+
+**4. On the slow routes it saves too few nodes to pay for that.** Run 1:
+
+| | Typical pairs | A*'s slowest 50 |
+|---|---|---|
+| Nodes examined, Dijkstra (mean) | 37,446 <!-- claim: results/astar-study-1.json /groups/typical/meanNodesExamined/dijkstra --> | 67,783 <!-- claim: results/astar-study-1.json /groups/astarSlowest/meanNodesExamined/dijkstra --> |
+| Nodes examined, A* (mean) | 19,247 <!-- claim: results/astar-study-1.json /groups/typical/meanNodesExamined/astar --> | 57,600 <!-- claim: results/astar-study-1.json /groups/astarSlowest/meanNodesExamined/astar --> |
+| Fewer nodes with A*, percent (median) | 49.2 <!-- claim: results/astar-study-1.json /groups/typical/medianFewerNodesPercent --> | 13.7 <!-- claim: results/astar-study-1.json /groups/astarSlowest/medianFewerNodesPercent --> |
+| Estimate at the start, as a share of the true time | 0.49 <!-- claim: results/astar-study-1.json /groups/typical/medianEstimateShareOfTrueTime --> | 0.54 <!-- claim: results/astar-study-1.json /groups/astarSlowest/medianEstimateShareOfTrueTime --> |
+| Route length over straight-line distance | 1.22 <!-- claim: results/astar-study-1.json /groups/typical/medianRouteLengthOverStraightLine --> | 1.27 <!-- claim: results/astar-study-1.json /groups/astarSlowest/medianRouteLengthOverStraightLine --> |
+| Average route speed over the graph's top speed | 0.61 <!-- claim: results/astar-study-1.json /groups/typical/medianSpeedShareOfTopSpeed --> | 0.69 <!-- claim: results/astar-study-1.json /groups/astarSlowest/medianSpeedShareOfTopSpeed --> |
+
+Typical means the middle tenth by Dijkstra's time. The slow routes are searches over most of the graph
+(72,219 <!-- claim: results/graph-build-v2.json /nodes --> nodes in all). The estimate is weak everywhere, about half the true time, because routes average
+well under top speed and are longer than the straight line. At the start it is **no weaker** on the
+slow routes than on typical ones, so I have not found what about these routes makes A* save less.
+
+**5. What a profile shows.** `JDK_JAVA_OPTIONS="-XX:+UnlockDiagnosticVMOptions -XX:+DebugNonSafepoints
+-XX:CompileCommand=dontinline,routeengine/route/SearchRouter.estimate"` with `--rounds 1
+--profile-seconds 10`, on A*'s slowest 50 pairs. Timings in these files are not used. Percent of samples:
+
+| Samples in | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|
+| Dijkstra: estimate | 0.2 <!-- claim: results/astar-profile-1.json /profile/dijkstra/percentByArea/estimate --> | 0.3 <!-- claim: results/astar-profile-2.json /profile/dijkstra/percentByArea/estimate --> | 0.3 <!-- claim: results/astar-profile-3.json /profile/dijkstra/percentByArea/estimate --> |
+| Dijkstra: priority queue | 60.3 <!-- claim: results/astar-profile-1.json /profile/dijkstra/percentByArea/queue --> | 59.9 <!-- claim: results/astar-profile-2.json /profile/dijkstra/percentByArea/queue --> | 59.6 <!-- claim: results/astar-profile-3.json /profile/dijkstra/percentByArea/queue --> |
+| Dijkstra: search loop | 38.5 <!-- claim: results/astar-profile-1.json /profile/dijkstra/percentByArea/searchLoop --> | 38.7 <!-- claim: results/astar-profile-2.json /profile/dijkstra/percentByArea/searchLoop --> | 38.9 <!-- claim: results/astar-profile-3.json /profile/dijkstra/percentByArea/searchLoop --> |
+| A*: estimate | 11.1 <!-- claim: results/astar-profile-1.json /profile/astar/percentByArea/estimate --> | 10.3 <!-- claim: results/astar-profile-2.json /profile/astar/percentByArea/estimate --> | 10.7 <!-- claim: results/astar-profile-3.json /profile/astar/percentByArea/estimate --> |
+| A*: priority queue | 57.7 <!-- claim: results/astar-profile-1.json /profile/astar/percentByArea/queue --> | 58.4 <!-- claim: results/astar-profile-2.json /profile/astar/percentByArea/queue --> | 57.5 <!-- claim: results/astar-profile-3.json /profile/astar/percentByArea/queue --> |
+| A*: search loop | 30.5 <!-- claim: results/astar-profile-1.json /profile/astar/percentByArea/searchLoop --> | 30.6 <!-- claim: results/astar-profile-2.json /profile/astar/percentByArea/searchLoop --> | 31.1 <!-- claim: results/astar-profile-3.json /profile/astar/percentByArea/searchLoop --> |
+| A* chord: estimate | 3.1 <!-- claim: results/astar-profile-1.json /profile/astarChord/percentByArea/estimate --> | 4.2 <!-- claim: results/astar-profile-2.json /profile/astarChord/percentByArea/estimate --> | 4.4 <!-- claim: results/astar-profile-3.json /profile/astarChord/percentByArea/estimate --> |
+| A* chord: priority queue | 59.3 <!-- claim: results/astar-profile-1.json /profile/astarChord/percentByArea/queue --> | 59.0 <!-- claim: results/astar-profile-2.json /profile/astarChord/percentByArea/queue --> | 57.7 <!-- claim: results/astar-profile-3.json /profile/astarChord/percentByArea/queue --> |
+| A* chord: search loop | 36.5 <!-- claim: results/astar-profile-1.json /profile/astarChord/percentByArea/searchLoop --> | 35.7 <!-- claim: results/astar-profile-2.json /profile/astarChord/percentByArea/searchLoop --> | 37.1 <!-- claim: results/astar-profile-3.json /profile/astarChord/percentByArea/searchLoop --> |
+
+Dijkstra's near-zero estimate share is the check that samples are booked correctly (see FAILURES.md 9).
+The profile puts less of A* in the estimate than the controls in part 3 imply. I give the controls more
+weight: each changes one thing and times the result, while a sample is booked wherever it lands, which
+for a chain of floating-point maths may include code waiting on the result. That explanation is not
+tested. The priority queue is the largest cost in every variant.
+
+**6. Candidate fix, measured but not applied.** Milliseconds:
+
+| | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|
+| All pairs, median: Dijkstra | 2.63 <!-- claim: results/astar-study-1.json /groups/all/medianMillis/dijkstra --> | 2.66 <!-- claim: results/astar-study-2.json /groups/all/medianMillis/dijkstra --> | 2.67 <!-- claim: results/astar-study-3.json /groups/all/medianMillis/dijkstra --> |
+| All pairs, median: A* | 1.74 <!-- claim: results/astar-study-1.json /groups/all/medianMillis/astar --> | 1.74 <!-- claim: results/astar-study-2.json /groups/all/medianMillis/astar --> | 1.78 <!-- claim: results/astar-study-3.json /groups/all/medianMillis/astar --> |
+| All pairs, median: A* chord | 1.45 <!-- claim: results/astar-study-1.json /groups/all/medianMillis/astarChord --> | 1.48 <!-- claim: results/astar-study-2.json /groups/all/medianMillis/astarChord --> | 1.51 <!-- claim: results/astar-study-3.json /groups/all/medianMillis/astarChord --> |
+| All pairs, median: A* supplied | 1.30 <!-- claim: results/astar-study-1.json /groups/all/medianMillis/astarSupplied --> | 1.32 <!-- claim: results/astar-study-2.json /groups/all/medianMillis/astarSupplied --> | 1.35 <!-- claim: results/astar-study-3.json /groups/all/medianMillis/astarSupplied --> |
+| All pairs, 95th percentile: Dijkstra | 4.79 <!-- claim: results/astar-study-1.json /groups/all/p95Millis/dijkstra --> | 4.84 <!-- claim: results/astar-study-2.json /groups/all/p95Millis/dijkstra --> | 4.89 <!-- claim: results/astar-study-3.json /groups/all/p95Millis/dijkstra --> |
+| All pairs, 95th percentile: A* | 5.21 <!-- claim: results/astar-study-1.json /groups/all/p95Millis/astar --> | 5.21 <!-- claim: results/astar-study-2.json /groups/all/p95Millis/astar --> | 5.30 <!-- claim: results/astar-study-3.json /groups/all/p95Millis/astar --> |
+| All pairs, 95th percentile: A* chord | 4.42 <!-- claim: results/astar-study-1.json /groups/all/p95Millis/astarChord --> | 4.47 <!-- claim: results/astar-study-2.json /groups/all/p95Millis/astarChord --> | 4.58 <!-- claim: results/astar-study-3.json /groups/all/p95Millis/astarChord --> |
+| All pairs, 95th percentile: A* supplied | 3.99 <!-- claim: results/astar-study-1.json /groups/all/p95Millis/astarSupplied --> | 4.02 <!-- claim: results/astar-study-2.json /groups/all/p95Millis/astarSupplied --> | 4.09 <!-- claim: results/astar-study-3.json /groups/all/p95Millis/astarSupplied --> |
+| A*'s slowest 50, median: Dijkstra | 4.77 <!-- claim: results/astar-study-1.json /groups/astarSlowest/medianMillis/dijkstra --> | 4.81 <!-- claim: results/astar-study-2.json /groups/astarSlowest/medianMillis/dijkstra --> | 4.84 <!-- claim: results/astar-study-3.json /groups/astarSlowest/medianMillis/dijkstra --> |
+| A*'s slowest 50, median: A* | 5.64 <!-- claim: results/astar-study-1.json /groups/astarSlowest/medianMillis/astar --> | 5.69 <!-- claim: results/astar-study-2.json /groups/astarSlowest/medianMillis/astar --> | 5.77 <!-- claim: results/astar-study-3.json /groups/astarSlowest/medianMillis/astar --> |
+| A*'s slowest 50, median: A* chord | 4.74 <!-- claim: results/astar-study-1.json /groups/astarSlowest/medianMillis/astarChord --> | 4.87 <!-- claim: results/astar-study-2.json /groups/astarSlowest/medianMillis/astarChord --> | 4.98 <!-- claim: results/astar-study-3.json /groups/astarSlowest/medianMillis/astarChord --> |
+| A*'s slowest 50, median: A* supplied | 4.28 <!-- claim: results/astar-study-1.json /groups/astarSlowest/medianMillis/astarSupplied --> | 4.35 <!-- claim: results/astar-study-2.json /groups/astarSlowest/medianMillis/astarSupplied --> | 4.42 <!-- claim: results/astar-study-3.json /groups/astarSlowest/medianMillis/astarSupplied --> |
+
+- A chord is never longer than the arc it spans, so the chord estimate cannot exceed the true cost.
+  Checked anyway on 171,814 <!-- claim: results/astar-study-1.json /chordEstimate/edgesChecked --> edges: the smallest margin is 1 <!-- claim: results/astar-study-1.json /chordEstimate/smallestMarginMillis --> ms, and pairs whose travel time differs
+  from Dijkstra's number 0 <!-- claim: results/astar-study-1.json /pairsWhereTimesDiffer -->.
+- It recovers most of the cost per node, not all: it still reads three more numbers per node and takes
+  a square root.
+- **It would not make A* clearly faster than Dijkstra on A*'s slowest routes, only about level.** Even
+  free estimates of this strength (A* supplied) gain little there. Beating that needs a stronger
+  estimate, such as landmarks, which is outside phase 1.
+
+- An equirectangular form was not tried: it is only never too high with a correction that depends on
+  latitude, while the chord needs no condition.
+
+**Against Claude's guess** (written above before measuring): the arithmetic is most of the extra cost
+per node, as guessed. On A*'s slowest routes it examines most of the nodes Dijkstra does, though not
+"nearly as many".
+
+Not studied: the unmerged graph.
