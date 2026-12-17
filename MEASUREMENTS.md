@@ -444,71 +444,107 @@ Reasoning, in Agrim's words: "on the merged graph, the cheaper estimate cut A*'s
 more nodes, so expect a similar 15% saving: 8.4 ms × 0.85 ≈ 7.1 ms. If it comes out much better or
 worse than that, the difference is your next story."
 
+#### Prediction for the rerun, one configuration to a process
+
+Agrim, 2026-12-17, committed before the rerun. The question showed the shared-process runs' direct
+figures (19 to 23% merged, 25 to 28% every shape point), so it was not blind. Testing the script had
+also timed 20 pairs on battery before the question was asked; those figures were not put in it, and are
+not results. "Old estimate" here is the great-circle estimate in the current build, not the earlier
+build that the shared-process "before" runs used.
+
+| A* median query time, chord against the old estimate, each alone in its process | Predicted |
+|---|---|
+| Merged graph | ~14% faster |
+| Every shape point kept | ~19% faster |
+
 #### Result
 
-- **When and where:** 2026-12-17. "Before" is commit `0e0d4de` (great-circle estimate), "after" is
-  commit `97a4b8b` (chord). Same Mac, JDK, graph files, seed and pairs.
-- **Conditions:** **on battery power**, unlike the earlier runs in this file, with other apps open and
-  the load average stamped in each result. Before and after runs alternated, one JVM each. The "before"
-  medians are close to step 2's, which were taken on mains power.
-- **Commands,** three times each:
+- **When and where:** 2026-12-17, commit `baedfd9`; the Mac, JDK, graph files, seed and 1,000 pairs as
+  step 2.
+- **Conditions:** on mains power with Low Power Mode off, Finder and Terminal the only apps open
+  (`results/isolated/conditions.txt`). The load average is stamped in each result.
+- **Method:** each of the six configurations in a JVM of its own: an untimed pass over all the pairs,
+  then the 1,000 timed 3 times over. Three runs, the order rotated (DECISIONS.md, entry 19). "Before" is
+  the great-circle estimate in the current build, "after" the chord.
+- **Command,** which writes `results/isolated/`:
 
 ```bash
-./pfx query-bench --graph merged=data/adelaide.graph --graph unmerged=data/adelaide-unmerged.graph --pairs 1000 --warmup 200 --rounds 3 --seed 1 --out results/query-time-before-N.json
-./pfx query-bench --graph merged=data/adelaide.graph --graph unmerged=data/adelaide-unmerged.graph --pairs 1000 --warmup 200 --rounds 3 --seed 1 --out results/query-time-chord-N.json
-./pfx astar-study --graph merged=data/adelaide.graph --graph unmerged=data/adelaide-unmerged.graph --out results/astar-study-chord-N.json
+scripts/bench_isolated.sh
 ```
 
-The first is run in a checkout of `0e0d4de`, the other two here. Milliseconds, `query-bench`:
+Median query time:
 
-| ms | Before, run 1 | run 2 | run 3 | After, run 1 | run 2 | run 3 |
-|---|---|---|---|---|---|---|
-| Merged, A*, median | 1.73 <!-- claim: results/query-time-before-1.json /graphs/merged/astar/medianMillis --> | 1.72 <!-- claim: results/query-time-before-2.json /graphs/merged/astar/medianMillis --> | 1.73 <!-- claim: results/query-time-before-3.json /graphs/merged/astar/medianMillis --> | 1.40 <!-- claim: results/query-time-chord-1.json /graphs/merged/astar/medianMillis --> | 1.37 <!-- claim: results/query-time-chord-2.json /graphs/merged/astar/medianMillis --> | 1.33 <!-- claim: results/query-time-chord-3.json /graphs/merged/astar/medianMillis --> |
-| Merged, A*, 95th percentile | 5.22 <!-- claim: results/query-time-before-1.json /graphs/merged/astar/p95Millis --> | 5.17 <!-- claim: results/query-time-before-2.json /graphs/merged/astar/p95Millis --> | 5.19 <!-- claim: results/query-time-before-3.json /graphs/merged/astar/p95Millis --> | 4.30 <!-- claim: results/query-time-chord-1.json /graphs/merged/astar/p95Millis --> | 4.23 <!-- claim: results/query-time-chord-2.json /graphs/merged/astar/p95Millis --> | 4.09 <!-- claim: results/query-time-chord-3.json /graphs/merged/astar/p95Millis --> |
-| Merged, Dijkstra, median | 2.82 <!-- claim: results/query-time-before-1.json /graphs/merged/dijkstra/medianMillis --> | 2.77 <!-- claim: results/query-time-before-2.json /graphs/merged/dijkstra/medianMillis --> | 2.79 <!-- claim: results/query-time-before-3.json /graphs/merged/dijkstra/medianMillis --> | 2.63 <!-- claim: results/query-time-chord-1.json /graphs/merged/dijkstra/medianMillis --> | 2.60 <!-- claim: results/query-time-chord-2.json /graphs/merged/dijkstra/medianMillis --> | 2.52 <!-- claim: results/query-time-chord-3.json /graphs/merged/dijkstra/medianMillis --> |
-| Merged, Dijkstra, 95th percentile | 5.14 <!-- claim: results/query-time-before-1.json /graphs/merged/dijkstra/p95Millis --> | 5.07 <!-- claim: results/query-time-before-2.json /graphs/merged/dijkstra/p95Millis --> | 5.08 <!-- claim: results/query-time-before-3.json /graphs/merged/dijkstra/p95Millis --> | 4.82 <!-- claim: results/query-time-chord-1.json /graphs/merged/dijkstra/p95Millis --> | 4.73 <!-- claim: results/query-time-chord-2.json /graphs/merged/dijkstra/p95Millis --> | 4.61 <!-- claim: results/query-time-chord-3.json /graphs/merged/dijkstra/p95Millis --> |
-| Unmerged, A*, median | 8.09 <!-- claim: results/query-time-before-1.json /graphs/unmerged/astar/medianMillis --> | 8.05 <!-- claim: results/query-time-before-2.json /graphs/unmerged/astar/medianMillis --> | 8.06 <!-- claim: results/query-time-before-3.json /graphs/unmerged/astar/medianMillis --> | 6.02 <!-- claim: results/query-time-chord-1.json /graphs/unmerged/astar/medianMillis --> | 6.03 <!-- claim: results/query-time-chord-2.json /graphs/unmerged/astar/medianMillis --> | 5.83 <!-- claim: results/query-time-chord-3.json /graphs/unmerged/astar/medianMillis --> |
-| Unmerged, A*, 95th percentile | 25.34 <!-- claim: results/query-time-before-1.json /graphs/unmerged/astar/p95Millis --> | 25.39 <!-- claim: results/query-time-before-2.json /graphs/unmerged/astar/p95Millis --> | 25.35 <!-- claim: results/query-time-before-3.json /graphs/unmerged/astar/p95Millis --> | 19.48 <!-- claim: results/query-time-chord-1.json /graphs/unmerged/astar/p95Millis --> | 19.19 <!-- claim: results/query-time-chord-2.json /graphs/unmerged/astar/p95Millis --> | 18.63 <!-- claim: results/query-time-chord-3.json /graphs/unmerged/astar/p95Millis --> |
-| Unmerged, Dijkstra, median | 12.35 <!-- claim: results/query-time-before-1.json /graphs/unmerged/dijkstra/medianMillis --> | 12.23 <!-- claim: results/query-time-before-2.json /graphs/unmerged/dijkstra/medianMillis --> | 12.19 <!-- claim: results/query-time-before-3.json /graphs/unmerged/dijkstra/medianMillis --> | 11.23 <!-- claim: results/query-time-chord-1.json /graphs/unmerged/dijkstra/medianMillis --> | 11.31 <!-- claim: results/query-time-chord-2.json /graphs/unmerged/dijkstra/medianMillis --> | 10.98 <!-- claim: results/query-time-chord-3.json /graphs/unmerged/dijkstra/medianMillis --> |
-| Unmerged, Dijkstra, 95th percentile | 24.32 <!-- claim: results/query-time-before-1.json /graphs/unmerged/dijkstra/p95Millis --> | 24.33 <!-- claim: results/query-time-before-2.json /graphs/unmerged/dijkstra/p95Millis --> | 24.14 <!-- claim: results/query-time-before-3.json /graphs/unmerged/dijkstra/p95Millis --> | 22.10 <!-- claim: results/query-time-chord-1.json /graphs/unmerged/dijkstra/p95Millis --> | 22.38 <!-- claim: results/query-time-chord-2.json /graphs/unmerged/dijkstra/p95Millis --> | 21.84 <!-- claim: results/query-time-chord-3.json /graphs/unmerged/dijkstra/p95Millis --> |
-
-**Against the prediction.** A* on the graph with every shape point kept was predicted at about 7.1 ms
-and took 6.02, 6.03 and 5.83 ms (table above): 25 to 28% under the runs before, where 15% was
-predicted. Part of that is not A*'s doing. Dijkstra's code did not change, yet its medians fell by 6
-to 10% as well. Timed alone, in a JVM that never ran A*, Dijkstra took the same time in the old and new
-builds (a one-off run on other pairs, not saved). That points to sharing a JVM, and its one compiled
-search loop, with the old estimate. Measured against Dijkstra in the same run (A* median ÷ Dijkstra median),
-A* improved by 13 to 15% on the merged graph, as the study had suggested, and 18 to 20% with every
-shape point kept. Why the second is larger was not investigated, and A* alone in its own JVM was not
-measured.
-
-At the 95th percentile A* is now faster than Dijkstra on both graphs, which closes step 2's third
-surprise.
-
-**Both estimates in one run, `astar-study`,** merged graph:
-
-| ms unless said | Run 1 | Run 2 | Run 3 |
+| ms | Run 1 | Run 2 | Run 3 |
 |---|---|---|---|
-| All pairs, median: Dijkstra | 2.59 <!-- claim: results/astar-study-chord-1.json /groups/all/medianMillis/dijkstra --> | 2.66 <!-- claim: results/astar-study-chord-2.json /groups/all/medianMillis/dijkstra --> | 2.68 <!-- claim: results/astar-study-chord-3.json /groups/all/medianMillis/dijkstra --> |
-| All pairs, median: A* before | 1.76 <!-- claim: results/astar-study-chord-1.json /groups/all/medianMillis/astarGreatCircle --> | 1.78 <!-- claim: results/astar-study-chord-2.json /groups/all/medianMillis/astarGreatCircle --> | 1.79 <!-- claim: results/astar-study-chord-3.json /groups/all/medianMillis/astarGreatCircle --> |
-| All pairs, median: A* after | 1.40 <!-- claim: results/astar-study-chord-1.json /groups/all/medianMillis/astarChord --> | 1.41 <!-- claim: results/astar-study-chord-2.json /groups/all/medianMillis/astarChord --> | 1.41 <!-- claim: results/astar-study-chord-3.json /groups/all/medianMillis/astarChord --> |
-| All pairs, 95th percentile: Dijkstra | 4.76 <!-- claim: results/astar-study-chord-1.json /groups/all/p95Millis/dijkstra --> | 4.87 <!-- claim: results/astar-study-chord-2.json /groups/all/p95Millis/dijkstra --> | 4.89 <!-- claim: results/astar-study-chord-3.json /groups/all/p95Millis/dijkstra --> |
-| All pairs, 95th percentile: A* before | 5.25 <!-- claim: results/astar-study-chord-1.json /groups/all/p95Millis/astarGreatCircle --> | 5.31 <!-- claim: results/astar-study-chord-2.json /groups/all/p95Millis/astarGreatCircle --> | 5.34 <!-- claim: results/astar-study-chord-3.json /groups/all/p95Millis/astarGreatCircle --> |
-| All pairs, 95th percentile: A* after | 4.26 <!-- claim: results/astar-study-chord-1.json /groups/all/p95Millis/astarChord --> | 4.33 <!-- claim: results/astar-study-chord-2.json /groups/all/p95Millis/astarChord --> | 4.32 <!-- claim: results/astar-study-chord-3.json /groups/all/p95Millis/astarChord --> |
-| All pairs: pairs where A* before is slower than Dijkstra | 236 <!-- claim: results/astar-study-chord-1.json /groups/all/pairsWhereAstarGreatCircleSlower --> | 218 <!-- claim: results/astar-study-chord-2.json /groups/all/pairsWhereAstarGreatCircleSlower --> | 227 <!-- claim: results/astar-study-chord-3.json /groups/all/pairsWhereAstarGreatCircleSlower --> |
-| All pairs: pairs where A* after is slower than Dijkstra | 41 <!-- claim: results/astar-study-chord-1.json /groups/all/pairsWhereAstarChordSlower --> | 40 <!-- claim: results/astar-study-chord-2.json /groups/all/pairsWhereAstarChordSlower --> | 38 <!-- claim: results/astar-study-chord-3.json /groups/all/pairsWhereAstarChordSlower --> |
-| Old A*'s slowest 50, median: Dijkstra | 4.72 <!-- claim: results/astar-study-chord-1.json /groups/astarSlowest/medianMillis/dijkstra --> | 4.83 <!-- claim: results/astar-study-chord-2.json /groups/astarSlowest/medianMillis/dijkstra --> | 4.87 <!-- claim: results/astar-study-chord-3.json /groups/astarSlowest/medianMillis/dijkstra --> |
-| Old A*'s slowest 50, median: A* before | 5.66 <!-- claim: results/astar-study-chord-1.json /groups/astarSlowest/medianMillis/astarGreatCircle --> | 5.75 <!-- claim: results/astar-study-chord-2.json /groups/astarSlowest/medianMillis/astarGreatCircle --> | 5.82 <!-- claim: results/astar-study-chord-3.json /groups/astarSlowest/medianMillis/astarGreatCircle --> |
-| Old A*'s slowest 50, median: A* after | 4.59 <!-- claim: results/astar-study-chord-1.json /groups/astarSlowest/medianMillis/astarChord --> | 4.68 <!-- claim: results/astar-study-chord-2.json /groups/astarSlowest/medianMillis/astarChord --> | 4.67 <!-- claim: results/astar-study-chord-3.json /groups/astarSlowest/medianMillis/astarChord --> |
-| Old A*'s slowest 50: pairs where A* before is slower than Dijkstra | 50 <!-- claim: results/astar-study-chord-1.json /groups/astarSlowest/pairsWhereAstarGreatCircleSlower --> | 50 <!-- claim: results/astar-study-chord-2.json /groups/astarSlowest/pairsWhereAstarGreatCircleSlower --> | 50 <!-- claim: results/astar-study-chord-3.json /groups/astarSlowest/pairsWhereAstarGreatCircleSlower --> |
-| Old A*'s slowest 50: pairs where A* after is slower than Dijkstra | 29 <!-- claim: results/astar-study-chord-1.json /groups/astarSlowest/pairsWhereAstarChordSlower --> | 28 <!-- claim: results/astar-study-chord-2.json /groups/astarSlowest/pairsWhereAstarChordSlower --> | 27 <!-- claim: results/astar-study-chord-3.json /groups/astarSlowest/pairsWhereAstarChordSlower --> |
-| All pairs, ns per node examined: A* before | 102 <!-- claim: results/astar-study-chord-1.json /groups/all/nanosPerNodeExamined/astarGreatCircle --> | 103 <!-- claim: results/astar-study-chord-2.json /groups/all/nanosPerNodeExamined/astarGreatCircle --> | 104 <!-- claim: results/astar-study-chord-3.json /groups/all/nanosPerNodeExamined/astarGreatCircle --> |
-| All pairs, ns per node examined: A* after | 82 <!-- claim: results/astar-study-chord-1.json /groups/all/nanosPerNodeExamined/astarChord --> | 83 <!-- claim: results/astar-study-chord-2.json /groups/all/nanosPerNodeExamined/astarChord --> | 83 <!-- claim: results/astar-study-chord-3.json /groups/all/nanosPerNodeExamined/astarChord --> |
+| Merged, Dijkstra | 2.36 <!-- claim: results/isolated/merged-dijkstra-1.json /medianMillis --> | 2.40 <!-- claim: results/isolated/merged-dijkstra-2.json /medianMillis --> | 2.42 <!-- claim: results/isolated/merged-dijkstra-3.json /medianMillis --> |
+| Merged, A* before | 1.63 <!-- claim: results/isolated/merged-astar-great-circle-1.json /medianMillis --> | 1.62 <!-- claim: results/isolated/merged-astar-great-circle-2.json /medianMillis --> | 1.63 <!-- claim: results/isolated/merged-astar-great-circle-3.json /medianMillis --> |
+| Merged, A* after | 1.31 <!-- claim: results/isolated/merged-astar-chord-1.json /medianMillis --> | 1.29 <!-- claim: results/isolated/merged-astar-chord-2.json /medianMillis --> | 1.30 <!-- claim: results/isolated/merged-astar-chord-3.json /medianMillis --> |
+| Unmerged, Dijkstra | 10.44 <!-- claim: results/isolated/unmerged-dijkstra-1.json /medianMillis --> | 10.52 <!-- claim: results/isolated/unmerged-dijkstra-2.json /medianMillis --> | 10.66 <!-- claim: results/isolated/unmerged-dijkstra-3.json /medianMillis --> |
+| Unmerged, A* before | 7.91 <!-- claim: results/isolated/unmerged-astar-great-circle-1.json /medianMillis --> | 8.76 <!-- claim: results/isolated/unmerged-astar-great-circle-2.json /medianMillis --> | 7.69 <!-- claim: results/isolated/unmerged-astar-great-circle-3.json /medianMillis --> |
+| Unmerged, A* after | 5.69 <!-- claim: results/isolated/unmerged-astar-chord-1.json /medianMillis --> | 5.75 <!-- claim: results/isolated/unmerged-astar-chord-2.json /medianMillis --> | 5.66 <!-- claim: results/isolated/unmerged-astar-chord-3.json /medianMillis --> |
 
-On the old A*'s slowest 50 pairs the new A* is only about level with Dijkstra, as part 6 above
-expected: the chord removes most of the extra cost per node and saves no extra nodes.
+95th percentile:
 
-**The chord never exceeds an edge's travel time.** `query-bench` checks every edge of both graphs:
+| ms | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|
+| Merged, Dijkstra | 4.30 <!-- claim: results/isolated/merged-dijkstra-1.json /p95Millis --> | 4.36 <!-- claim: results/isolated/merged-dijkstra-2.json /p95Millis --> | 4.42 <!-- claim: results/isolated/merged-dijkstra-3.json /p95Millis --> |
+| Merged, A* before | 4.87 <!-- claim: results/isolated/merged-astar-great-circle-1.json /p95Millis --> | 4.83 <!-- claim: results/isolated/merged-astar-great-circle-2.json /p95Millis --> | 4.84 <!-- claim: results/isolated/merged-astar-great-circle-3.json /p95Millis --> |
+| Merged, A* after | 3.97 <!-- claim: results/isolated/merged-astar-chord-1.json /p95Millis --> | 3.91 <!-- claim: results/isolated/merged-astar-chord-2.json /p95Millis --> | 3.89 <!-- claim: results/isolated/merged-astar-chord-3.json /p95Millis --> |
+| Unmerged, Dijkstra | 20.61 <!-- claim: results/isolated/unmerged-dijkstra-1.json /p95Millis --> | 20.77 <!-- claim: results/isolated/unmerged-dijkstra-2.json /p95Millis --> | 20.81 <!-- claim: results/isolated/unmerged-dijkstra-3.json /p95Millis --> |
+| Unmerged, A* before | 24.47 <!-- claim: results/isolated/unmerged-astar-great-circle-1.json /p95Millis --> | 27.31 <!-- claim: results/isolated/unmerged-astar-great-circle-2.json /p95Millis --> | 23.82 <!-- claim: results/isolated/unmerged-astar-great-circle-3.json /p95Millis --> |
+| Unmerged, A* after | 17.85 <!-- claim: results/isolated/unmerged-astar-chord-1.json /p95Millis --> | 18.01 <!-- claim: results/isolated/unmerged-astar-chord-2.json /p95Millis --> | 17.67 <!-- claim: results/isolated/unmerged-astar-chord-3.json /p95Millis --> |
+
+Each figure below is the median over the three runs.
+
+| | Chains merged | Every shape point kept |
+|---|---|---|
+| A* median query time: predicted faster | ~14% | ~19% |
+| A* median query time: measured faster | 20% <!-- claim: results/isolated/summary.json /graphs/merged/aStarFasterPercent --> | 28% <!-- claim: results/isolated/summary.json /graphs/unmerged/aStarFasterPercent --> |
+| A*'s time as a share of Dijkstra's, before | 68% <!-- claim: results/isolated/summary.json /graphs/merged/aStarShareOfDijkstraPercent/before --> | 76% <!-- claim: results/isolated/summary.json /graphs/unmerged/aStarShareOfDijkstraPercent/before --> |
+| A*'s time as a share of Dijkstra's, after | 54% <!-- claim: results/isolated/summary.json /graphs/merged/aStarShareOfDijkstraPercent/after --> | 55% <!-- claim: results/isolated/summary.json /graphs/unmerged/aStarShareOfDijkstraPercent/after --> |
+
+**Against the predictions.** Both savings came out larger than predicted. The first prediction, about
+7.1 ms for A* with every shape point kept, compares with
+5.69 <!-- claim: results/isolated/summary.json /graphs/unmerged/after/medianMillis --> ms.
+
+**Relative to Dijkstra.** The two share rows give A*'s standing against Dijkstra. As a percentage change
+that is the direct change over again: a run has one Dijkstra time, which divides both A* times and
+cancels. Dijkstra does not use the estimate, so it has no separate "before" time.
+
+**Spread.** Saving by run, merged: 19.6% <!-- claim: results/isolated/summary.json /graphs/merged/aStarFasterPercentByRun/0 -->, 20.2% <!-- claim: results/isolated/summary.json /graphs/merged/aStarFasterPercentByRun/1 -->, 20.3% <!-- claim: results/isolated/summary.json /graphs/merged/aStarFasterPercentByRun/2 -->.
+With every shape point kept: 28.1% <!-- claim: results/isolated/summary.json /graphs/unmerged/aStarFasterPercentByRun/0 -->, 34.4% <!-- claim: results/isolated/summary.json /graphs/unmerged/aStarFasterPercentByRun/1 -->, 26.3% <!-- claim: results/isolated/summary.json /graphs/unmerged/aStarFasterPercentByRun/2 -->.
+The wider spread is mostly in the old estimate's runs; why was not investigated, nor why the saving is
+larger with every shape point kept.
+
+At the 95th percentile the old A* was slower than Dijkstra on both graphs; with the chord it is faster,
+which closes step 2's third surprise.
+
+**Pair by pair,** taking each pair's median over the three runs. The routers ran in different processes,
+so these pairs were not timed side by side.
+
+| | Merged: before | Merged: after | Unmerged: before | Unmerged: after |
+|---|---|---|---|---|
+| Pairs of 1,000 where A* is slower than Dijkstra | 231 <!-- claim: results/isolated/summary.json /graphs/merged/allPairs/pairsSlowerThanDijkstra/before --> | 44 <!-- claim: results/isolated/summary.json /graphs/merged/allPairs/pairsSlowerThanDijkstra/after --> | 322 <!-- claim: results/isolated/summary.json /graphs/unmerged/allPairs/pairsSlowerThanDijkstra/before --> | 44 <!-- claim: results/isolated/summary.json /graphs/unmerged/allPairs/pairsSlowerThanDijkstra/after --> |
+| Old A*'s slowest 50: pairs where A* is slower than Dijkstra | 50 <!-- claim: results/isolated/summary.json /graphs/merged/oldAStarSlowest/pairsSlowerThanDijkstra/before --> | 30 <!-- claim: results/isolated/summary.json /graphs/merged/oldAStarSlowest/pairsSlowerThanDijkstra/after --> | 50 <!-- claim: results/isolated/summary.json /graphs/unmerged/oldAStarSlowest/pairsSlowerThanDijkstra/before --> | 25 <!-- claim: results/isolated/summary.json /graphs/unmerged/oldAStarSlowest/pairsSlowerThanDijkstra/after --> |
+| Old A*'s slowest 50: median ms, A* | 5.25 <!-- claim: results/isolated/summary.json /graphs/merged/oldAStarSlowest/medianMillis/before --> | 4.24 <!-- claim: results/isolated/summary.json /graphs/merged/oldAStarSlowest/medianMillis/after --> | 27.34 <!-- claim: results/isolated/summary.json /graphs/unmerged/oldAStarSlowest/medianMillis/before --> | 20.30 <!-- claim: results/isolated/summary.json /graphs/unmerged/oldAStarSlowest/medianMillis/after --> |
+| Old A*'s slowest 50: median ms, Dijkstra | 4.36 <!-- claim: results/isolated/summary.json /graphs/merged/oldAStarSlowest/medianMillis/dijkstra --> | 4.36 <!-- claim: results/isolated/summary.json /graphs/merged/oldAStarSlowest/medianMillis/dijkstra --> | 20.85 <!-- claim: results/isolated/summary.json /graphs/unmerged/oldAStarSlowest/medianMillis/dijkstra --> | 20.85 <!-- claim: results/isolated/summary.json /graphs/unmerged/oldAStarSlowest/medianMillis/dijkstra --> |
+
+The 50 are the ones the old A* was slowest on in these runs. Picking them by its own time leans this
+comparison towards the chord. On them the chord is only about level with Dijkstra, as part 6 above
+expected.
+
+#### Superseded: the first before and after runs
+
+The runs first reported here (`results/query-time-before-N.json`, `query-time-chord-N.json` and
+`astar-study-chord-N.json`, N from 1 to 3) are no longer used for timings. **Why:** they were on battery,
+with other apps open, and Dijkstra and A* shared one JVM and its one compiled search loop. Their tables
+are in this file at commit `2583c95`, and the JSON files stay in `results/`. The direct changes they
+measured agree with the ones above. The changes measured against Dijkstra, which this file then
+preferred, were smaller than both, so they took away part of a real saving (FAILURES.md, entry 10).
+Their "before" was also an older build (`0e0d4de`).
+
+**The chord never exceeds an edge's travel time.** `query-bench` checks every edge of both graphs (counts, not times,
+so the battery runs that saved them still serve):
 
 | Estimate on every edge | Merged: before | Merged: after | Unmerged: before | Unmerged: after |
 |---|---|---|---|---|
@@ -527,7 +563,9 @@ golden routes off, 0 <!-- claim: results/verify-chord.json /golden/failed -->. A
 22,961,406 <!-- claim: results/verify.json /work/astarNodesExamined --> before: a chord is slightly shorter than its arc, so
 a few estimates round down differently.
 
-**Planted bugs** on the same commit: 14 <!-- claim: results/planted-bugs-step3-chord.json /planted --> planted,
+The 18 timed runs above also gave the same travel time for every pair (distinct sets of answers: 1 <!-- claim: results/isolated/summary.json /distinctAnswerSets -->).
+
+**Planted bugs** on `97a4b8b`: 14 <!-- claim: results/planted-bugs-step3-chord.json /planted --> planted,
 14 <!-- claim: results/planted-bugs-step3-chord.json /caught --> caught. The new one makes the chord one per cent too long, and
 the edge test fails on it.
 
@@ -547,15 +585,5 @@ On the old A*'s slowest 50 pairs, A* examines a median of only
 - **What would test it:** add ALT and count nodes examined on the same 50 pairs. If the hypothesis is
   right, the share skipped rises sharply.
 
-#### Prediction for the rerun, one configuration to a process
-
-Agrim, 2026-12-17, committed before the rerun. The question showed the shared-process runs' direct
-figures (19 to 23% merged, 25 to 28% every shape point), so it was not blind. Testing the script had
-also timed 20 pairs on battery before the question was asked; those figures were not put in it, and are
-not results. "Old estimate" here is the great-circle estimate in the current build, not the earlier
-build that the shared-process "before" runs used.
-
-| A* median query time, chord against the old estimate, each alone in its process | Predicted |
-|---|---|
-| Merged graph | ~14% faster |
-| Every shape point kept | ~19% faster |
+These are node counts, not times. The 50 are picked by timing, and six studies, on mains and on
+battery, gave 13.7 to 14.0% (`results/astar-study-*.json`, `astar-study-chord-*.json`).

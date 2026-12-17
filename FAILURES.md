@@ -95,3 +95,13 @@ Figures here come from one-off investigation runs whose output was not saved; th
 - **Fix:** `astar-study` refuses to profile without both settings, and profiling is off by default. The
   three wrong profiles stay in `results/astar-study-*.json`; their timings are unaffected.
 - **Commit:** `1d4b8bd`
+
+## 10. Dividing by Dijkstra took away part of a real saving (2026-12-17)
+- **Noticed:** timed one configuration to a process, A* gained as much as the direct figures from the
+  battery runs had said, more than the figures measured against Dijkstra.
+- **Root cause:** author's mistake (Claude). Dijkstra's speed-up between the two builds was divided out
+  of A*'s, although a one-off check suggested it came from the two routers sharing a compiled loop, and
+  nothing showed it applied to A* in the same proportion. The rerun's summary script then carried the
+  same comparison, which there can only repeat the direct figure; the two identical columns in its test
+  run were overlooked.
+- **Fix:** no change "against Dijkstra" is reported; A*'s share of Dijkstra's time is. **Commit:** `fc0067f`

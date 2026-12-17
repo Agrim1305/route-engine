@@ -184,3 +184,5 @@ The estimate described here was replaced in step 3; see entry 17.
   before and after runs, Dijkstra's code had not changed and it still came out faster after. The cost
   of separate processes is that drift between them is no longer cancelled; three rotated runs show
   how large it is.
+- **Consequence:** a run has one Dijkstra time, so A*'s change "against Dijkstra" cancels to its direct
+  change. What is reported is A*'s time as a share of Dijkstra's, before and after.
