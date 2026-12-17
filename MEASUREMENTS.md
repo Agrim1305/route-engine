@@ -182,8 +182,8 @@ The merge decision was made on an earlier run, before routes could start mid-roa
 2. **A* saved less than predicted.** It was predicted to take half of Dijkstra's time on a typical
    pair and takes more than half on both graphs.
 3. **At the 95th percentile A* is slower than Dijkstra on both graphs.** Not explained yet. Left for
-   profiling (step 6), so that the prediction for that step stays blind. (Explained and fixed in
-   step 3.)
+   profiling (step 6), so that the prediction for that step stays blind. (Step 3: the chord closed this
+   gap at the 95th percentile. On A*'s own slowest pairs it is still not clearly faster.)
 4. **Merging no longer loads faster or uses less memory.** Storing times along each merged edge made
    the merged file bigger; it now loads about as fast as the unmerged one and holds more heap. Why the
    load time rose was not tested. Faster searching is what merging still buys.
@@ -208,14 +208,22 @@ From and To are the snapped points our routes ran between. The airport destinati
 from the coordinate asked for in `golden/spot-check.json`, the nearest road in the graph. The links
 send our coordinates to Google, so they show a slightly different trip from the figures above.
 
-**Observation** (three routes, one departure setting, checked once: not a finding). Our time is under
-the low end of Google's on all three: by 8% to Noarlunga, 25% to Mount Barker and 27% to the airport
-(1 − ours ÷ Google's low end). A model with no traffic lights, turns or acceleration should be out in
-that direction. The size of the gap does **not** follow the road type here: going by the road names
-on our own paths, the Mount Barker route is mostly South Eastern Freeway, while the Noarlunga route
-runs mostly on Main North Road and South Road before the Southern Expressway. Google's Mount Barker
-route is 2.2 km longer than ours, so it may not take the same roads. (The road names are from a
-one-off look at our paths whose output was not saved.)
+**Observation, in Agrim's words** (three routes, one departure setting, checked once: not a finding):
+"we are about 8% faster than Google's best case on the mostly-motorway route and 27 to 33% faster on
+the city routes, consistent with our model ignoring traffic lights, turns and acceleration."
+
+Claude's notes on it:
+
+- The percentages use two definitions. As 1 − ours ÷ Google's low end they are 8% to Noarlunga, 25% to
+  Mount Barker and 27% to the airport. The 33% is Google ÷ ours − 1 for Mount Barker.
+- On our own paths the motorway-heavy route is Mount Barker (mostly South Eastern Freeway); ours to
+  Noarlunga runs mostly on Main North Road and South Road. "Mostly motorway" may fit Google's route to
+  Noarlunga, which went via M2, so the two probably did not drive the same roads.
+- Google's Mount Barker route is 2.2 km longer than ours, so that may not be the same trip either.
+- Google was probably routing to the airport terminal. Our time to the terminal (below) is 34% under
+  its 10 minutes.
+
+(The road names are from a one-off look at our paths whose output was not saved.)
 
 **The airport route is longer than Google's: 6.8 km against 5.7 km.** Our endpoint is not the
 terminal. The coordinate we asked for is a few hundred metres from the terminal building, and the
@@ -224,7 +232,8 @@ graph leaves out (DECISIONS.md, entry 4). It therefore snaps to a point on the o
 our route reaches by driving well past the turn into the airport and along the one-way Western Link
 Road. Routed to the terminal building instead
 (`pfx route --file golden/airport-terminal.json --out results/spot-check-airport.json`; the point is
-the centre of OpenStreetMap's terminal outline), ours is
+the centre of OpenStreetMap's terminal outline, read from its live API on 17 December 2026, not from
+the pinned snapshot), ours is
 6.1 km <!-- claim: results/spot-check-airport.json /routes/0/meters /1000 --> and
 6.6 min <!-- claim: results/spot-check-airport.json /routes/0/seconds /60 -->. The remaining 0.4 km
 is not explained: we do not know where Google's route ended.
@@ -467,8 +476,8 @@ The first is run in a checkout of `0e0d4de`, the other two here. Milliseconds, `
 and took 6.02, 6.03 and 5.83 ms (table above): 25 to 28% under the runs before, where 15% was
 predicted. Part of that is not A*'s doing. Dijkstra's code did not change, yet its medians fell by 6
 to 10% as well. Timed alone, in a JVM that never ran A*, Dijkstra took the same time in the old and new
-builds (a one-off run, not saved), so the shift comes from sharing a JVM, and its one compiled search
-loop, with the old estimate. Measured against Dijkstra in the same run (A* median ÷ Dijkstra median),
+builds (a one-off run on other pairs, not saved). That points to sharing a JVM, and its one compiled
+search loop, with the old estimate. Measured against Dijkstra in the same run (A* median ÷ Dijkstra median),
 A* improved by 13 to 15% on the merged graph, as the study had suggested, and 18 to 20% with every
 shape point kept. Why the second is larger was not investigated, and A* alone in its own JVM was not
 measured.
@@ -508,8 +517,7 @@ expected: the chord removes most of the extra cost per node and saves no extra n
 | Edges checked | 171,814 <!-- claim: results/query-time-before-1.json /graphs/merged/estimate/edgesChecked --> | 171,814 <!-- claim: results/query-time-chord-1.json /graphs/merged/estimate/edgesChecked --> | 722,210 <!-- claim: results/query-time-before-1.json /graphs/unmerged/estimate/edgesChecked --> | 722,210 <!-- claim: results/query-time-chord-1.json /graphs/unmerged/estimate/edgesChecked --> |
 
 The margin is whole milliseconds between an edge's time and the estimate across it. The two edges at
-0 ms are road segments of zero length (two points at one coordinate), where both are 0; that was
-checked by a one-off count. In the tests, `theChordEstimateNeverExceedsAnyEdgesTravelTime` checks every
+0 ms have no length (both ends at one coordinate), so both are 0; a one-off run printed them. In the tests, `theChordEstimateNeverExceedsAnyEdgesTravelTime` checks every
 edge of the test graph, merged and unmerged.
 
 **Same answers, same work.** `verify` on `97a4b8b`: pairs where A* and Dijkstra differ, 0 <!-- claim: results/verify-chord.json /mismatches -->;
