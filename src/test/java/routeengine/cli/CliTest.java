@@ -2,6 +2,7 @@ package routeengine.cli;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -39,6 +40,34 @@ class CliTest {
         assertEquals(2, measured.at("/nodes").asInt());
         assertEquals(Files.size(graph), measured.at("/fileBytes").asLong());
         assertEquals(2, measured.at("/loadMillis/all").size());
+    }
+
+    @Test
+    void timesBothRoutersOnTheSamePairsAndChecksTheGraphsAgree(@TempDir Path dir) throws Exception {
+        String edges = "src/test/resources/fixture/cbd.edges.tsv";
+        Path merged = dir.resolve("merged.graph");
+        Path plain = dir.resolve("plain.graph");
+        assertEquals(0, run("build-graph", "--edges", edges, "--out", merged.toString()));
+        assertEquals(0, run("build-graph", "--edges", edges, "--no-merge", "--out", plain.toString()));
+
+        Path out = dir.resolve("query.json");
+        assertEquals(0, run("query-bench", "--graph", "merged=" + merged, "--graph", "unmerged=" + plain,
+                "--pairs", "30", "--warmup", "5", "--rounds", "2", "--seed", "1", "--out", out.toString()));
+        JsonNode result = new ObjectMapper().readTree(out.toFile());
+        assertEquals(1, result.at("/seed").asInt());
+        assertEquals(30, result.at("/pairs").asInt());
+        assertEquals(0, result.at("/pairsWhereGraphsDisagree").asInt());
+        for (String graph : new String[] {"merged", "unmerged"}) {
+            for (String algorithm : new String[] {"dijkstra", "astar"}) {
+                JsonNode timing = result.at("/graphs/" + graph + "/" + algorithm);
+                assertEquals(60, timing.at("/allMillis").size(), "30 pairs, 2 rounds");
+                assertEquals(2, timing.at("/roundMedianMillis").size());
+                assertTrue(timing.at("/medianMillis").asDouble() > 0);
+            }
+            assertTrue(result.at("/graphs/" + graph + "/estimate/smallestMarginMillis").asInt(-1) >= 0);
+        }
+        assertTrue(result.at("/graphs/merged/junctionOnlySnapping/distinctShapePoints").asInt() > 100);
+        assertTrue(result.at("/graphs/unmerged/junctionOnlySnapping").isMissingNode());
     }
 
     private static int run(String... args) {
