@@ -109,3 +109,19 @@ OpenStreetMap as of 2026-12-17T00:00:00Z, fetched as one tile of
 - That another machine builds a byte-identical graph. CI has never run: there is no GitHub repo yet.
 - Running on a Java 21 JVM. The code is compiled for 21 but has only run on 25.
 - Splitting into tiles against the real Overpass server (only against the test's local one).
+
+## Step 2: query time
+
+### Prediction
+
+Agrim, 2026-12-17, blind: committed before any router was written. Median time for a route between a
+typical random pair of points.
+
+| Algorithm | Chains merged | Every shape point kept |
+|---|---|---|
+| Dijkstra | ~10 ms | ~50 ms |
+| A* | ~5 ms | ~25 ms |
+
+Reasoning, in Agrim's words: "A* will save much less than on Pathfinder's walking graph, because the
+estimate divides by the fastest speed (110 km/h) while most roads are 50 to 60 km/h, so it's a weak
+guess."
