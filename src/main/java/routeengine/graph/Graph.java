@@ -105,7 +105,7 @@ public final class Graph {
             require(size >= HEADER_BYTES, file, "shorter than a header");
             ByteBuffer in = channel.map(FileChannel.MapMode.READ_ONLY, 0, size).order(ByteOrder.LITTLE_ENDIAN);
             require(in.getInt() == MAGIC, file, "not a route-engine graph");
-            require(in.getInt() == VERSION, file, "unsupported version");
+            require(in.getInt() == VERSION, file, "an older graph format; rebuild it with pfx build-graph");
             int n = in.getInt();
             int m = in.getInt();
             int g = in.getInt();

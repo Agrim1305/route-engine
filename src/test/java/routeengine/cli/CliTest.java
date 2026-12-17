@@ -70,6 +70,31 @@ class CliTest {
         assertTrue(result.at("/graphs/unmerged/junctionOnlySnapping").isMissingNode());
     }
 
+    @Test
+    void routesEachPairInAFileAndFailsIfOneCannotBeSnapped(@TempDir Path dir) throws Exception {
+        Path graph = dir.resolve("cbd.graph");
+        assertEquals(0, run("build-graph", "--edges", "src/test/resources/fixture/cbd.edges.tsv",
+                "--out", graph.toString()));
+        Path routes = dir.resolve("routes.json");
+        Files.writeString(routes, "[{\"name\": \"across town\", \"from\": [-34.9285, 138.6007], "
+                + "\"to\": [-34.9060, 138.5940]}]");
+        Path out = dir.resolve("out.json");
+        assertEquals(0, run("route", "--graph", graph.toString(), "--file", routes.toString(),
+                "--out", out.toString()));
+        JsonNode route = new ObjectMapper().readTree(out.toFile()).at("/routes/0");
+        assertEquals("across town", route.at("/name").asText());
+        assertTrue(route.at("/seconds").asDouble() > 100 && route.at("/seconds").asDouble() < 1_000, route.toString());
+        assertTrue(route.at("/meters").asDouble() > 2_000, route.toString());
+        assertTrue(route.at("/fromSnappedMeters").asDouble() < 100, route.toString());
+
+        Files.writeString(routes, "[{\"name\": \"out to sea\", \"from\": [-34.9, 138.0], "
+                + "\"to\": [-34.9060, 138.5940]}]");
+        assertEquals(1, run("route", "--graph", graph.toString(), "--file", routes.toString(),
+                "--out", out.toString()));
+        assertTrue(new ObjectMapper().readTree(out.toFile()).at("/routes/0/problem").asText()
+                .contains("no road within"), Files.readString(out));
+    }
+
     private static int run(String... args) {
         return new CommandLine(new Main()).execute(args);
     }

@@ -18,7 +18,7 @@ final class Stamp {
         run.put("commit", shell("git", "rev-parse", "HEAD"));
         // Results and documents may be uncommitted; anything that can change behaviour may not.
         run.put("dirty", !shell("git", "status", "--porcelain", "--", "src", "scripts", "pom.xml",
-                "pfx", "planted-bugs.json").isEmpty());
+                "pfx", "planted-bugs.json", "golden").isEmpty());
         run.put("machine", machine());
         run.put("jdk", System.getProperty("java.runtime.version") + " " + System.getProperty("java.vendor"));
         run.set("jvmFlags", Output.JSON.valueToTree(ManagementFactory.getRuntimeMXBean().getInputArguments()));
