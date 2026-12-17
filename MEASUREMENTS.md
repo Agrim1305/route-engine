@@ -517,7 +517,8 @@ expected: the chord removes most of the extra cost per node and saves no extra n
 | Edges checked | 171,814 <!-- claim: results/query-time-before-1.json /graphs/merged/estimate/edgesChecked --> | 171,814 <!-- claim: results/query-time-chord-1.json /graphs/merged/estimate/edgesChecked --> | 722,210 <!-- claim: results/query-time-before-1.json /graphs/unmerged/estimate/edgesChecked --> | 722,210 <!-- claim: results/query-time-chord-1.json /graphs/unmerged/estimate/edgesChecked --> |
 
 The margin is whole milliseconds between an edge's time and the estimate across it. The two edges at
-0 ms have no length (both ends at one coordinate), so both are 0; a one-off run printed them. In the tests, `theChordEstimateNeverExceedsAnyEdgesTravelTime` checks every
+0 ms have no length (both ends at one coordinate), so both are 0; a one-off run printed them. They
+come from a duplicated OpenStreetMap node on Antonio Street (DECISIONS.md, entry 18). In the tests, `theChordEstimateNeverExceedsAnyEdgesTravelTime` checks every
 edge of the test graph, merged and unmerged.
 
 **Same answers, same work.** `verify` on `97a4b8b`: pairs where A* and Dijkstra differ, 0 <!-- claim: results/verify-chord.json /mismatches -->;

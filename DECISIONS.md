@@ -158,3 +158,29 @@ The estimate described here was replaced in step 3; see entry 17.
   shorter by under 3 parts in 100,000 for points up to about 100 km apart (tested).
 - **Same answer on every machine:** `Math.sqrt` is correctly rounded by the Java specification, and
   the x, y, z use `StrictMath`.
+
+## 18. Segments of no length are kept
+- **Found:** the two edges where the estimate equals the travel time, both 0 ms, are the two
+  directions of one segment of Antonio Street (OpenStreetMap way 205715088). Its ends are two nodes,
+  2156875297 and 13463361188, at one coordinate (-35.1600045, 138.5094406): a duplicated node. No
+  other coordinate in the download is shared by two nodes (a one-off check of the raw file).
+- **Chosen:** keep them.
+- **Alternative:** the graph builder joins two nodes when a segment of no length connects them.
+- **Why:** routing is unaffected. The road is two-way, so either node reaches the other in 0 ms, and
+  the estimate is the same at both. The second node is on that way only, so merging chains folds it
+  into a longer edge; the zero edge exists only in the unmerged graph, which is not what ships.
+  Joining them would be new code and a new graph file, with every recorded size and hash to redo, for
+  one segment. Nodes that share a coordinate without a segment between them should not be joined at
+  all on that evidence: they may be roads that do not meet. The map is the better place to fix it,
+  by an edit to OpenStreetMap, which is Agrim's call.
+
+## 19. Before and after timings: one configuration to a process
+- **Chosen:** `scripts/bench_isolated.sh` times Dijkstra, the old estimate and the chord on each graph
+  in a JVM of its own, after an untimed pass over every pair, three runs with the order rotated. It
+  starts only on mains power with other apps closed.
+- **Alternative:** all routers in one JVM, taking turns pair by pair, as `query-bench` does by default
+  and `astar-study` always does.
+- **Why:** taking turns cancels drift, but the routers share one compiled search loop. In the first
+  before and after runs, Dijkstra's code had not changed and it still came out faster after. The cost
+  of separate processes is that drift between them is no longer cancelled; three rotated runs show
+  how large it is.

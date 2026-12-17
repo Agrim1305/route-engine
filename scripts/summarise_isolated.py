@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Turn the one-configuration-per-process runs of bench_isolated.sh into the derived figures.
+
+Usage: summarise_isolated.py results/isolated    (writes summary.json there)
+"""
+import json
+import pathlib
+import statistics
+import sys
+
+GRAPHS = ("merged", "unmerged")
+LABELS = {"dijkstra": "dijkstra", "astar-great-circle": "before", "astar-chord": "after"}
+
+
+def faster_percent(new, old):
+    return 100 * (1 - new / old)
+
+
+def per_pair(runs):
+    """Each pair's median time over every round of every run."""
+    pairs = runs[0]["pairs"]
+    return [statistics.median(ms for run in runs for ms in run["allMillis"][i::pairs]) for i in range(pairs)]
+
+
+def summarise(folder):
+    summary = {"graphs": {}}
+    hashes, commits = set(), set()
+    for graph in GRAPHS:
+        runs = {}
+        for algorithm, label in LABELS.items():
+            files = sorted(folder.glob(f"{graph}-{algorithm}-[0-9].json"))
+            if not files:
+                sys.exit(f"no runs of {graph} {algorithm} in {folder}")
+            runs[label] = [json.loads(f.read_text()) for f in files]
+            hashes.update(run["answersHash"] for run in runs[label])
+            commits.update(run["run"]["commit"] for run in runs[label])
+        entry = summary["graphs"][graph] = {}
+        for label, data in runs.items():
+            entry[label] = {key: statistics.median(run[key] for run in data) for key in ("medianMillis", "p95Millis")}
+
+        medians = {label: [run["medianMillis"] for run in data] for label, data in runs.items()}
+        entry["aStarFasterPercent"] = [faster_percent(a, b) for a, b in zip(medians["after"], medians["before"])]
+        over = {label: [a / d for a, d in zip(medians[label], medians["dijkstra"])] for label in ("before", "after")}
+        entry["aStarOverDijkstra"] = over
+        entry["aStarFasterRelativeToDijkstraPercent"] = [
+            faster_percent(a, b) for a, b in zip(over["after"], over["before"])]
+
+        times = {label: per_pair(data) for label, data in runs.items()}
+        pairs = range(len(times["before"]))
+        slowest = sorted(pairs, key=lambda i: times["before"][i])[-max(1, len(pairs) // 20):]
+        for name, members in (("allPairs", pairs), ("oldAStarSlowest", slowest)):
+            entry[name] = {
+                "pairs": len(members),
+                "medianMillis": {label: statistics.median(times[label][i] for i in members) for label in times},
+                "pairsSlowerThanDijkstra": {
+                    label: sum(times[label][i] > times["dijkstra"][i] for i in members)
+                    for label in ("before", "after")},
+            }
+    if len(hashes) != 1:
+        sys.exit(f"the configurations did not get the same travel times: {len(hashes)} different answers")
+    summary["distinctAnswerSets"] = len(hashes)
+    summary["commits"] = sorted(commits)
+    return summary
+
+
+def main():
+    folder = pathlib.Path(sys.argv[1])
+    summary = summarise(folder)
+    (folder / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+    print("\nmedian ms       Dijkstra  A* before  A* after   A* faster   against Dijkstra")
+    for graph, entry in summary["graphs"].items():
+        direct = statistics.median(entry["aStarFasterPercent"])
+        relative = statistics.median(entry["aStarFasterRelativeToDijkstraPercent"])
+        print(f"{graph:<12} {entry['dijkstra']['medianMillis']:>11.2f} {entry['before']['medianMillis']:>10.2f}"
+              f" {entry['after']['medianMillis']:>9.2f} {direct:>10.0f}% {relative:>16.0f}%")
+
+
+if __name__ == "__main__":
+    main()
