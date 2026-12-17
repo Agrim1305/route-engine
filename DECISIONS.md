@@ -43,6 +43,9 @@ Each entry: what was chosen, what else was considered, and why.
   roundabouts and motorways are one-way, as OpenStreetMap defines. `reversible` roads are dropped.
 - **Alternative:** only honour explicit `oneway` tags, as the brief said.
 - **Why:** otherwise routes go the wrong way round roundabouts. Time-of-day direction is not modelled.
+- **Link roads** without the tag are two-way, because OpenStreetMap implies nothing for them. Every
+  `motorway_link` in this download states its direction; some other link roads do not, so a
+  forgotten tag there would allow wrong-way routing.
 
 ## 7. Speeds
 - **Chosen:** the `maxspeed` tag (directional tags first); `AU:urban` = 50, `AU:rural` = 100; the

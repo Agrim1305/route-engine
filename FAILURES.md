@@ -2,6 +2,7 @@
 
 Everything that broke: how it was noticed, the root cause, the fix, and the commit.
 Failures caused by the author (human or AI) are recorded the same way. Newest last.
+Figures here come from one-off investigation runs whose output was not saved; they are not results.
 
 ## 1. First Overpass download died with HTTP 502 (2026-12-17)
 - **Noticed:** the first real download exited 1 with `urllib.error.HTTPError: HTTP Error 502: Bad Gateway`.
@@ -45,3 +46,16 @@ Failures caused by the author (human or AI) are recorded the same way. Newest la
   stays unexplained**, and SerialGC is no longer used as evidence. The G1 question it was meant to
   answer is tested directly instead: the same G1 collector with 32 MB regions.
 - **Lesson:** twice the author (Claude) wrote a cause down before testing it.
+
+## 4. A saved result that could not be reproduced from its commit (2026-12-17)
+- **Noticed:** in review, before step 1 was reported.
+- **Root cause:** author's mistake (Claude). `planted-bugs` copied the working tree, including
+  documents and results not yet committed, while stamping the last commit and checking only code
+  for uncommitted changes.
+- **Fix:** it copies the last commit with `git archive`. **Commit:** `c79e274`
+
+## 5. The claims check let a figure be rounded in the author's favour (2026-12-17)
+- **Noticed:** in review. "under 1.1 ms" with a saved value of 1.11 passed.
+- **Root cause:** author's mistake (Claude): the check compared only the rounded value.
+- **Fix:** words such as "under" and "at least" must be true of the saved value. The new test failed
+  before the fix. **Commit:** `6cc31d6`
