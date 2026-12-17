@@ -5,12 +5,12 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.File;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.regex.Pattern;
@@ -19,7 +19,7 @@ import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
 
 /**
- * Tests the tests: puts each bug from planted-bugs.json into a throwaway copy of the project and
+ * Tests the tests: puts each bug from planted-bugs.json into a throwaway copy of the last commit and
  * requires the named test to fail. The same test must pass on an unmodified copy.
  */
 @Command(name = "planted-bugs", description = "Check that the tests catch deliberately planted bugs.")
@@ -51,22 +51,38 @@ final class PlantedBugs implements Callable<Integer> {
         int planted = 0;
         int caught = 0;
         for (JsonNode bug : Output.JSON.readTree(bugs.toFile())) {
-            String test = bug.get("test").asText();
-            if (!cleanPasses.containsKey(test)) {
-                cleanPasses.put(test, runInCopy(test, null).exit() == 0);
-            }
-            Run run = runInCopy(test, bug);
-            boolean isCaught = cleanPasses.get(test) && caught(run.exit(), run.output());
             planted++;
-            caught += isCaught ? 1 : 0;
+            String test = bug.get("test").asText();
             ObjectNode outcome = outcomes.addObject();
             outcome.put("name", bug.get("name").asText());
             outcome.put("file", bug.get("file").asText());
             outcome.put("test", test);
-            outcome.put("passesWithoutBug", cleanPasses.get(test));
-            outcome.put("caught", isCaught);
-            outcome.put("firstFailure", run.output().lines().filter(l -> l.startsWith("[ERROR]   "))
-                    .findFirst().map(l -> l.substring(10)).orElse(""));
+            Path copy = Files.createTempDirectory("planted-bug");
+            try {
+                export(copy);
+                Path file = copy.resolve(bug.get("file").asText());
+                String broken;
+                try {
+                    broken = plant(Files.readString(file), bug.get("find").asText(), bug.get("replace").asText());
+                } catch (IOException | IllegalStateException e) {
+                    outcome.put("caught", false);
+                    outcome.put("problem", "could not plant: " + e.getMessage());
+                    continue;
+                }
+                if (!cleanPasses.containsKey(test)) {
+                    cleanPasses.put(test, maven(copy, test).exit() == 0);
+                }
+                Files.writeString(file, broken);
+                Run run = maven(copy, test);
+                boolean isCaught = cleanPasses.get(test) && caught(run.exit(), run.output());
+                caught += isCaught ? 1 : 0;
+                outcome.put("passesWithoutBug", cleanPasses.get(test));
+                outcome.put("caught", isCaught);
+                outcome.put("firstFailure", run.output().lines().filter(l -> l.startsWith("[ERROR]   "))
+                        .findFirst().map(l -> l.substring(10)).orElse(""));
+            } finally {
+                delete(copy);
+            }
         }
         result.put("planted", planted);
         result.put("caught", caught);
@@ -76,39 +92,29 @@ final class PlantedBugs implements Callable<Integer> {
 
     private record Run(int exit, String output) {}
 
-    private static Run runInCopy(String test, JsonNode bug) throws IOException, InterruptedException {
-        Path copy = Files.createTempDirectory("planted-bug");
-        try {
-            for (String part : new String[] {"pom.xml", "src", "scripts", "results", "README.md", "MEASUREMENTS.md"}) {
-                if (Files.exists(Path.of(part))) {
-                    copyTree(Path.of(part), copy.resolve(part));
-                }
-            }
-            if (bug != null) {
-                Path file = copy.resolve(bug.get("file").asText());
-                Files.writeString(file, plant(Files.readString(file),
-                        bug.get("find").asText(), bug.get("replace").asText()));
-            }
-            Process maven = new ProcessBuilder("mvn", "-B", "test", "-Dtest=" + test)
-                    .directory(copy.toFile()).redirectErrorStream(true).start();
-            String output = new String(maven.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-            return new Run(maven.waitFor(), output);
-        } finally {
-            try (Stream<Path> paths = Files.walk(copy)) {
-                paths.sorted(Comparator.reverseOrder()).map(Path::toFile).forEach(File::delete);
+    /** The last commit, so that the commit stamped on the result is exactly what was tested. */
+    private static void export(Path to) throws IOException, InterruptedException {
+        List<Process> pipeline = ProcessBuilder.startPipeline(List.of(
+                new ProcessBuilder("git", "archive", "HEAD").redirectError(ProcessBuilder.Redirect.INHERIT),
+                new ProcessBuilder("tar", "-x", "-C", to.toString())
+                        .redirectError(ProcessBuilder.Redirect.INHERIT)));
+        for (Process process : pipeline) {
+            if (process.waitFor() != 0) {
+                throw new IOException("could not copy the last commit (is this a git repository?)");
             }
         }
     }
 
-    private static void copyTree(Path from, Path to) throws IOException {
-        try (Stream<Path> paths = Files.walk(from)) {
-            paths.forEach(path -> {
-                try {
-                    Files.copy(path, to.resolve(from.relativize(path).toString()));
-                } catch (IOException e) {
-                    throw new UncheckedIOException(e);
-                }
-            });
+    private static Run maven(Path project, String test) throws IOException, InterruptedException {
+        Process maven = new ProcessBuilder("mvn", "-B", "test", "-Dtest=" + test)
+                .directory(project.toFile()).redirectErrorStream(true).start();
+        String output = new String(maven.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        return new Run(maven.waitFor(), output);
+    }
+
+    private static void delete(Path directory) throws IOException {
+        try (Stream<Path> paths = Files.walk(directory)) {
+            paths.sorted(Comparator.reverseOrder()).map(Path::toFile).forEach(File::delete);
         }
     }
 }
