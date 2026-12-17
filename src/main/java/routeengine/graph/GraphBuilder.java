@@ -94,6 +94,7 @@ public final class GraphBuilder {
         IntList geomOffsets = new IntList();
         IntList geomLat = new IntList();
         IntList geomLon = new IntList();
+        IntList geomMillis = new IntList();
         geomOffsets.add(0);
         for (int u = 0; u < keep.length; u++) {
             if (!keep[u]) {
@@ -108,6 +109,7 @@ public final class GraphBuilder {
                 while (!keep[current]) {
                     geomLat.add(lat[current]);
                     geomLon.add(lon[current]);
+                    geomMillis.add(Math.toIntExact(total));
                     int step = out.offsets[current];
                     if (out.degree(current) == 2 && out.targets[step] == previous) {
                         step++; // do not turn back
@@ -124,7 +126,7 @@ public final class GraphBuilder {
         }
         return new Graph(keptLat, keptLon, offsets, targets.toArray(), weights.toArray(),
                 geomLat.size() > 0 ? geomOffsets.toArray() : new int[0],
-                geomLat.toArray(), geomLon.toArray(), maxKmh);
+                geomLat.toArray(), geomLon.toArray(), geomMillis.toArray(), maxKmh);
     }
 
     /** Nodes of the largest strongly connected component, ascending. Tarjan's algorithm, no recursion. */

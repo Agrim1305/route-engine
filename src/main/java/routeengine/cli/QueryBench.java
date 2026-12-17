@@ -37,7 +37,7 @@ final class QueryBench implements Callable<Integer> {
     @Option(names = "--out", description = "Save the result as JSON.") Path out;
     @Option(names = "--json") boolean json;
 
-    private record Contender(String graph, String algorithm, Router router, int[][] pairs, long[] nanos) {}
+    private record Contender(String graph, String algorithm, SearchRouter router, int[][] pairs, long[] nanos) {}
 
     @Override
     public Integer call() throws IOException {

@@ -12,7 +12,8 @@ import java.nio.file.StandardOpenOption;
  * Road graph in compressed sparse row form. The edges leaving node v are
  * offsets[v] .. offsets[v + 1] - 1; edge e goes to targets[e] and takes weights[e] milliseconds.
  * Coordinates are in 1e-7 degrees. When chains were merged, the shape points between edge e's two
- * ends are geomLat/geomLon[geomOffsets[e] .. geomOffsets[e + 1] - 1]; otherwise geomOffsets is empty.
+ * ends are geomLat/geomLon[geomOffsets[e] .. geomOffsets[e + 1] - 1], and geomMillis is the time from
+ * the edge's start to each; otherwise geomOffsets is empty.
  * The arrays are shared, not copied: treat them as read-only.
  *
  * <p>File: little-endian; int magic, version, nodes, edges, shape points, 0; double max speed;
@@ -20,17 +21,17 @@ import java.nio.file.StandardOpenOption;
  */
 public final class Graph {
     private static final int MAGIC = 0x47524552; // "RERG" on disk
-    private static final int VERSION = 1;
+    private static final int VERSION = 2;
     private static final int HEADER_BYTES = 32;
 
     public final int[] lat, lon;
     public final int[] offsets, targets, weights;
-    public final int[] geomOffsets, geomLat, geomLon;
+    public final int[] geomOffsets, geomLat, geomLon, geomMillis;
     /** Fastest speed of any road segment in the graph, km/h. */
     public final double maxSpeedKmh;
 
     Graph(int[] lat, int[] lon, int[] offsets, int[] targets, int[] weights,
-          int[] geomOffsets, int[] geomLat, int[] geomLon, double maxSpeedKmh) {
+          int[] geomOffsets, int[] geomLat, int[] geomLon, int[] geomMillis, double maxSpeedKmh) {
         this.lat = lat;
         this.lon = lon;
         this.offsets = offsets;
@@ -39,6 +40,7 @@ public final class Graph {
         this.geomOffsets = geomOffsets;
         this.geomLat = geomLat;
         this.geomLon = geomLon;
+        this.geomMillis = geomMillis;
         this.maxSpeedKmh = maxSpeedKmh;
     }
 
@@ -50,22 +52,33 @@ public final class Graph {
         return targets.length;
     }
 
-    /** Length of edge e, which leaves node u, along its shape points. */
-    public double edgeMeters(int u, int e) {
-        double meters = 0;
-        int fromLat = lat[u];
-        int fromLon = lon[u];
-        int end = geomOffsets.length == 0 ? 0 : geomOffsets[e + 1];
-        for (int p = geomOffsets.length == 0 ? 0 : geomOffsets[e]; p < end; p++) {
-            meters += Geo.meters(fromLat, fromLon, geomLat[p], geomLon[p]);
-            fromLat = geomLat[p];
-            fromLon = geomLon[p];
+    /** The node edge e leaves. */
+    public int source(int e) {
+        return lastAtMost(offsets, e);
+    }
+
+    /** The edge whose geometry holds shape point p. */
+    public int edgeOfShapePoint(int p) {
+        return lastAtMost(geomOffsets, p);
+    }
+
+    /** The last index of a non-decreasing array whose value is at most {@code value}. */
+    private static int lastAtMost(int[] sorted, int value) {
+        int low = 0;
+        int high = sorted.length - 1;
+        while (low < high) {
+            int middle = (low + high + 1) >>> 1;
+            if (sorted[middle] <= value) {
+                low = middle;
+            } else {
+                high = middle - 1;
+            }
         }
-        return meters + Geo.meters(fromLat, fromLon, lat[targets[e]], lon[targets[e]]);
+        return low;
     }
 
     public void write(Path file) throws IOException {
-        int[][] arrays = {lat, lon, offsets, targets, weights, geomOffsets, geomLat, geomLon};
+        int[][] arrays = {lat, lon, offsets, targets, weights, geomOffsets, geomLat, geomLon, geomMillis};
         long size = HEADER_BYTES;
         for (int[] a : arrays) {
             size += 4L * a.length;
@@ -100,12 +113,12 @@ public final class Graph {
             double maxSpeed = in.getDouble();
             require(n >= 0 && m >= 0 && g >= 0, file, "negative count");
             int geomIndex = g > 0 ? m + 1 : 0;
-            long expected = HEADER_BYTES + 4L * (2L * n + (n + 1) + 2L * m + geomIndex + 2L * g);
+            long expected = HEADER_BYTES + 4L * (2L * n + (n + 1) + 2L * m + geomIndex + 3L * g);
             require(size == expected, file, "size " + size + " does not match the header, expected " + expected);
 
             IntBuffer ints = in.asIntBuffer();
             Graph graph = new Graph(next(ints, n), next(ints, n), next(ints, n + 1), next(ints, m),
-                    next(ints, m), next(ints, geomIndex), next(ints, g), next(ints, g), maxSpeed);
+                    next(ints, m), next(ints, geomIndex), next(ints, g), next(ints, g), next(ints, g), maxSpeed);
             graph.check(file);
             return graph;
         }
@@ -128,6 +141,14 @@ public final class Graph {
             require(weights[e] >= 0, file, "edge " + e + " has a negative weight");
         }
         require(targets.length == 0 || maxSpeedKmh > 0, file, "no maximum speed");
+        for (int e = 0; geomOffsets.length > 0 && e < targets.length; e++) {
+            int previous = 0;
+            for (int p = geomOffsets[e]; p < geomOffsets[e + 1]; p++) {
+                require(geomMillis[p] >= previous && geomMillis[p] <= weights[e], file,
+                        "edge " + e + " has shape point times out of order");
+                previous = geomMillis[p];
+            }
+        }
     }
 
     private static void checkOffsets(int[] offsets, int end, Path file, String name) throws IOException {
