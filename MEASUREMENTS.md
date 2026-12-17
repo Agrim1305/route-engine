@@ -549,8 +549,11 @@ On the old A*'s slowest 50 pairs, A* examines a median of only
 
 #### Prediction for the rerun, one configuration to a process
 
-Agrim, 2026-12-17, committed before the rerun. Informed by the shared-process runs above (13 to 15% and
-18 to 20% measured against Dijkstra), so not blind.
+Agrim, 2026-12-17, committed before the rerun. The question showed the shared-process runs' direct
+figures (19 to 23% merged, 25 to 28% every shape point), so it was not blind. Testing the script had
+also timed 20 pairs on battery before the question was asked; those figures were not put in it, and are
+not results. "Old estimate" here is the great-circle estimate in the current build, not the earlier
+build that the shared-process "before" runs used.
 
 | A* median query time, chord against the old estimate, each alone in its process | Predicted |
 |---|---|
