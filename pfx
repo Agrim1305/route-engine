@@ -4,6 +4,6 @@ set -euo pipefail
 cd "$(dirname "$0")"
 jar=target/pfx.jar
 if [ ! -f "$jar" ] || [ -n "$(find src pom.xml -newer "$jar" -print -quit)" ]; then
-  mvn -q -B -DskipTests package
+  mvn -q -B -DskipTests clean package # clean: no stale or duplicated classes in the jar
 fi
 exec java -jar "$jar" "$@"
