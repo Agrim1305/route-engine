@@ -50,6 +50,20 @@ public final class Graph {
         return targets.length;
     }
 
+    /** Length of edge e, which leaves node u, along its shape points. */
+    public double edgeMeters(int u, int e) {
+        double meters = 0;
+        int fromLat = lat[u];
+        int fromLon = lon[u];
+        int end = geomOffsets.length == 0 ? 0 : geomOffsets[e + 1];
+        for (int p = geomOffsets.length == 0 ? 0 : geomOffsets[e]; p < end; p++) {
+            meters += Geo.meters(fromLat, fromLon, geomLat[p], geomLon[p]);
+            fromLat = geomLat[p];
+            fromLon = geomLon[p];
+        }
+        return meters + Geo.meters(fromLat, fromLon, lat[targets[e]], lon[targets[e]]);
+    }
+
     public void write(Path file) throws IOException {
         int[][] arrays = {lat, lon, offsets, targets, weights, geomOffsets, geomLat, geomLon};
         long size = HEADER_BYTES;
