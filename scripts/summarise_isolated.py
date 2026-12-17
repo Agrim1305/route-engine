@@ -39,11 +39,13 @@ def summarise(folder):
             entry[label] = {key: statistics.median(run[key] for run in data) for key in ("medianMillis", "p95Millis")}
 
         medians = {label: [run["medianMillis"] for run in data] for label, data in runs.items()}
-        entry["aStarFasterPercent"] = [faster_percent(a, b) for a, b in zip(medians["after"], medians["before"])]
-        over = {label: [a / d for a, d in zip(medians[label], medians["dijkstra"])] for label in ("before", "after")}
-        entry["aStarOverDijkstra"] = over
-        entry["aStarFasterRelativeToDijkstraPercent"] = [
-            faster_percent(a, b) for a, b in zip(over["after"], over["before"])]
+        by_run = [faster_percent(a, b) for a, b in zip(medians["after"], medians["before"])]
+        entry["aStarFasterPercent"] = statistics.median(by_run)
+        entry["aStarFasterPercentByRun"] = by_run
+        # A run has one Dijkstra time, so the *change* in this share is the direct change over again.
+        entry["aStarShareOfDijkstraPercent"] = {
+            label: statistics.median(100 * a / d for a, d in zip(medians[label], medians["dijkstra"]))
+            for label in ("before", "after")}
 
         times = {label: per_pair(data) for label, data in runs.items()}
         pairs = range(len(times["before"]))
@@ -67,12 +69,12 @@ def main():
     folder = pathlib.Path(sys.argv[1])
     summary = summarise(folder)
     (folder / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
-    print("\nmedian ms       Dijkstra  A* before  A* after   A* faster   against Dijkstra")
+    print("\nmedian ms       Dijkstra  A* before  A* after   A* faster   A* as % of Dijkstra")
     for graph, entry in summary["graphs"].items():
-        direct = statistics.median(entry["aStarFasterPercent"])
-        relative = statistics.median(entry["aStarFasterRelativeToDijkstraPercent"])
+        share = entry["aStarShareOfDijkstraPercent"]
         print(f"{graph:<12} {entry['dijkstra']['medianMillis']:>11.2f} {entry['before']['medianMillis']:>10.2f}"
-              f" {entry['after']['medianMillis']:>9.2f} {direct:>10.0f}% {relative:>16.0f}%")
+              f" {entry['after']['medianMillis']:>9.2f} {entry['aStarFasterPercent']:>10.0f}%"
+              f" {share['before']:>10.0f} -> {share['after']:.0f}")
 
 
 if __name__ == "__main__":

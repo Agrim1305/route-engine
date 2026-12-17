@@ -33,7 +33,7 @@ class SummariseTest {
     }
 
     @Test
-    void comparesAStarDirectlyAndAgainstDijkstraAndRefusesDifferentAnswers(@TempDir Path dir) throws Exception {
+    void comparesBothAStarsWithEachOtherAndDijkstraAndRefusesDifferentAnswers(@TempDir Path dir) throws Exception {
         for (String graph : new String[] {"merged", "unmerged"}) {
             write(dir, graph, "dijkstra", 8, 4, 7);
             write(dir, graph, "astar-great-circle", 10, 2, 7);
@@ -41,8 +41,9 @@ class SummariseTest {
         }
         assertEquals(0, summarise(dir).exitValue());
         JsonNode merged = new ObjectMapper().readTree(dir.resolve("summary.json").toFile()).at("/graphs/merged");
-        assertEquals(50, merged.at("/aStarFasterPercent/0").asDouble(), 1e-9); // 2 ms to 1 ms
-        assertEquals(50, merged.at("/aStarFasterRelativeToDijkstraPercent/0").asDouble(), 1e-9);
+        assertEquals(50, merged.at("/aStarFasterPercent").asDouble(), 1e-9); // 2 ms to 1 ms
+        assertEquals(50, merged.at("/aStarShareOfDijkstraPercent/before").asDouble(), 1e-9); // 2 of 4 ms
+        assertEquals(25, merged.at("/aStarShareOfDijkstraPercent/after").asDouble(), 1e-9);
         assertEquals(10, merged.at("/oldAStarSlowest/medianMillis/before").asDouble(), 1e-9);
         assertEquals(1, merged.at("/oldAStarSlowest/pairsSlowerThanDijkstra/before").asInt());
         assertEquals(0, merged.at("/oldAStarSlowest/pairsSlowerThanDijkstra/after").asInt());

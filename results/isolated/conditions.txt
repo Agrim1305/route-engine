@@ -1,0 +1,4 @@
+started 2026-12-17T12:55:55Z
+Now drawing from 'AC Power'
+ lowpowermode         0
+open apps: Finder,Terminal
