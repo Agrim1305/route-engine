@@ -110,7 +110,7 @@ class RouterTest {
         EdgeList roads = EdgeList.read(Path.of("src/test/resources/fixture/cbd.edges.tsv"));
         for (boolean merge : new boolean[] {false, true}) {
             Graph g = GraphBuilder.build(roads, merge).graph();
-            SearchRouter.Margin margin = SearchRouter.estimateMargin(g);
+            SearchRouter.Margin margin = SearchRouter.aStar(g).margin();
             assertEquals(g.edgeCount(), margin.edges());
             assertTrue(margin.smallestMillis() >= 0, "the estimate exceeds an edge's cost: " + margin);
         }

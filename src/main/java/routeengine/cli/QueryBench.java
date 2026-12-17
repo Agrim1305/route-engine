@@ -57,7 +57,7 @@ final class QueryBench implements Callable<Integer> {
         for (Map.Entry<String, Path> graph : graphs.entrySet()) {
             loaded.put(graph.getKey(), Graph.load(graph.getValue()));
         }
-        Map<String, int[][]> questions = samplePairs(loaded, warmup + pairs);
+        Map<String, int[][]> questions = samplePairs(loaded, warmup + pairs, seed);
         List<Contender> contenders = new ArrayList<>();
         loaded.forEach((name, graph) -> {
             contenders.add(new Contender(name, "dijkstra", SearchRouter.dijkstra(graph),
@@ -121,7 +121,7 @@ final class QueryBench implements Callable<Integer> {
                     summary.append(String.format(" %.2f", median));
                 }
             }
-            SearchRouter.Margin margin = SearchRouter.estimateMargin(g);
+            SearchRouter.Margin margin = SearchRouter.aStar(g).margin();
             entry.putObject("estimate").put("smallestMarginMillis", margin.smallestMillis())
                     .put("edgesAtSmallestMargin", margin.edgesAtSmallest()).put("edgesChecked", margin.edges());
             if (g.geomLat.length > 0) {
@@ -134,7 +134,7 @@ final class QueryBench implements Callable<Integer> {
     }
 
     /** The same node pairs as ids in each graph. Coordinates shared by two nodes are not used. */
-    private Map<String, int[][]> samplePairs(Map<String, Graph> loaded, int count) {
+    static Map<String, int[][]> samplePairs(Map<String, Graph> loaded, int count, long seed) {
         Map<String, Map<Long, Integer>> ids = new LinkedHashMap<>();
         loaded.forEach((name, g) -> {
             Map<Long, Integer> byPoint = new HashMap<>();
@@ -202,7 +202,7 @@ final class QueryBench implements Callable<Integer> {
     }
 
     /** Nearest-rank percentile. */
-    private static double percentile(double[] values, double p) {
+    static double percentile(double[] values, double p) {
         double[] sorted = values.clone();
         Arrays.sort(sorted);
         return sorted[Math.max(0, (int) Math.ceil(p * sorted.length) - 1)];
