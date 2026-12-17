@@ -29,11 +29,11 @@ class AStarStudyTest {
         assertEquals(0, result.at("/pairsWhereTimesDiffer").asInt());
         assertEquals(0, result.at("/pairsWhereAstarExaminedMore").asInt());
         assertEquals(1, result.at("/groups/astarSlowest/pairs").asInt()); // 5% of 20
-        for (String variant : new String[] {"dijkstra", "astar", "dijkstraComputing", "astarSupplied", "astarChord"}) {
+        for (String variant : new String[] {"dijkstra", "astarGreatCircle", "dijkstraComputing", "astarSupplied", "astarChord"}) {
             assertTrue(result.at("/groups/all/medianMillis/" + variant).asDouble() > 0, variant);
             assertTrue(result.at("/groups/typical/nanosPerNodeExamined/" + variant).asDouble() > 0, variant);
         }
-        assertEquals(20, result.at("/perPair/nodesExaminedAstar").size());
+        assertEquals(20, result.at("/perPair/nodesExaminedAstarChord").size());
     }
 
     @Test

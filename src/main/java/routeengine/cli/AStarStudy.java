@@ -27,14 +27,16 @@ import routeengine.route.Router;
 import routeengine.route.SearchRouter;
 
 /**
- * Where A*'s time goes. The same pairs are timed under Dijkstra, A*, two controls that separate the
- * estimate's arithmetic from the search it guides, and a cheaper estimate.
+ * Where A*'s time goes. The same pairs are timed under Dijkstra, A* as shipped (chord estimate), A*
+ * with the great-circle estimate it replaced, and two controls that separate the estimate's
+ * arithmetic from the search it guides. "A*'s slowest" pairs are the replaced A*'s slowest, so that
+ * before and after are compared on the pairs that raised the question.
  */
 @Command(name = "astar-study", description = "Measure where A*'s time goes compared with Dijkstra's.")
 final class AStarStudy implements Callable<Integer> {
     private static final String[] VARIANTS =
-            {"dijkstra", "astar", "dijkstraComputing", "astarSupplied", "astarChord"};
-    private static final int DIJKSTRA = 0, ASTAR = 1, COMPUTING = 2, SUPPLIED = 3, CHORD = 4;
+            {"dijkstra", "astarGreatCircle", "dijkstraComputing", "astarSupplied", "astarChord"};
+    private static final int DIJKSTRA = 0, GREAT_CIRCLE = 1, COMPUTING = 2, SUPPLIED = 3, CHORD = 4;
     /**
      * Without these a recording started from inside the program books samples to whatever the
      * compiler merged into a method: it once showed Dijkstra computing estimates.
@@ -99,11 +101,11 @@ final class AStarStudy implements Callable<Integer> {
 
         SearchRouter[] routers = new SearchRouter[VARIANTS.length];
         routers[DIJKSTRA] = SearchRouter.dijkstra(graph);
-        routers[ASTAR] = SearchRouter.aStar(graph);
+        routers[GREAT_CIRCLE] = SearchRouter.with(graph, SearchRouter.Estimate.GREAT_CIRCLE);
         routers[COMPUTING] = SearchRouter.with(graph, SearchRouter.Estimate.DISCARDED);
-        routers[CHORD] = SearchRouter.with(graph, SearchRouter.Estimate.CHORD);
+        routers[CHORD] = SearchRouter.aStar(graph);
         for (int i = 0; i < warmup; i++) {
-            routers[SUPPLIED] = supplied(graph, routers[ASTAR], all[i][1]);
+            routers[SUPPLIED] = supplied(graph, routers[CHORD], all[i][1]);
             for (SearchRouter router : routers) {
                 router.route(all[i][0], all[i][1]);
             }
@@ -116,7 +118,7 @@ final class AStarStudy implements Callable<Integer> {
             for (int i = 0; i < pairs; i++) {
                 int from = asked[i][0];
                 int to = asked[i][1];
-                int[] toGo = routers[ASTAR].toGo(graph.lat[to], graph.lon[to]); // not timed
+                int[] toGo = routers[CHORD].toGo(graph.lat[to], graph.lon[to]); // not timed
                 routers[SUPPLIED] = SearchRouter.supplied(graph, toGo);
                 Router.Route[] routes = new Router.Route[VARIANTS.length];
                 for (int k = 0; k < VARIANTS.length; k++) { // rotate, so no one always follows another
@@ -149,11 +151,12 @@ final class AStarStudy implements Callable<Integer> {
         int[] byDijkstra = sortedBy(everyPair, i -> measured.millis[DIJKSTRA][i]);
         int tail = Math.max(1, (int) Math.ceil(pairs * 0.05));
         int[] astarSlowest = Arrays.copyOfRange(
-                sortedBy(everyPair, i -> measured.millis[ASTAR][i]), pairs - tail, pairs);
+                sortedBy(everyPair, i -> measured.millis[GREAT_CIRCLE][i]), pairs - tail, pairs);
 
         result.put("pairsWhereTimesDiffer", (int) IntStream.range(0, pairs).filter(i -> differ[i]).count());
         result.put("pairsWhereAstarExaminedMore", (int) IntStream.range(0, pairs)
-                .filter(i -> measured.work[ASTAR][i].expanded() > measured.work[DIJKSTRA][i].expanded())
+                .filter(i -> Math.max(measured.work[GREAT_CIRCLE][i].expanded(), measured.work[CHORD][i].expanded())
+                        > measured.work[DIJKSTRA][i].expanded())
                 .count());
         SearchRouter.Margin margin = routers[CHORD].margin();
         result.putObject("chordEstimate").put("smallestMarginMillis", margin.smallestMillis())
@@ -168,7 +171,7 @@ final class AStarStudy implements Callable<Integer> {
 
         if (profileSeconds > 0) {
             ObjectNode profile = result.putObject("profile");
-            for (int variant : new int[] {DIJKSTRA, ASTAR, CHORD}) {
+            for (int variant : new int[] {DIJKSTRA, GREAT_CIRCLE, CHORD}) {
                 profile(profile.putObject(VARIANTS[variant]), routers[variant], asked, astarSlowest, profileSeconds);
             }
         }
@@ -176,11 +179,12 @@ final class AStarStudy implements Callable<Integer> {
 
         ObjectNode slow = (ObjectNode) groups.get("astarSlowest");
         Output.emit(result, String.format(java.util.Locale.ROOT,
-                "A*'s slowest %d pairs, median ms: Dijkstra %.2f, A* %.2f, A* with supplied estimates %.2f, "
-                        + "A* with chord %.2f; A* slower than Dijkstra on %d of them",
-                tail, slow.at("/medianMillis/dijkstra").asDouble(), slow.at("/medianMillis/astar").asDouble(),
-                slow.at("/medianMillis/astarSupplied").asDouble(), slow.at("/medianMillis/astarChord").asDouble(),
-                slow.get("pairsWhereAstarSlower").asInt()), json, out);
+                "great-circle A*'s slowest %d pairs, median ms: Dijkstra %.2f, great-circle A* %.2f, A* %.2f, "
+                        + "A* with supplied estimates %.2f; A* slower than Dijkstra on %d of them",
+                tail, slow.at("/medianMillis/dijkstra").asDouble(),
+                slow.at("/medianMillis/astarGreatCircle").asDouble(), slow.at("/medianMillis/astarChord").asDouble(),
+                slow.at("/medianMillis/astarSupplied").asDouble(),
+                slow.get("pairsWhereAstarChordSlower").asInt()), json, out);
         return result.get("pairsWhereTimesDiffer").asInt() == 0 ? 0 : 1;
     }
 
@@ -210,11 +214,14 @@ final class AStarStudy implements Callable<Integer> {
             examined.put(VARIANTS[variant], nodes / members.length);
             reached.put(VARIANTS[variant], touched / members.length);
         }
-        node.put("pairsWhereAstarSlower", (int) Arrays.stream(members)
-                .filter(i -> measured.millis[ASTAR][i] > measured.millis[DIJKSTRA][i]).count());
-        node.put("medianFewerNodesPercent", median(values(members, i -> 100 * (1
-                - (double) measured.work[ASTAR][i].expanded()
-                        / Math.max(1, measured.work[DIJKSTRA][i].expanded())))));
+        for (int astar : new int[] {GREAT_CIRCLE, CHORD}) {
+            String name = astar == CHORD ? "AstarChord" : "AstarGreatCircle";
+            node.put("pairsWhere" + name + "Slower", (int) Arrays.stream(members)
+                    .filter(i -> measured.millis[astar][i] > measured.millis[DIJKSTRA][i]).count());
+            node.put("medianFewerNodesPercent" + name, median(values(members, i -> 100 * (1
+                    - (double) measured.work[astar][i].expanded()
+                            / Math.max(1, measured.work[DIJKSTRA][i].expanded())))));
+        }
         node.put("medianEstimateShareOfTrueTime", median(values(members, i -> measured.estimateShare[i])));
         node.put("medianRouteLengthOverStraightLine", median(values(members, i -> measured.detour[i])));
         node.put("medianSpeedShareOfTopSpeed", median(values(members, i -> measured.speedShare[i])));
@@ -283,10 +290,12 @@ final class AStarStudy implements Callable<Integer> {
             Arrays.stream(measured.millis[variant]).forEach(m -> millis.add(Math.round(m * 1e3) / 1e3));
         }
         ArrayNode dijkstra = node.putArray("nodesExaminedDijkstra");
-        ArrayNode astar = node.putArray("nodesExaminedAstar");
+        ArrayNode greatCircle = node.putArray("nodesExaminedAstarGreatCircle");
+        ArrayNode chord = node.putArray("nodesExaminedAstarChord");
         for (int i = 0; i < measured.detour.length; i++) {
             dijkstra.add(measured.work[DIJKSTRA][i].expanded());
-            astar.add(measured.work[ASTAR][i].expanded());
+            greatCircle.add(measured.work[GREAT_CIRCLE][i].expanded());
+            chord.add(measured.work[CHORD][i].expanded());
         }
     }
 

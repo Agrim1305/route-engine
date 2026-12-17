@@ -96,7 +96,7 @@ Each entry: what was chosen, what else was considered, and why.
 - **Chosen:** `StrictMath` in the distance function.
 - **Alternative:** `Math`, which is faster but may differ in the last bit between processors.
 - **Why:** edge weights, and so the file's SHA-256, stay the same on a Mac and on CI. Revisit for
-  the A* estimate in step 2 if profiling shows it matters.
+  the A* estimate in step 2 if profiling shows it matters. (Revisited: entry 17.)
 
 ## 13. Proving the checks work
 - **Chosen:** quoted figures carry a `claim:` comment that a test compares with the saved JSON;
@@ -105,6 +105,7 @@ Each entry: what was chosen, what else was considered, and why.
 - **Why:** a check that has never failed is unproven. A short hand-picked list is enough to read.
 
 ## 14. One search loop for Dijkstra and A*
+The estimate described here was replaced in step 3; see entry 17.
 - **Chosen:** best-first search with a binary heap of `long`s, stale entries skipped when popped, no
   closed set. A* adds `floor(straight-line distance / fastest speed in the graph)` in ms, using the
   same coordinates and distance function as edge lengths. Fresh arrays for every search.
@@ -135,3 +136,25 @@ Each entry: what was chosen, what else was considered, and why.
   so any difference at all is a bug. The times are deterministic, so 1% only allows for trivial change;
   a new map download may need the golden times recorded again. Times from this engine detect change
   only; times from a map service would include traffic and lights, which are not modelled.
+
+## 17. A*'s estimate is the chord
+- **Chosen:** `floor(chord / fastest speed in the graph)` in ms. The chord is the straight line
+  through the Earth between the two points. Each node's x, y, z is worked out once when the router is
+  made (24 bytes a node), so an estimate needs no trigonometry.
+- **Alternatives:** the great-circle distance used until step 3 (entry 14), which calls sines, cosines
+  and an arcsine for every node reached; an equirectangular formula, which is only never too high with
+  a correction that depends on latitude.
+- **Why:** the step 3 study found that trigonometry was most of A*'s extra cost per node.
+- **Why it cannot overestimate:** an edge's time is the sum of its segments' great-circle lengths, each
+  at its own speed and rounded up. No segment is faster than the top speed, a chord is never longer
+  than its arc, and the segments together are no shorter than the arc between the edge's ends. So an
+  edge takes at least the chord between its ends at top speed. With the triangle inequality for
+  straight lines and whole-millisecond edge times, the floored estimate is consistent. The chord is
+  also shortened by one part in a million against rounding. A test checks every edge of the test
+  graph, merged and unmerged, and `query-bench` reports the margin on every edge of both Adelaide
+  graphs.
+- **Deviation from the brief:** it asked for straight-line distance over the fastest speed. The first
+  version took that to mean the distance over the ground; this is the line through the Earth,
+  shorter by under 3 parts in 100,000 for points up to about 100 km apart (tested).
+- **Same answer on every machine:** `Math.sqrt` is correctly rounded by the Java specification, and
+  the x, y, z use `StrictMath`.

@@ -105,14 +105,15 @@ class RouterTest {
                 new Random(7), 100, "cbd");
     }
 
+    /** Every edge's travel time, as whole ms, against the chord estimate from its start to its end. */
     @Test
-    void theEstimateNeverExceedsAnEdgesCost() throws IOException {
+    void theChordEstimateNeverExceedsAnyEdgesTravelTime() throws IOException {
         EdgeList roads = EdgeList.read(Path.of("src/test/resources/fixture/cbd.edges.tsv"));
         for (boolean merge : new boolean[] {false, true}) {
             Graph g = GraphBuilder.build(roads, merge).graph();
-            SearchRouter.Margin margin = SearchRouter.aStar(g).margin();
+            SearchRouter.Margin margin = SearchRouter.with(g, SearchRouter.Estimate.CHORD).margin();
             assertEquals(g.edgeCount(), margin.edges());
-            assertTrue(margin.smallestMillis() >= 0, "the estimate exceeds an edge's cost: " + margin);
+            assertTrue(margin.smallestMillis() >= 0, "the chord estimate exceeds an edge's cost: " + margin);
         }
     }
 

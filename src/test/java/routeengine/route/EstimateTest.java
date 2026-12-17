@@ -47,7 +47,7 @@ class EstimateTest {
     @Test
     void everyEstimateStaysAtOrBelowTheCostOfEveryEdge() {
         for (SearchRouter.Estimate estimate : new SearchRouter.Estimate[] {
-                SearchRouter.Estimate.STRAIGHT_LINE, SearchRouter.Estimate.CHORD}) {
+                SearchRouter.Estimate.GREAT_CIRCLE, SearchRouter.Estimate.CHORD}) {
             SearchRouter.Margin margin = SearchRouter.with(graph, estimate).margin();
             assertEquals(graph.edgeCount(), margin.edges());
             assertTrue(margin.smallestMillis() >= 0, estimate + " " + margin);
@@ -59,7 +59,7 @@ class EstimateTest {
         SearchRouter dijkstra = SearchRouter.dijkstra(graph);
         SearchRouter astar = SearchRouter.aStar(graph);
         SearchRouter discarded = SearchRouter.with(graph, SearchRouter.Estimate.DISCARDED);
-        SearchRouter chord = SearchRouter.with(graph, SearchRouter.Estimate.CHORD);
+        SearchRouter greatCircle = SearchRouter.with(graph, SearchRouter.Estimate.GREAT_CIRCLE);
         Random random = new Random(2);
         for (int i = 0; i < 200; i++) {
             Place from = Place.node(graph, random.nextInt(graph.nodeCount()), 0);
@@ -70,7 +70,7 @@ class EstimateTest {
             Router.Route supplied = SearchRouter.supplied(graph, astar.toGo(to.latE7(), to.lonE7())).route(from, to).orElseThrow();
             assertEquals(estimated.work(), supplied.work());
             assertArrayEquals(estimated.latE7(), supplied.latE7());
-            assertEquals(plain.millis(), chord.route(from, to).orElseThrow().millis());
+            assertEquals(plain.millis(), greatCircle.route(from, to).orElseThrow().millis());
         }
     }
 }

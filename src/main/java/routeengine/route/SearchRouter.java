@@ -8,7 +8,8 @@ import routeengine.graph.IntList;
 
 /**
  * Best-first search. Dijkstra orders the queue by time so far; A* adds an estimate of the time still
- * to go, the straight-line distance at the fastest speed in the graph, rounded down to whole ms.
+ * to go, the straight line through the Earth (the chord) at the fastest speed in the graph, rounded
+ * down to whole ms.
  *
  * <p>There is no closed set: a node found more cheaply is queued again even if it was already
  * expanded, so an estimate that rounding has made very slightly inconsistent cannot cost optimality.
@@ -19,23 +20,24 @@ public final class SearchRouter implements Router {
     public record Margin(int smallestMillis, int edgesAtSmallest, int edges) {}
 
     /**
-     * What is added to a node's time to order it. Dijkstra adds nothing and A* the straight line over
-     * the ground. The rest exist for {@code pfx astar-study}: the straight line through the Earth
-     * (no trigonometry per node), a control that computes the estimate and then adds nothing, and one
-     * that reads estimates computed beforehand.
+     * What is added to a node's time to order it. Dijkstra adds nothing and A* the chord. The rest
+     * exist for {@code pfx astar-study}: the great-circle distance A* used first (trigonometry per
+     * node), a control that computes the chord and then adds nothing, and one that reads estimates
+     * computed beforehand.
      */
-    public enum Estimate { NONE, STRAIGHT_LINE, CHORD, DISCARDED, SUPPLIED }
+    public enum Estimate { NONE, CHORD, GREAT_CIRCLE, DISCARDED, SUPPLIED }
 
     private final Graph graph;
     private final Estimate kind;
     private final int[] supplied;   // each node's estimate, for SUPPLIED
-    private final double[] vectors; // each node's unit vector, for CHORD
+    private final double[] vectors; // each node's unit vector, to take chords between
 
     private SearchRouter(Graph graph, Estimate kind, int[] supplied) {
         this.graph = graph;
         this.kind = kind;
         this.supplied = supplied;
-        this.vectors = kind == Estimate.CHORD ? new double[3 * graph.nodeCount()] : null;
+        boolean chord = kind == Estimate.CHORD || kind == Estimate.DISCARDED;
+        this.vectors = chord ? new double[3 * graph.nodeCount()] : null; // 24 bytes a node
         for (int v = 0; vectors != null && v < graph.nodeCount(); v++) {
             Geo.unitVector(graph.lat[v], graph.lon[v], vectors, 3 * v);
         }
@@ -46,7 +48,7 @@ public final class SearchRouter implements Router {
     }
 
     public static SearchRouter aStar(Graph graph) {
-        return new SearchRouter(graph, Estimate.STRAIGHT_LINE, null);
+        return new SearchRouter(graph, Estimate.CHORD, null);
     }
 
     public static SearchRouter with(Graph graph, Estimate estimate) {
@@ -87,7 +89,7 @@ public final class SearchRouter implements Router {
     }
 
     private double[] goal(int latE7, int lonE7) {
-        if (kind != Estimate.CHORD) {
+        if (vectors == null) {
             return null;
         }
         double[] goal = new double[3];
@@ -98,10 +100,10 @@ public final class SearchRouter implements Router {
     private int estimate(int v, int latE7, int lonE7, double[] goal) {
         return switch (kind) {
             case NONE -> 0;
-            case STRAIGHT_LINE -> millisAtTopSpeed(Geo.meters(graph.lat[v], graph.lon[v], latE7, lonE7));
+            case GREAT_CIRCLE -> millisAtTopSpeed(Geo.meters(graph.lat[v], graph.lon[v], latE7, lonE7));
             case CHORD -> millisAtTopSpeed(Geo.chordMeters(vectors, 3 * v, goal, 0));
             // Never negative, so this is 0, but the value has to be computed to know that.
-            case DISCARDED -> millisAtTopSpeed(Geo.meters(graph.lat[v], graph.lon[v], latE7, lonE7)) >> 31;
+            case DISCARDED -> millisAtTopSpeed(Geo.chordMeters(vectors, 3 * v, goal, 0)) >> 31;
             case SUPPLIED -> supplied[v];
         };
     }
