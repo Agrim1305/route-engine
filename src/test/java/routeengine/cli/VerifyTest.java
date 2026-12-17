@@ -35,8 +35,11 @@ class VerifyTest {
     @Test
     void passesOnTheFixtureWithItsGoldenRoutes(@TempDir Path dir) throws IOException {
         Path out = dir.resolve("verify.json");
-        assertEquals(0, verify("--golden", FIXTURE_GOLDEN, "--pairs", "200", "--out", out.toString()));
+        int exit = verify("--golden", FIXTURE_GOLDEN, "--pairs", "200", "--out", out.toString());
         JsonNode result = read(out);
+        // planted-bugs.json records this message, to show which of the two checks caught a bug.
+        assertEquals(0, exit, () -> "mismatches=" + result.at("/mismatches").asInt()
+                + " goldenRoutesOff=" + result.at("/golden/failed").asInt());
         assertEquals(1, result.at("/seed").asInt());
         assertEquals(200, result.at("/pairs").asInt());
         assertEquals(0, result.at("/mismatches").asInt());
