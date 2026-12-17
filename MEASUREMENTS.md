@@ -546,3 +546,13 @@ On the old A*'s slowest 50 pairs, A* examines a median of only
   30 <!-- claim: results/astar-study-chord-1.json /groups/dijkstraSlowest/medianFewerNodesPercentAstarChord -->%.
 - **What would test it:** add ALT and count nodes examined on the same 50 pairs. If the hypothesis is
   right, the share skipped rises sharply.
+
+#### Prediction for the rerun, one configuration to a process
+
+Agrim, 2026-12-17, committed before the rerun. Informed by the shared-process runs above (13 to 15% and
+18 to 20% measured against Dijkstra), so not blind.
+
+| A* median query time, chord against the old estimate, each alone in its process | Predicted |
+|---|---|
+| Merged graph | ~14% faster |
+| Every shape point kept | ~19% faster |
