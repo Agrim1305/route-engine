@@ -23,11 +23,11 @@ Agrim, 2026-12-17, blind: committed before any road data was requested (the firs
 
 ### Result
 
-- **When and where:** 2026-12-17, commit `42deae1`. Apple M4 (4 performance + 6 efficiency cores),
+- **When and where:** 2026-12-17, commit `4f91f6a`. Apple M4 (4 performance + 6 efficiency cores),
   16 GiB, macOS 27.0.1. Temurin 25.0.4.1, default G1 collector, 4 GiB maximum heap.
 - **Conditions:** on AC power. **Other apps were not closed**, including the Claude desktop app
   running the session.
-- **Method:** load time and heap come from 10 fresh JVMs per graph, the two graphs interleaved, the
+- **Method:** load time and heap come from 10 fresh JVMs per graph, the graphs interleaved, the
   file already in the OS page cache. Nothing is random, so there is no seed. Load time runs from
   opening the file to a validated graph. Heap is the whole JVM's live heap after loading.
 
@@ -35,7 +35,9 @@ Agrim, 2026-12-17, blind: committed before any road data was requested (the firs
 python3 -I scripts/prepare_data.py
 ./pfx build-graph --report results/graph-build.json
 ./pfx build-graph --no-merge --out data/adelaide-unmerged.graph --report results/graph-build-unmerged.json
-./pfx graph-stats --graph merged=data/adelaide.graph --graph unmerged=data/adelaide-unmerged.graph --runs 10 --out results/graph-stats.json
+printf 'route-engine-edges 1\nnodes 0\nedges 0\n' > data/empty.edges.tsv
+./pfx build-graph --edges data/empty.edges.tsv --out data/empty.graph
+./pfx graph-stats --graph merged=data/adelaide.graph --graph unmerged=data/adelaide-unmerged.graph --graph empty=data/empty.graph --runs 10 --out results/graph-stats.json
 ```
 
 | Measure | Merged: predicted | Merged: measured | Unmerged: predicted | Unmerged: measured |
@@ -43,9 +45,9 @@ python3 -I scripts/prepare_data.py
 | Nodes | ~90,000 | 72,219 <!-- claim: results/graph-stats.json /graphs/merged/nodes --> | ~400,000 | 389,121 <!-- claim: results/graph-stats.json /graphs/unmerged/nodes --> |
 | Directed edges | ~250,000 | 171,814 <!-- claim: results/graph-stats.json /graphs/merged/edges --> | ~900,000 | 722,210 <!-- claim: results/graph-stats.json /graphs/unmerged/edges --> |
 | Graph file | ~8 MB | 7.3 MB <!-- claim: results/graph-stats.json /graphs/merged/fileBytes /1e6 --> | ~12 MB | 10.4 MB <!-- claim: results/graph-stats.json /graphs/unmerged/fileBytes /1e6 --> |
-| Load time, median of 10 | ~0.3 s | 36.7 ms <!-- claim: results/graph-stats.json /graphs/merged/loadMillis/median --> | ~0.3 s | 49.9 ms <!-- claim: results/graph-stats.json /graphs/unmerged/loadMillis/median --> |
-| Load time, fastest of 10 | | 36.3 ms <!-- claim: results/graph-stats.json /graphs/merged/loadMillis/min --> | | 48.7 ms <!-- claim: results/graph-stats.json /graphs/unmerged/loadMillis/min --> |
-| Load time, slowest of 10 | | 51.2 ms <!-- claim: results/graph-stats.json /graphs/merged/loadMillis/max --> | | 50.8 ms <!-- claim: results/graph-stats.json /graphs/unmerged/loadMillis/max --> |
+| Load time, median of 10 | ~0.3 s | 36.6 ms <!-- claim: results/graph-stats.json /graphs/merged/loadMillis/median --> | ~0.3 s | 49.8 ms <!-- claim: results/graph-stats.json /graphs/unmerged/loadMillis/median --> |
+| Load time, fastest of 10 | | 35.9 ms <!-- claim: results/graph-stats.json /graphs/merged/loadMillis/min --> | | 48.4 ms <!-- claim: results/graph-stats.json /graphs/unmerged/loadMillis/min --> |
+| Load time, slowest of 10 | | 84.0 ms <!-- claim: results/graph-stats.json /graphs/merged/loadMillis/max --> | | 57.7 ms <!-- claim: results/graph-stats.json /graphs/unmerged/loadMillis/max --> |
 | Live heap after load, median | ~60 MB | 13.6 MB <!-- claim: results/graph-stats.json /graphs/merged/heapBytes/median /1e6 --> | ~60 MB | 16.9 MB <!-- claim: results/graph-stats.json /graphs/unmerged/heapBytes/median /1e6 --> |
 
 ### The data behind it
@@ -72,12 +74,15 @@ OpenStreetMap as of 2026-12-17T00:00:00Z, fetched as one tile of
 2. **Unmerged node count was close; edges and the merged graph came in lower than predicted.**
 3. **Merging removes most nodes but shrinks the file much less**, because every shape point's
    coordinates are still needed to draw the route.
-4. **The heap is bigger than the file, because of how G1 stores large arrays.** An array over half a
-   region gets whole regions to itself, and the space left over is wasted. Tested by changing only
-   the region size, to 32 MB, so that no array is large enough: live heap drops to
+4. **The heap is bigger than the file, for two reasons.** First, the JVM itself holds
+   2.2 MB <!-- claim: results/graph-stats.json /graphs/empty/heapBytes/median /1e6 --> with an empty
+   graph loaded. The rest is how G1 stores large arrays: an array over half a region gets whole regions
+   to itself, and the space left over is wasted. Tested by changing only the region size, to 32 MB, so
+   that no array is that large: live heap drops to
    9.6 MB <!-- claim: results/graph-stats-g1-32m.json /graphs/merged/heapBytes/median /1e6 --> merged and
-   12.7 MB <!-- claim: results/graph-stats-g1-32m.json /graphs/unmerged/heapBytes/median /1e6 --> unmerged.
-   The command is the `graph-stats` one above with `JDK_JAVA_OPTIONS=-XX:G1HeapRegionSize=32m` set.
+   12.7 MB <!-- claim: results/graph-stats-g1-32m.json /graphs/unmerged/heapBytes/median /1e6 --> unmerged,
+   which is each file plus about what the empty graph uses. The command is the `graph-stats` one above
+   with `JDK_JAVA_OPTIONS=-XX:G1HeapRegionSize=32m` set and its own `--out`.
 5. **About half of all road segments have no usable `maxspeed`:**
    361,576 <!-- claim: results/graph-build.json /dataPrep/directedSegmentsDefaultSpeed --> of
    723,772 <!-- claim: results/graph-build.json /dataPrep/directedSegments -->. Travel times lean

@@ -1,14 +1,14 @@
 {
   "run" : {
-    "command" : "pfx graph-stats --graph merged=data/adelaide.graph --graph unmerged=data/adelaide-unmerged.graph --runs 10 --out results/graph-stats.json",
-    "date" : "2026-12-17T00:17:30Z",
-    "commit" : "42deae1b4360b10086cd30e8254bcedec76500db",
+    "command" : "pfx graph-stats --graph merged=data/adelaide.graph --graph unmerged=data/adelaide-unmerged.graph --graph empty=data/empty.graph --runs 10 --out results/graph-stats.json",
+    "date" : "2026-12-17T00:22:53Z",
+    "commit" : "4f91f6a774567f42650a7e8bc85989f053d31f22",
     "dirty" : false,
     "machine" : "Apple M4, 4 performance + 6 efficiency cores, 16 GiB, macOS 27.0.1",
     "jdk" : "25.0.4.1+1-LTS Eclipse Adoptium",
     "jvmFlags" : [ ],
     "power" : "Now drawing from 'AC Power'",
-    "loadAverage" : "{ 3.22 3.08 2.70 }"
+    "loadAverage" : "{ 2.31 3.15 2.94 }"
   },
   "runs" : 10,
   "seed" : null,
@@ -24,16 +24,16 @@
       "maxHeapBytes" : 4294967296,
       "gc" : "G1 Young Generation, G1 Concurrent GC, G1 Old Generation",
       "loadMillis" : {
-        "median" : 36.6721665,
-        "min" : 36.286958,
-        "max" : 51.208459,
-        "all" : [ 36.656708, 37.340625, 51.208459, 36.424666, 37.393958, 36.286958, 37.008083, 36.639458, 36.289917, 36.687625 ]
+        "median" : 36.576562,
+        "min" : 35.862084,
+        "max" : 83.997291,
+        "all" : [ 36.237208, 36.943667, 36.251791, 36.465791, 38.101792, 35.862084, 35.930833, 83.997291, 36.687333, 37.752333 ]
       },
       "heapBytes" : {
-        "median" : 1.3573256E7,
-        "min" : 1.3573256E7,
-        "max" : 1.3642528E7,
-        "all" : [ 1.3573256E7, 1.3638928E7, 1.3642528E7, 1.3573256E7, 1.3573256E7, 1.3573256E7, 1.3573256E7, 1.3573256E7, 1.3573256E7, 1.3573256E7 ]
+        "median" : 1.3572976E7,
+        "min" : 1.3572976E7,
+        "max" : 1.3661328E7,
+        "all" : [ 1.3572976E7, 1.3572976E7, 1.3661328E7, 1.3572976E7, 1.3655336E7, 1.3572976E7, 1.3572976E7, 1.3572976E7, 1.3572976E7, 1.3652816E7 ]
       }
     },
     "unmerged" : {
@@ -46,16 +46,38 @@
       "maxHeapBytes" : 4294967296,
       "gc" : "G1 Young Generation, G1 Concurrent GC, G1 Old Generation",
       "loadMillis" : {
-        "median" : 49.894416500000005,
-        "min" : 48.715625,
-        "max" : 50.816166,
-        "all" : [ 49.908, 50.59875, 50.816166, 49.067625, 48.742208, 50.368625, 49.568375, 50.141834, 49.880833, 48.715625 ]
+        "median" : 49.7639585,
+        "min" : 48.385917,
+        "max" : 57.662958,
+        "all" : [ 49.987541, 50.133041, 48.385917, 48.860584, 48.941458, 48.633417, 49.943625, 57.662958, 50.478209, 49.584292 ]
       },
       "heapBytes" : {
-        "median" : 1.6936272E7,
-        "min" : 1.6936272E7,
-        "max" : 1.6936272E7,
-        "all" : [ 1.6936272E7, 1.6936272E7, 1.6936272E7, 1.6936272E7, 1.6936272E7, 1.6936272E7, 1.6936272E7, 1.6936272E7, 1.6936272E7, 1.6936272E7 ]
+        "median" : 1.6935992E7,
+        "min" : 1.6935992E7,
+        "max" : 1.6935992E7,
+        "all" : [ 1.6935992E7, 1.6935992E7, 1.6935992E7, 1.6935992E7, 1.6935992E7, 1.6935992E7, 1.6935992E7, 1.6935992E7, 1.6935992E7, 1.6935992E7 ]
+      }
+    },
+    "empty" : {
+      "file" : "data/empty.graph",
+      "fileBytes" : 36,
+      "sha256" : "df68fdf4ecd71db1ca9cf64da362f20aefa0ca6fa2c873ba5f8d6374cf5be4aa",
+      "nodes" : 0,
+      "edges" : 0,
+      "shapePoints" : 0,
+      "maxHeapBytes" : 4294967296,
+      "gc" : "G1 Young Generation, G1 Concurrent GC, G1 Old Generation",
+      "loadMillis" : {
+        "median" : 8.400146,
+        "min" : 8.018083,
+        "max" : 12.625792,
+        "all" : [ 8.492375, 8.737083, 12.625792, 8.565167, 8.301, 8.083542, 8.379875, 8.357958, 8.420417, 8.018083 ]
+      },
+      "heapBytes" : {
+        "median" : 2249776.0,
+        "min" : 2249776.0,
+        "max" : 2249776.0,
+        "all" : [ 2249776.0, 2249776.0, 2249776.0, 2249776.0, 2249776.0, 2249776.0, 2249776.0, 2249776.0, 2249776.0, 2249776.0 ]
       }
     }
   }
