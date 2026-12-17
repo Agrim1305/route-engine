@@ -120,4 +120,6 @@ Each entry: what was chosen, what else was considered, and why.
   across. A two-way road can be joined in either direction.
 - **Alternative:** the nearest position along a road segment.
 - **Why:** the brief asks for nearest-node snapping. Ceiling: on a long straight segment the nearest
-  point can be some way from the true position, and there is no notion of heading or side of the road.
+  point can be some way from the true position. The 1 km limit is to a mapped point, so a few long
+  straight stretches refuse a coordinate that is on the road. There is no notion of heading or side of
+  the road.

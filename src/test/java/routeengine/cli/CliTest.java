@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
@@ -92,10 +94,22 @@ class CliTest {
         assertEquals(1, run("route", "--graph", graph.toString(), "--file", routes.toString(),
                 "--out", out.toString()));
         assertTrue(new ObjectMapper().readTree(out.toFile()).at("/routes/0/problem").asText()
-                .contains("no road within"), Files.readString(out));
+                .contains("no mapped road point within"), Files.readString(out));
+    }
+
+    /** Exit 1 means a check failed; a command that could not run at all must not look like that. */
+    @Test
+    void aCommandThatCannotRunSaysWhyInOneLineAndExitsWithTwo(@TempDir Path dir) throws Exception {
+        Path notAGraph = dir.resolve("old.graph");
+        Files.writeString(notAGraph, "this is not a graph file, but it is long enough for a header");
+        StringWriter errors = new StringWriter();
+        CommandLine pfx = Main.commandLine().setErr(new PrintWriter(errors));
+        assertEquals(2, pfx.execute("route", "--graph", notAGraph.toString(), "--file", "unused.json"));
+        assertEquals(1, errors.toString().strip().lines().count(), errors.toString());
+        assertTrue(errors.toString().contains("not a route-engine graph"), errors.toString());
     }
 
     private static int run(String... args) {
-        return new CommandLine(new Main()).execute(args);
+        return Main.commandLine().execute(args);
     }
 }

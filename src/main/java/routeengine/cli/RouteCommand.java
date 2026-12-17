@@ -76,7 +76,7 @@ final class RouteCommand implements Callable<Integer> {
         Optional<Place> place = index.snap((int) Math.round(point.get(0).asDouble() * 1e7),
                 (int) Math.round(point.get(1).asDouble() * 1e7));
         if (place.isEmpty()) {
-            entry.put("problem", "no road within 1 km of " + end);
+            entry.put("problem", "no mapped road point within 1 km of " + end);
         } else {
             entry.putArray(end + "Snapped").add(place.get().latE7() / 1e7).add(place.get().lonE7() / 1e7);
             entry.put(end + "SnappedMeters", place.get().metersAway());

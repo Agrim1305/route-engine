@@ -30,6 +30,9 @@ The file lists `{name, from: [lat, lng], to: [lat, lng]}` pairs.
   their road class: 361,576 <!-- claim: results/graph-build-v2.json /dataPrep/directedSegmentsDefaultSpeed --> of 723,772 <!-- claim: results/graph-build-v2.json /dataPrep/directedSegments --> directed segments.
 - No turn restrictions, traffic lights, turn delays or traffic.
 - Roads are cut off at the edge of the covered box.
+- A coordinate snaps to the nearest mapped point on a road, not the nearest position along it. On a
+  long straight stretch the route can start some way off, and a coordinate on the road itself is
+  refused if no mapped point is within 1 km.
 - Single machine. Local measurements are on JDK 25; CI builds and tests on Java 21.
 
 ## Map data
