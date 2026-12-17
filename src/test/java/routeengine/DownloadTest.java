@@ -43,8 +43,9 @@ class DownloadTest {
                     "--endpoint", "http://127.0.0.1:" + server.getAddress().getPort() + "/api",
                     "--retry-seconds", "0", "--date", "2025-01-01T00:00:00Z",
                     "--raw-dir", dir.resolve("raw").toString(), "--out", out.toString())
-                    .inheritIO().start();
-            assertEquals(0, p.waitFor(), "prepare_data.py failed");
+                    .redirectErrorStream(true).start();
+            String log = new String(p.getInputStream().readAllBytes());
+            assertEquals(0, p.waitFor(), "prepare_data.py failed: " + log);
 
             JsonNode report = new ObjectMapper().readTree(dir.resolve("out.tsv.report.json").toFile());
             assertEquals(6, requests.get(), "502, timeout, then four quarters");

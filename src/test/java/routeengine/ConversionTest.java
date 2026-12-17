@@ -50,8 +50,9 @@ class ConversionTest {
 
         Process p = new ProcessBuilder("python3", "-I", "scripts/prepare_data.py",
                 "--from-raw", raw.toString(), "--out", out.toString())
-                .inheritIO().start();
-        assertEquals(0, p.waitFor(), "prepare_data.py failed");
+                .redirectErrorStream(true).start();
+        String log = new String(p.getInputStream().readAllBytes());
+        assertEquals(0, p.waitFor(), "prepare_data.py failed: " + log);
 
         edges = readEdges(out);
         report = new ObjectMapper().readTree(dir.resolve("out.tsv.report.json").toFile());
