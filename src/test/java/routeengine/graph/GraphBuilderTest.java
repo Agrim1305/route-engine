@@ -93,7 +93,7 @@ class GraphBuilderTest {
     @Test
     void mergedAndUnmergedGraphsAgreeOnRandomNetworks() {
         for (int seed = 0; seed < 200; seed++) {
-            EdgeList roads = randomNetwork(new Random(seed)).edgeList();
+            EdgeList roads = TestRoads.randomGrid(new Random(seed)).edgeList();
             Graph plain = GraphBuilder.build(roads, false).graph();
             Graph merged = GraphBuilder.build(roads, true).graph();
 
@@ -124,46 +124,5 @@ class GraphBuilderTest {
 
     private static long key(int lat, int lon) {
         return ((long) lat << 32) | (lon & 0xffffffffL);
-    }
-
-    /** A 4x4 street grid; each block is missing, two-way or one-way, with up to 3 shape points. */
-    private static TestRoads randomNetwork(Random random) {
-        TestRoads roads = new TestRoads();
-        int size = 4;
-        for (int r = 0; r < size; r++) {
-            for (int c = 0; c < size; c++) {
-                roads.node(-349_000_000 - r * 90_000, 1_386_000_000 + c * 90_000);
-            }
-        }
-        int extra = 0;
-        for (int r = 0; r < size; r++) {
-            for (int c = 0; c < size; c++) {
-                for (int[] step : new int[][] {{0, 1}, {1, 0}}) {
-                    int r2 = r + step[0], c2 = c + step[1];
-                    if (r2 >= size || c2 >= size || random.nextInt(10) < 2) {
-                        continue;
-                    }
-                    boolean oneWay = random.nextInt(10) < 3;
-                    boolean reversed = random.nextBoolean();
-                    int prev = reversed ? r2 * size + c2 : r * size + c;
-                    int end = reversed ? r * size + c : r2 * size + c2;
-                    int shapePoints = random.nextInt(4);
-                    for (int i = 0; i <= shapePoints; i++) {
-                        extra++;
-                        int next = i == shapePoints ? end
-                                : roads.node(-349_000_000 - r * 90_000 - extra * 37,
-                                        1_386_000_000 + c * 90_000 + extra * 53);
-                        int kmh = 30 + 10 * random.nextInt(6);
-                        if (oneWay) {
-                            roads.oneWay(prev, next, kmh);
-                        } else {
-                            roads.twoWay(prev, next, kmh);
-                        }
-                        prev = next;
-                    }
-                }
-            }
-        }
-        return roads;
     }
 }

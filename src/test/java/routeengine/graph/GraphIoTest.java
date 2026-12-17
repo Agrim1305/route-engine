@@ -30,6 +30,9 @@ class GraphIoTest {
             assertArrayEquals(g.geomOffsets, loaded.geomOffsets);
             assertArrayEquals(g.geomLat, loaded.geomLat);
             assertArrayEquals(g.geomLon, loaded.geomLon);
+            assertArrayEquals(g.geomMillis, loaded.geomMillis);
+            assertEquals(g.geomLat.length, g.geomMillis.length);
+            assertEquals(merge, g.geomMillis.length > 0);
             assertEquals(60, loaded.maxSpeedKmh);
         }
     }
@@ -48,7 +51,7 @@ class GraphIoTest {
     void rejectsAnEdgePointingAtNoNode() throws IOException {
         Path file = dir.resolve("dangling");
         new Graph(new int[] {0}, new int[] {0}, new int[] {0, 1}, new int[] {5}, new int[] {1},
-                new int[0], new int[0], new int[0], 50).write(file);
+                new int[0], new int[0], new int[0], new int[0], 50).write(file);
         IOException error = assertThrows(IOException.class, () -> Graph.load(file));
         assertTrue(error.getMessage().contains("target"), error.getMessage());
     }
