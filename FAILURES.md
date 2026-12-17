@@ -24,3 +24,24 @@ Failures caused by the author (human or AI) are recorded the same way. Newest la
 - **Commit:** `ae9d7b3`
 - **Afterwards:** the next run got the whole area on its third attempt, so no split was needed.
   The split after repeated 502s has only run against the test's local server, not the real one.
+
+## 3. A heap figure that did not mean what its name said (2026-12-17)
+- **Noticed:** repeating the load measurement under SerialGC, `graphHeapBytes` (heap after load
+  minus heap before) came out smaller than the graph's own arrays, which is impossible.
+- **Root cause:** the author's (Claude's) method. The "before" reading under SerialGC was about
+  1.4 MB higher than the baseline implied by the "after" reading. What that memory is was not
+  identified, so the subtraction cannot be trusted.
+- **Fix:** removed the field. Only the total live heap after loading is measured and quoted.
+- **Commit:** `ad6f176`
+- **Update, same day:** re-measuring showed the SerialGC total itself had risen by about 2 MB after
+  that change, because `load-once` now called the collector only twice. **Root cause found:** with
+  SerialGC, readings taken after one or two `System.gc()` calls are about 2 MB higher than the
+  value it settles at; G1 is flat from the first. (My first guess, dead space left by skipping
+  compaction, was wrong: `-XX:MarkSweepDeadRatio=0` changed nothing.) What the 2 MB is remains
+  unidentified. **Fix:** collect five times before reading. **Commit:** `4b3fb1e`
+- **Correction:** that fix did not work. With five collections the SerialGC total was still about
+  11.7 MB, not the first session's 9.6 MB, so the call count was not the explanation for
+  `load-once` (it did describe the throwaway probe). Reverted in `d86cc98`. **The SerialGC difference
+  stays unexplained**, and SerialGC is no longer used as evidence. The G1 question it was meant to
+  answer is tested directly instead: the same G1 collector with 32 MB regions.
+- **Lesson:** twice the author (Claude) wrote a cause down before testing it.

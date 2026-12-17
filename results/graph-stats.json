@@ -1,0 +1,62 @@
+{
+  "run" : {
+    "command" : "pfx graph-stats --graph merged=data/adelaide.graph --graph unmerged=data/adelaide-unmerged.graph --runs 10 --out results/graph-stats.json",
+    "date" : "2026-12-17T00:17:30Z",
+    "commit" : "42deae1b4360b10086cd30e8254bcedec76500db",
+    "dirty" : false,
+    "machine" : "Apple M4, 4 performance + 6 efficiency cores, 16 GiB, macOS 27.0.1",
+    "jdk" : "25.0.4.1+1-LTS Eclipse Adoptium",
+    "jvmFlags" : [ ],
+    "power" : "Now drawing from 'AC Power'",
+    "loadAverage" : "{ 3.22 3.08 2.70 }"
+  },
+  "runs" : 10,
+  "seed" : null,
+  "note" : "each sample is a fresh JVM; the file is already in the OS page cache",
+  "graphs" : {
+    "merged" : {
+      "file" : "data/adelaide.graph",
+      "fileBytes" : 7331604,
+      "sha256" : "8261ab23d76e28001d3c4ca61f1df81e098f67f2a293f4859338603b2a7a89a9",
+      "nodes" : 72219,
+      "edges" : 171814,
+      "shapePoints" : 550396,
+      "maxHeapBytes" : 4294967296,
+      "gc" : "G1 Young Generation, G1 Concurrent GC, G1 Old Generation",
+      "loadMillis" : {
+        "median" : 36.6721665,
+        "min" : 36.286958,
+        "max" : 51.208459,
+        "all" : [ 36.656708, 37.340625, 51.208459, 36.424666, 37.393958, 36.286958, 37.008083, 36.639458, 36.289917, 36.687625 ]
+      },
+      "heapBytes" : {
+        "median" : 1.3573256E7,
+        "min" : 1.3573256E7,
+        "max" : 1.3642528E7,
+        "all" : [ 1.3573256E7, 1.3638928E7, 1.3642528E7, 1.3573256E7, 1.3573256E7, 1.3573256E7, 1.3573256E7, 1.3573256E7, 1.3573256E7, 1.3573256E7 ]
+      }
+    },
+    "unmerged" : {
+      "file" : "data/adelaide-unmerged.graph",
+      "fileBytes" : 10447168,
+      "sha256" : "0a35f100df1536fc8f64ced1d3151077452375d8fdbba9c8b0d337029d23b5c3",
+      "nodes" : 389121,
+      "edges" : 722210,
+      "shapePoints" : 0,
+      "maxHeapBytes" : 4294967296,
+      "gc" : "G1 Young Generation, G1 Concurrent GC, G1 Old Generation",
+      "loadMillis" : {
+        "median" : 49.894416500000005,
+        "min" : 48.715625,
+        "max" : 50.816166,
+        "all" : [ 49.908, 50.59875, 50.816166, 49.067625, 48.742208, 50.368625, 49.568375, 50.141834, 49.880833, 48.715625 ]
+      },
+      "heapBytes" : {
+        "median" : 1.6936272E7,
+        "min" : 1.6936272E7,
+        "max" : 1.6936272E7,
+        "all" : [ 1.6936272E7, 1.6936272E7, 1.6936272E7, 1.6936272E7, 1.6936272E7, 1.6936272E7, 1.6936272E7, 1.6936272E7, 1.6936272E7, 1.6936272E7 ]
+      }
+    }
+  }
+}
