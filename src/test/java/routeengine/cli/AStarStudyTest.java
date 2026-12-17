@@ -5,12 +5,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import routeengine.graph.EdgeList;
+import routeengine.graph.Graph;
 import routeengine.graph.GraphBuilder;
+import routeengine.route.SearchRouter;
 
 class AStarStudyTest {
     @Test
@@ -20,7 +23,7 @@ class AStarStudyTest {
                 .graph().write(graph);
         Path out = dir.resolve("study.json");
         assertEquals(0, Main.commandLine().execute("astar-study", "--graph", "cbd=" + graph, "--pairs", "20",
-                "--warmup", "5", "--rounds", "2", "--profile-seconds", "1", "--out", out.toString()));
+                "--warmup", "5", "--rounds", "2", "--out", out.toString()));
         JsonNode result = new ObjectMapper().readTree(out.toFile());
         assertEquals(20, result.at("/pairs").asInt());
         assertEquals(0, result.at("/pairsWhereTimesDiffer").asInt());
@@ -31,6 +34,21 @@ class AStarStudyTest {
             assertTrue(result.at("/groups/typical/nanosPerNodeExamined/" + variant).asDouble() > 0, variant);
         }
         assertEquals(20, result.at("/perPair/nodesExaminedAstar").size());
-        assertTrue(result.at("/profile/astar/samples").asInt() > 0, result.at("/profile").toString());
+    }
+
+    @Test
+    void refusesToProfileWhenSamplesWouldBeBookedToTheWrongMethod(@TempDir Path dir) {
+        // Surefire starts the JVM without the flags, so this is the unprotected case.
+        assertEquals(2, Main.commandLine().execute("astar-study", "--graph", "none=" + dir.resolve("none.graph"),
+                "--profile-seconds", "1"));
+    }
+
+    @Test
+    void profileSamplesTheSearch() throws IOException {
+        Graph graph = GraphBuilder.build(
+                EdgeList.read(Path.of("src/test/resources/fixture/cbd.edges.tsv")), true).graph();
+        ObjectNode node = new ObjectMapper().createObjectNode();
+        AStarStudy.profile(node, SearchRouter.aStar(graph), new int[][] {{0, 1}, {2, 3}}, new int[] {0, 1}, 1);
+        assertTrue(node.get("samples").asInt() > 0, node.toString());
     }
 }

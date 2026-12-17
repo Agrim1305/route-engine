@@ -3,6 +3,7 @@ package routeengine.cli;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
+import java.lang.management.ManagementFactory;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -34,6 +35,12 @@ final class AStarStudy implements Callable<Integer> {
     private static final String[] VARIANTS =
             {"dijkstra", "astar", "dijkstraComputing", "astarSupplied", "astarChord"};
     private static final int DIJKSTRA = 0, ASTAR = 1, COMPUTING = 2, SUPPLIED = 3, CHORD = 4;
+    /**
+     * Without these a recording started from inside the program books samples to whatever the
+     * compiler merged into a method: it once showed Dijkstra computing estimates.
+     */
+    private static final List<String> PROFILE_FLAGS = List.of("-XX:+UnlockDiagnosticVMOptions",
+            "-XX:+DebugNonSafepoints", "-XX:CompileCommand=dontinline,routeengine/route/SearchRouter.estimate");
 
     @Option(names = "--graph", required = true,
             description = "name=path, repeatable. The first is studied; the rest only limit the sample, "
@@ -44,8 +51,9 @@ final class AStarStudy implements Callable<Integer> {
     @Option(names = "--rounds", defaultValue = "10", description = "Timings per pair; the median is used.")
     int rounds;
     @Option(names = "--seed", defaultValue = "1") long seed;
-    @Option(names = "--profile-seconds", defaultValue = "10",
-            description = "Profile length per variant on A*'s slowest pairs.") int profileSeconds;
+    @Option(names = "--profile-seconds", defaultValue = "0",
+            description = "Also profile A*'s slowest pairs for this long per variant. Needs extra JVM "
+                    + "flags, and timings from such a run are not comparable.") int profileSeconds;
     @Option(names = "--out") Path out;
     @Option(names = "--json") boolean json;
 
@@ -66,6 +74,11 @@ final class AStarStudy implements Callable<Integer> {
 
     @Override
     public Integer call() throws IOException {
+        if (profileSeconds > 0
+                && !ManagementFactory.getRuntimeMXBean().getInputArguments().containsAll(PROFILE_FLAGS)) {
+            throw new IllegalStateException("to profile, set JDK_JAVA_OPTIONS=\""
+                    + String.join(" ", PROFILE_FLAGS) + "\"");
+        }
         StringBuilder command = new StringBuilder("pfx astar-study");
         graphs.forEach((name, path) -> command.append(" --graph ").append(name).append('=').append(path));
         command.append(" --pairs ").append(pairs).append(" --warmup ").append(warmup).append(" --rounds ")
@@ -156,7 +169,7 @@ final class AStarStudy implements Callable<Integer> {
         if (profileSeconds > 0) {
             ObjectNode profile = result.putObject("profile");
             for (int variant : new int[] {DIJKSTRA, ASTAR, CHORD}) {
-                profile(profile.putObject(VARIANTS[variant]), routers[variant], asked, astarSlowest);
+                profile(profile.putObject(VARIANTS[variant]), routers[variant], asked, astarSlowest, profileSeconds);
             }
         }
         perPair(result.putObject("perPair"), measured);
@@ -208,12 +221,13 @@ final class AStarStudy implements Callable<Integer> {
     }
 
     /** Samples which method is running while one variant answers A*'s slowest pairs over and over. */
-    private void profile(ObjectNode node, SearchRouter router, int[][] asked, int[] members) throws IOException {
+    static void profile(ObjectNode node, SearchRouter router, int[][] asked, int[] members, int seconds)
+            throws IOException {
         Path file = Files.createTempFile("astar-study", ".jfr");
         try (Recording recording = new Recording()) {
             recording.enable("jdk.ExecutionSample").withPeriod(Duration.ofMillis(1));
             recording.start();
-            long until = System.nanoTime() + profileSeconds * 1_000_000_000L;
+            long until = System.nanoTime() + seconds * 1_000_000_000L;
             while (System.nanoTime() < until) {
                 for (int i : members) {
                     router.route(asked[i][0], asked[i][1]);
