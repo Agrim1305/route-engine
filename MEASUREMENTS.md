@@ -212,3 +212,23 @@ from the coordinate asked for in `golden/spot-check.json`, the nearest road in t
 can exceed the true time, a mid-road start that ignores the part already driven, a search that stops
 at the first way found to the goal, two-way roads joined only one way, and snapping that takes the
 first point found.
+
+## Step 3: correctness and search work
+
+### Prediction
+
+Agrim, 2026-12-17, committed before mismatches or nodes examined had been looked at. Not fully blind
+on the second: the step 2 query times hint at it.
+
+| Measure | Predicted |
+|---|---|
+| Pairs, of 1,000, where A* and Dijkstra give different travel times | 0 |
+| Fewer nodes A* examines than Dijkstra | about 40% |
+
+Reasoning, in Agrim's words: for the first, "the estimate is admissible and weights are whole ms, so
+any mismatch is a bug"; for the second, "timings suggest the savings are small".
+
+No prediction was given for why A* is slower on the slowest routes. Claude's guess, written before
+measuring: most of the extra cost is the estimate's arithmetic (a `StrictMath` haversine for every
+node the search reaches), and on A*'s slowest routes it reaches nearly as many nodes as Dijkstra, so
+it pays that cost and saves little.
