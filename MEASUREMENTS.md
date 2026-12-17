@@ -249,8 +249,8 @@ Golden routes off by more than the tolerance: 0 <!-- claim: results/verify.json 
 Nodes examined a second time by either search: 0 <!-- claim: results/verify.json /work/reopened -->.
 
 The two "fewer nodes" figures answer different questions, and the prediction did not say which, so
-both are shown. A* examined more of the network than predicted it would skip on the median pair; in
-total it is close to the prediction.
+both are shown. On the median pair A* skipped more than predicted. The total is lower because the biggest
+searches skip a smaller share of their nodes (part 4 below).
 
 ### Why A* is slower on the slowest routes
 
@@ -304,19 +304,22 @@ average pair and examined 21,128 <!-- claim: results/astar-study-1.json /groups/
 
 **4. On the slow routes it saves too few nodes to pay for that.** Run 1:
 
-| | Typical pairs | A*'s slowest 50 |
-|---|---|---|
-| Nodes examined, Dijkstra (mean) | 37,446 <!-- claim: results/astar-study-1.json /groups/typical/meanNodesExamined/dijkstra --> | 67,783 <!-- claim: results/astar-study-1.json /groups/astarSlowest/meanNodesExamined/dijkstra --> |
-| Nodes examined, A* (mean) | 19,247 <!-- claim: results/astar-study-1.json /groups/typical/meanNodesExamined/astar --> | 57,600 <!-- claim: results/astar-study-1.json /groups/astarSlowest/meanNodesExamined/astar --> |
-| Fewer nodes with A*, percent (median) | 49.2 <!-- claim: results/astar-study-1.json /groups/typical/medianFewerNodesPercent --> | 13.7 <!-- claim: results/astar-study-1.json /groups/astarSlowest/medianFewerNodesPercent --> |
-| Estimate at the start, as a share of the true time | 0.49 <!-- claim: results/astar-study-1.json /groups/typical/medianEstimateShareOfTrueTime --> | 0.54 <!-- claim: results/astar-study-1.json /groups/astarSlowest/medianEstimateShareOfTrueTime --> |
-| Route length over straight-line distance | 1.22 <!-- claim: results/astar-study-1.json /groups/typical/medianRouteLengthOverStraightLine --> | 1.27 <!-- claim: results/astar-study-1.json /groups/astarSlowest/medianRouteLengthOverStraightLine --> |
-| Average route speed over the graph's top speed | 0.61 <!-- claim: results/astar-study-1.json /groups/typical/medianSpeedShareOfTopSpeed --> | 0.69 <!-- claim: results/astar-study-1.json /groups/astarSlowest/medianSpeedShareOfTopSpeed --> |
+| | Typical pairs | A*'s slowest 50 | Dijkstra's slowest 50 |
+|---|---|---|---|
+| Nodes examined, Dijkstra (mean) | 37,446 <!-- claim: results/astar-study-1.json /groups/typical/meanNodesExamined/dijkstra --> | 67,783 <!-- claim: results/astar-study-1.json /groups/astarSlowest/meanNodesExamined/dijkstra --> | 70,312 <!-- claim: results/astar-study-1.json /groups/dijkstraSlowest/meanNodesExamined/dijkstra --> |
+| Nodes examined, A* (mean) | 19,247 <!-- claim: results/astar-study-1.json /groups/typical/meanNodesExamined/astar --> | 57,600 <!-- claim: results/astar-study-1.json /groups/astarSlowest/meanNodesExamined/astar --> | 49,720 <!-- claim: results/astar-study-1.json /groups/dijkstraSlowest/meanNodesExamined/astar --> |
+| Fewer nodes with A*, percent (median) | 49.2 <!-- claim: results/astar-study-1.json /groups/typical/medianFewerNodesPercent --> | 13.7 <!-- claim: results/astar-study-1.json /groups/astarSlowest/medianFewerNodesPercent --> | 30.0 <!-- claim: results/astar-study-1.json /groups/dijkstraSlowest/medianFewerNodesPercent --> |
+| Estimate at the start, as a share of the true time | 0.49 <!-- claim: results/astar-study-1.json /groups/typical/medianEstimateShareOfTrueTime --> | 0.54 <!-- claim: results/astar-study-1.json /groups/astarSlowest/medianEstimateShareOfTrueTime --> | 0.54 <!-- claim: results/astar-study-1.json /groups/dijkstraSlowest/medianEstimateShareOfTrueTime --> |
+| Route length over straight-line distance | 1.22 <!-- claim: results/astar-study-1.json /groups/typical/medianRouteLengthOverStraightLine --> | 1.27 <!-- claim: results/astar-study-1.json /groups/astarSlowest/medianRouteLengthOverStraightLine --> | 1.30 <!-- claim: results/astar-study-1.json /groups/dijkstraSlowest/medianRouteLengthOverStraightLine --> |
+| Average route speed over the graph's top speed | 0.61 <!-- claim: results/astar-study-1.json /groups/typical/medianSpeedShareOfTopSpeed --> | 0.69 <!-- claim: results/astar-study-1.json /groups/astarSlowest/medianSpeedShareOfTopSpeed --> | 0.70 <!-- claim: results/astar-study-1.json /groups/dijkstraSlowest/medianSpeedShareOfTopSpeed --> |
 
 Typical means the middle tenth by Dijkstra's time. The slow routes are searches over most of the graph
 (72,219 <!-- claim: results/graph-build-v2.json /nodes --> nodes in all). The estimate is weak everywhere, about half the true time, because routes average
 well under top speed and are longer than the straight line. At the start it is **no weaker** on the
 slow routes than on typical ones, so I have not found what about these routes makes A* save less.
+
+A*'s slowest 50 are picked by A*'s own time, which favours pairs where it saved little. Dijkstra's
+slowest 50 are picked without looking at A*: searches as big, where it skips about 30 <!-- claim: results/astar-study-1.json /groups/dijkstraSlowest/medianFewerNodesPercent --> percent.
 
 **5. What a profile shows.** `JDK_JAVA_OPTIONS="-XX:+UnlockDiagnosticVMOptions -XX:+DebugNonSafepoints
 -XX:CompileCommand=dontinline,routeengine/route/SearchRouter.estimate"` with `--rounds 1
@@ -335,10 +338,10 @@ slow routes than on typical ones, so I have not found what about these routes ma
 | A* chord: search loop | 36.5 <!-- claim: results/astar-profile-1.json /profile/astarChord/percentByArea/searchLoop --> | 35.7 <!-- claim: results/astar-profile-2.json /profile/astarChord/percentByArea/searchLoop --> | 37.1 <!-- claim: results/astar-profile-3.json /profile/astarChord/percentByArea/searchLoop --> |
 
 Dijkstra's near-zero estimate share is the check that samples are booked correctly (see FAILURES.md 9).
-The profile puts less of A* in the estimate than the controls in part 3 imply. I give the controls more
-weight: each changes one thing and times the result, while a sample is booked wherever it lands, which
-for a chain of floating-point maths may include code waiting on the result. That explanation is not
-tested. The priority queue is the largest cost in every variant.
+The profile puts less of A* in the estimate than the controls in part 3 imply. I trust the controls: each
+changes one thing and times the result. A* supplied does exactly the same queue operations as A* and
+runs its whole search in less time per node than the profile leaves to A*'s queue and loop, so some of
+the estimate's cost is evidently booked there. The priority queue is the largest cost in every variant.
 
 **6. Candidate fix, measured but not applied.** Milliseconds:
 
