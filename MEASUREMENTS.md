@@ -203,3 +203,12 @@ no check covers them. To compare like with like, set Google's departure time to 
 
 These are the snapped points that were routed between. The airport destination is 236 m <!-- claim: results/spot-check.json /routes/0/toSnappedMeters -->
 from the coordinate asked for in `golden/spot-check.json`, the nearest road in the graph.
+
+### Do the checks catch anything?
+
+`./pfx planted-bugs --out results/planted-bugs-step2.json`, run on commit `4de0a11`. Caught:
+9 <!-- claim: results/planted-bugs-step2.json /caught --> of
+9 <!-- claim: results/planted-bugs-step2.json /planted -->. The five new ones: an A* estimate that
+can exceed the true time, a mid-road start that ignores the part already driven, a search that stops
+at the first way found to the goal, two-way roads joined only one way, and snapping that takes the
+first point found.
