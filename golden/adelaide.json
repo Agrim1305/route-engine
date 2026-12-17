@@ -1,0 +1,104 @@
+{
+  "tolerancePercent" : 1,
+  "routes" : [ {
+    "name" : "Victoria Square to Adelaide Airport",
+    "from" : [ -34.9285, 138.6007 ],
+    "to" : [ -34.9409, 138.5364 ],
+    "expectedSeconds" : 440.87
+  }, {
+    "name" : "Elizabeth to Noarlunga Centre",
+    "from" : [ -34.718, 138.669 ],
+    "to" : [ -35.1402, 138.4966 ],
+    "expectedSeconds" : 2746.527
+  }, {
+    "name" : "Victoria Square to Mount Barker",
+    "from" : [ -34.9285, 138.6007 ],
+    "to" : [ -35.0665, 138.859 ],
+    "expectedSeconds" : 1352.25
+  }, {
+    "name" : "Glenelg to University of Adelaide",
+    "from" : [ -34.9803, 138.5128 ],
+    "to" : [ -34.9205, 138.606 ],
+    "expectedSeconds" : 782.56
+  }, {
+    "name" : "Port Adelaide to Tea Tree Plaza",
+    "from" : [ -34.8468, 138.5036 ],
+    "to" : [ -34.8313, 138.694 ],
+    "expectedSeconds" : 1161.33
+  }, {
+    "name" : "Flinders Medical Centre to North Adelaide",
+    "from" : [ -35.021, 138.572 ],
+    "to" : [ -34.906, 138.594 ],
+    "expectedSeconds" : 913.118
+  }, {
+    "name" : "Gawler to Victoria Square",
+    "from" : [ -34.6, 138.748 ],
+    "to" : [ -34.9285, 138.6007 ],
+    "expectedSeconds" : 2127.656
+  }, {
+    "name" : "Henley Beach to Norwood",
+    "from" : [ -34.92, 138.4955 ],
+    "to" : [ -34.921, 138.632 ],
+    "expectedSeconds" : 885.403
+  }, {
+    "name" : "Aldinga to Glenelg",
+    "from" : [ -35.271, 138.48 ],
+    "to" : [ -34.9803, 138.5128 ],
+    "expectedSeconds" : 1653.677
+  }, {
+    "name" : "Stirling to Burnside",
+    "from" : [ -35.004, 138.718 ],
+    "to" : [ -34.939, 138.651 ],
+    "expectedSeconds" : 629.419
+  }, {
+    "name" : "Salisbury to Port Adelaide",
+    "from" : [ -34.764, 138.644 ],
+    "to" : [ -34.8468, 138.5036 ],
+    "expectedSeconds" : 903.573
+  }, {
+    "name" : "Marion to Tea Tree Plaza",
+    "from" : [ -35.016, 138.555 ],
+    "to" : [ -34.8313, 138.694 ],
+    "expectedSeconds" : 1726.356
+  }, {
+    "name" : "Blackwood to Mitcham",
+    "from" : [ -35.02, 138.615 ],
+    "to" : [ -34.981, 138.623 ],
+    "expectedSeconds" : 361.88
+  }, {
+    "name" : "Semaphore to Magill",
+    "from" : [ -34.839, 138.484 ],
+    "to" : [ -34.913, 138.675 ],
+    "expectedSeconds" : 1367.861
+  }, {
+    "name" : "Two Wells to Elizabeth",
+    "from" : [ -34.595, 138.514 ],
+    "to" : [ -34.718, 138.669 ],
+    "expectedSeconds" : 1115.997
+  }, {
+    "name" : "Hahndorf to Mount Barker",
+    "from" : [ -35.029, 138.81 ],
+    "to" : [ -35.0665, 138.859 ],
+    "expectedSeconds" : 410.741
+  }, {
+    "name" : "Reynella to West Lakes",
+    "from" : [ -35.095, 138.539 ],
+    "to" : [ -34.872, 138.496 ],
+    "expectedSeconds" : 1627.389
+  }, {
+    "name" : "Campbelltown to Unley",
+    "from" : [ -34.883, 138.665 ],
+    "to" : [ -34.95, 138.607 ],
+    "expectedSeconds" : 688.936
+  }, {
+    "name" : "Lobethal to Victoria Square",
+    "from" : [ -34.905, 138.873 ],
+    "to" : [ -34.9285, 138.6007 ],
+    "expectedSeconds" : 1841.012
+  }, {
+    "name" : "Willunga to Noarlunga Centre",
+    "from" : [ -35.273, 138.554 ],
+    "to" : [ -35.1402, 138.4966 ],
+    "expectedSeconds" : 886.468
+  } ]
+}
