@@ -466,10 +466,12 @@ build that the shared-process "before" runs used.
 - **Method:** each of the six configurations in a JVM of its own: an untimed pass over all the pairs,
   then the 1,000 timed 3 times over. Three runs, the order rotated (DECISIONS.md, entry 19). "Before" is
   the great-circle estimate in the current build, "after" the chord.
-- **Command,** which writes `results/isolated/`:
+- **Commands.** The first writes `results/isolated/`; the second derives `summary.json` again from the
+  saved runs. The saved `summary.json` comes from the second as of commit `fc0067f`.
 
 ```bash
 scripts/bench_isolated.sh
+python3 -I scripts/summarise_isolated.py results/isolated
 ```
 
 Median query time:
@@ -535,13 +537,22 @@ expected.
 
 #### Superseded: the first before and after runs
 
-The runs first reported here (`results/query-time-before-N.json`, `query-time-chord-N.json` and
-`astar-study-chord-N.json`, N from 1 to 3) are no longer used for timings. **Why:** they were on battery,
-with other apps open, and Dijkstra and A* shared one JVM and its one compiled search loop. Their tables
-are in this file at commit `2583c95`, and the JSON files stay in `results/`. The direct changes they
-measured agree with the ones above. The changes measured against Dijkstra, which this file then
-preferred, were smaller than both, so they took away part of a real saving (FAILURES.md, entry 10).
-Their "before" was also an older build (`0e0d4de`).
+The runs first reported here are no longer used for timings. **Why:** they were on battery, with other
+apps open, and Dijkstra and A* shared one JVM and its one compiled search loop. Their "before" was also
+an older build (`0e0d4de`; "after" was `97a4b8b`).
+
+| Battery, one JVM for both, median ms | Before, run 1 | run 2 | run 3 | After, run 1 | run 2 | run 3 |
+|---|---|---|---|---|---|---|
+| Merged, A* | 1.73 <!-- claim: results/query-time-before-1.json /graphs/merged/astar/medianMillis --> | 1.72 <!-- claim: results/query-time-before-2.json /graphs/merged/astar/medianMillis --> | 1.73 <!-- claim: results/query-time-before-3.json /graphs/merged/astar/medianMillis --> | 1.40 <!-- claim: results/query-time-chord-1.json /graphs/merged/astar/medianMillis --> | 1.37 <!-- claim: results/query-time-chord-2.json /graphs/merged/astar/medianMillis --> | 1.33 <!-- claim: results/query-time-chord-3.json /graphs/merged/astar/medianMillis --> |
+| Merged, Dijkstra | 2.82 <!-- claim: results/query-time-before-1.json /graphs/merged/dijkstra/medianMillis --> | 2.77 <!-- claim: results/query-time-before-2.json /graphs/merged/dijkstra/medianMillis --> | 2.79 <!-- claim: results/query-time-before-3.json /graphs/merged/dijkstra/medianMillis --> | 2.63 <!-- claim: results/query-time-chord-1.json /graphs/merged/dijkstra/medianMillis --> | 2.60 <!-- claim: results/query-time-chord-2.json /graphs/merged/dijkstra/medianMillis --> | 2.52 <!-- claim: results/query-time-chord-3.json /graphs/merged/dijkstra/medianMillis --> |
+| Unmerged, A* | 8.09 <!-- claim: results/query-time-before-1.json /graphs/unmerged/astar/medianMillis --> | 8.05 <!-- claim: results/query-time-before-2.json /graphs/unmerged/astar/medianMillis --> | 8.06 <!-- claim: results/query-time-before-3.json /graphs/unmerged/astar/medianMillis --> | 6.02 <!-- claim: results/query-time-chord-1.json /graphs/unmerged/astar/medianMillis --> | 6.03 <!-- claim: results/query-time-chord-2.json /graphs/unmerged/astar/medianMillis --> | 5.83 <!-- claim: results/query-time-chord-3.json /graphs/unmerged/astar/medianMillis --> |
+| Unmerged, Dijkstra | 12.35 <!-- claim: results/query-time-before-1.json /graphs/unmerged/dijkstra/medianMillis --> | 12.23 <!-- claim: results/query-time-before-2.json /graphs/unmerged/dijkstra/medianMillis --> | 12.19 <!-- claim: results/query-time-before-3.json /graphs/unmerged/dijkstra/medianMillis --> | 11.23 <!-- claim: results/query-time-chord-1.json /graphs/unmerged/dijkstra/medianMillis --> | 11.31 <!-- claim: results/query-time-chord-2.json /graphs/unmerged/dijkstra/medianMillis --> | 10.98 <!-- claim: results/query-time-chord-3.json /graphs/unmerged/dijkstra/medianMillis --> |
+
+The first prediction, about 7.1 ms, was made for these runs (A* with every shape point kept, after).
+They gave direct savings of 19 to 23% merged and 25 to 28% with every shape point kept, which agree
+with the runs above. Measured against Dijkstra, which this file then preferred, they gave 13 to 15% and
+18 to 20%: that took away part of a real saving (FAILURES.md, entry 10). The fuller tables, with
+`astar-study-chord-N.json`, are in this file at commit `2583c95`.
 
 **The chord never exceeds an edge's travel time.** `query-bench` checks every edge of both graphs (counts, not times,
 so the battery runs that saved them still serve):
