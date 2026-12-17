@@ -10,6 +10,8 @@ import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import picocli.CommandLine;
@@ -70,6 +72,23 @@ class CliTest {
         }
         assertTrue(result.at("/graphs/merged/junctionOnlySnapping/distinctShapePoints").asInt() > 100);
         assertTrue(result.at("/graphs/unmerged/junctionOnlySnapping").isMissingNode());
+
+        // One configuration to a process: each times only itself and all must give the same times.
+        Set<Integer> answers = new HashSet<>();
+        for (String graph : new String[] {"merged", "unmerged"}) {
+            for (String algorithm : new String[] {"dijkstra", "astar-great-circle", "astar-chord"}) {
+                assertEquals(0, run("query-bench", "--graph", "merged=" + merged, "--graph", "unmerged=" + plain,
+                        "--pairs", "30", "--warmup", "5", "--rounds", "2", "--only", graph + ":" + algorithm,
+                        "--out", out.toString()));
+                JsonNode alone = new ObjectMapper().readTree(out.toFile());
+                assertEquals(graph + ":" + algorithm, alone.at("/only").asText());
+                assertEquals(60, alone.at("/allMillis").size());
+                assertTrue(alone.at("/graphs").isMissingNode());
+                answers.add(alone.at("/answersHash").asInt());
+            }
+        }
+        assertEquals(1, answers.size(), "every configuration answers the same pairs the same way");
+        assertEquals(2, run("query-bench", "--graph", "merged=" + merged, "--only", "merged:fastest"));
     }
 
     @Test

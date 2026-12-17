@@ -13,3 +13,7 @@ jobs:
           java-version: 21
           cache: maven
       - run: mvn -B verify
+      - name: verify on the fixture graph
+        run: |
+          ./pfx build-graph --edges src/test/resources/fixture/cbd.edges.tsv --out target/fixture.graph
+          ./pfx verify --graph target/fixture.graph --golden src/test/resources/fixture/golden.json

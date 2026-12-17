@@ -34,6 +34,9 @@ final class QueryBench implements Callable<Integer> {
     @Option(names = "--warmup", defaultValue = "200", description = "Untimed pairs run first.") int warmup;
     @Option(names = "--rounds", defaultValue = "3", description = "Times over the same pairs.") int rounds;
     @Option(names = "--seed", defaultValue = "1") long seed;
+    @Option(names = "--only", description = "graph:algorithm (dijkstra, astar-great-circle or astar-chord). "
+            + "Time just that one, so that nothing else shares this process's compiled search.")
+    String only;
     @Option(names = "--out", description = "Save the result as JSON.") Path out;
     @Option(names = "--json") boolean json;
 
@@ -45,6 +48,7 @@ final class QueryBench implements Callable<Integer> {
         graphs.forEach((name, path) -> command.append(" --graph ").append(name).append('=').append(path));
         command.append(" --pairs ").append(pairs).append(" --warmup ").append(warmup)
                 .append(" --rounds ").append(rounds).append(" --seed ").append(seed)
+                .append(only == null ? "" : " --only " + only)
                 .append(out == null ? "" : " --out " + out);
         ObjectNode result = Output.JSON.createObjectNode();
         result.set("run", Stamp.of(command.toString()));
@@ -57,7 +61,10 @@ final class QueryBench implements Callable<Integer> {
         for (Map.Entry<String, Path> graph : graphs.entrySet()) {
             loaded.put(graph.getKey(), Graph.load(graph.getValue()));
         }
-        Map<String, int[][]> questions = samplePairs(loaded, warmup + pairs);
+        Map<String, int[][]> questions = samplePairs(loaded, warmup + pairs, seed);
+        if (only != null) {
+            return alone(result, loaded, questions);
+        }
         List<Contender> contenders = new ArrayList<>();
         loaded.forEach((name, graph) -> {
             contenders.add(new Contender(name, "dijkstra", SearchRouter.dijkstra(graph),
@@ -121,7 +128,7 @@ final class QueryBench implements Callable<Integer> {
                     summary.append(String.format(" %.2f", median));
                 }
             }
-            SearchRouter.Margin margin = SearchRouter.estimateMargin(g);
+            SearchRouter.Margin margin = SearchRouter.aStar(g).margin();
             entry.putObject("estimate").put("smallestMarginMillis", margin.smallestMillis())
                     .put("edgesAtSmallestMargin", margin.edgesAtSmallest()).put("edgesChecked", margin.edges());
             if (g.geomLat.length > 0) {
@@ -133,8 +140,53 @@ final class QueryBench implements Callable<Integer> {
         return disagree.isEmpty() ? 0 : 1;
     }
 
+    /**
+     * One router on one graph, after an untimed pass over every pair. The other graphs are loaded only
+     * to choose the same pairs as a run of them all would.
+     */
+    private int alone(ObjectNode result, Map<String, Graph> loaded, Map<String, int[][]> questions)
+            throws IOException {
+        String[] parts = only.split(":", 2);
+        Graph graph = loaded.get(parts[0]);
+        if (graph == null || parts.length != 2) {
+            throw new IllegalArgumentException("--only wants graph:algorithm, with a graph named by --graph");
+        }
+        SearchRouter router = switch (parts[1]) {
+            case "dijkstra" -> SearchRouter.dijkstra(graph);
+            case "astar-great-circle" -> SearchRouter.with(graph, SearchRouter.Estimate.GREAT_CIRCLE);
+            case "astar-chord" -> SearchRouter.with(graph, SearchRouter.Estimate.CHORD);
+            default -> throw new IllegalArgumentException("--only: unknown algorithm " + parts[1]);
+        };
+        int[][] asked = questions.get(parts[0]);
+        loaded.clear();
+        questions.clear();
+        System.gc(); // drop the other graphs and what sampling left behind
+        for (int[] pair : asked) {
+            router.route(pair[0], pair[1]);
+        }
+        long[] nanos = new long[rounds * pairs];
+        int[] millis = new int[pairs];
+        for (int round = 0; round < rounds; round++) {
+            for (int i = 0; i < pairs; i++) {
+                int[] pair = asked[warmup + i];
+                long start = System.nanoTime();
+                Router.Route route = router.route(pair[0], pair[1]).orElseThrow();
+                nanos[round * pairs + i] = System.nanoTime() - start;
+                millis[i] = route.millis();
+            }
+        }
+        result.put("only", only);
+        result.put("graphSha256", Output.sha256(graphs.get(parts[0])));
+        double median = timings(result, nanos);
+        // Equal across runs means every one of them got the same travel time for every pair.
+        result.put("answersHash", Arrays.hashCode(millis));
+        Output.emit(result, String.format("%s median %.2f ms (%d pairs, %d rounds)", only, median, pairs, rounds),
+                json, out);
+        return 0;
+    }
+
     /** The same node pairs as ids in each graph. Coordinates shared by two nodes are not used. */
-    private Map<String, int[][]> samplePairs(Map<String, Graph> loaded, int count) {
+    static Map<String, int[][]> samplePairs(Map<String, Graph> loaded, int count, long seed) {
         Map<String, Map<Long, Integer>> ids = new LinkedHashMap<>();
         loaded.forEach((name, g) -> {
             Map<Long, Integer> byPoint = new HashMap<>();
@@ -202,7 +254,7 @@ final class QueryBench implements Callable<Integer> {
     }
 
     /** Nearest-rank percentile. */
-    private static double percentile(double[] values, double p) {
+    static double percentile(double[] values, double p) {
         double[] sorted = values.clone();
         Arrays.sort(sorted);
         return sorted[Math.max(0, (int) Math.ceil(p * sorted.length) - 1)];

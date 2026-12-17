@@ -96,7 +96,7 @@ Each entry: what was chosen, what else was considered, and why.
 - **Chosen:** `StrictMath` in the distance function.
 - **Alternative:** `Math`, which is faster but may differ in the last bit between processors.
 - **Why:** edge weights, and so the file's SHA-256, stay the same on a Mac and on CI. Revisit for
-  the A* estimate in step 2 if profiling shows it matters.
+  the A* estimate in step 2 if profiling shows it matters. (Revisited: entry 17.)
 
 ## 13. Proving the checks work
 - **Chosen:** quoted figures carry a `claim:` comment that a test compares with the saved JSON;
@@ -105,6 +105,7 @@ Each entry: what was chosen, what else was considered, and why.
 - **Why:** a check that has never failed is unproven. A short hand-picked list is enough to read.
 
 ## 14. One search loop for Dijkstra and A*
+The estimate described here was replaced in step 3; see entry 17.
 - **Chosen:** best-first search with a binary heap of `long`s, stale entries skipped when popped, no
   closed set. A* adds `floor(straight-line distance / fastest speed in the graph)` in ms, using the
   same coordinates and distance function as edge lengths. Fresh arrays for every search.
@@ -112,8 +113,9 @@ Each entry: what was chosen, what else was considered, and why.
 - **Why:** edge costs are whole milliseconds rounded up, so they are never below the straight-line
   time, which makes the floored estimate consistent except for floating-point rounding. Without a
   closed set, rounding cannot cost optimality anyway. Reusing arrays waits for profiling.
-- **Limit:** A* and Dijkstra share this loop, so comparing them cannot catch a bug inside it. The unit
-  tests also compare both with a separate, deliberately simple Dijkstra.
+- **Limit:** A* and Dijkstra share this loop, so comparing them cannot catch a bug that changes both
+  answers the same way. The golden routes and a separate, deliberately simple Dijkstra in the unit
+  tests cover that. (This first said "a bug inside it"; a planted early stop showed that too strong.)
 
 ## 15. Snapping
 - **Chosen:** the nearest node or shape point within 1 km, found through a grid of cells about 275 m
@@ -123,3 +125,64 @@ Each entry: what was chosen, what else was considered, and why.
   point can be some way from the true position. The 1 km limit is to a mapped point, so a few long
   straight stretches refuse a coordinate that is on the road. There is no notion of heading or side of
   the road.
+
+## 16. What `pfx verify` checks
+- **Chosen:** A* against Dijkstra on seeded random pairs of road points, mid-road included, requiring
+  the same whole milliseconds; then 20 named routes within 1% of recorded times. Exit 0 passed, 1 a
+  check failed, 2 it could not run.
+- **Alternatives:** junction pairs only; a tolerance between the routers; expected times taken from a
+  map service.
+- **Why:** mid-road places run code that junction pairs never reach. The two routers share the weights,
+  so any difference at all is a bug. The times are deterministic, so 1% only allows for trivial change;
+  a new map download may need the golden times recorded again. Times from this engine detect change
+  only; times from a map service would include traffic and lights, which are not modelled.
+
+## 17. A*'s estimate is the chord
+- **Chosen:** `floor(chord / fastest speed in the graph)` in ms. The chord is the straight line
+  through the Earth between the two points. Each node's x, y, z is worked out once when the router is
+  made (24 bytes a node), so an estimate needs no trigonometry.
+- **Alternatives:** the great-circle distance used until step 3 (entry 14), which calls sines, cosines
+  and an arcsine for every node reached; an equirectangular formula, which is only never too high with
+  a correction that depends on latitude.
+- **Why:** the step 3 study found that trigonometry was most of A*'s extra cost per node.
+- **Why it cannot overestimate:** an edge's time is the sum of its segments' great-circle lengths, each
+  at its own speed and rounded up. No segment is faster than the top speed, a chord is never longer
+  than its arc, and the segments together are no shorter than the arc between the edge's ends. So an
+  edge takes at least the chord between its ends at top speed. With the triangle inequality for
+  straight lines and whole-millisecond edge times, the floored estimate is consistent. The chord is
+  also shortened by one part in a million against rounding. A test checks every edge of the test
+  graph, merged and unmerged, and `query-bench` reports the margin on every edge of both Adelaide
+  graphs.
+- **Deviation from the brief:** it asked for straight-line distance over the fastest speed. The first
+  version took that to mean the distance over the ground; this is the line through the Earth,
+  shorter by under 3 parts in 100,000 for points up to about 100 km apart (tested).
+- **Same answer on every machine:** `Math.sqrt` is correctly rounded by the Java specification, and
+  the x, y, z use `StrictMath`.
+
+## 18. Segments of no length are kept
+- **Found:** the two edges where the estimate equals the travel time, both 0 ms, are the two
+  directions of one segment of Antonio Street (OpenStreetMap way 205715088). Its ends are two nodes,
+  2156875297 and 13463361188, at one coordinate (-35.1600045, 138.5094406): a duplicated node. No
+  other coordinate in the download is shared by two nodes (a one-off check of the raw file).
+- **Chosen:** keep them.
+- **Alternative:** the graph builder joins two nodes when a segment of no length connects them.
+- **Why:** routing is unaffected. The road is two-way, so either node reaches the other in 0 ms, and
+  the estimate is the same at both. The second node is on that way only, so merging chains folds it
+  into a longer edge; the zero edge exists only in the unmerged graph, which is not what ships.
+  Joining them would be new code and a new graph file, with every recorded size and hash to redo, for
+  one segment. Nodes that share a coordinate without a segment between them should not be joined at
+  all on that evidence: they may be roads that do not meet. The map is the better place to fix it,
+  by an edit to OpenStreetMap, which is Agrim's call.
+
+## 19. Before and after timings: one configuration to a process
+- **Chosen:** `scripts/bench_isolated.sh` times Dijkstra, the old estimate and the chord on each graph
+  in a JVM of its own, after an untimed pass over every pair, three runs with the order rotated. It
+  starts only on mains power with other apps closed.
+- **Alternative:** all routers in one JVM, taking turns pair by pair, as `query-bench` does by default
+  and `astar-study` always does.
+- **Why:** taking turns cancels drift, but the routers share one compiled search loop. In the first
+  before and after runs, Dijkstra's code had not changed and it still came out faster after. The cost
+  of separate processes is that drift between them is no longer cancelled; three rotated runs show
+  how large it is.
+- **Consequence:** a run has one Dijkstra time, so A*'s change "against Dijkstra" cancels to its direct
+  change. What is reported is A*'s time as a share of Dijkstra's, before and after.

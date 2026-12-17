@@ -1,0 +1,34 @@
+{
+  "tolerancePercent" : 1,
+  "routes" : [ {
+    "name" : "Victoria Square to North Adelaide",
+    "from" : [ -34.9285, 138.6007 ],
+    "to" : [ -34.906, 138.594 ],
+    "expectedSeconds" : 220.137
+  }, {
+    "name" : "East Terrace to West Terrace",
+    "from" : [ -34.926, 138.611 ],
+    "to" : [ -34.927, 138.587 ],
+    "expectedSeconds" : 189.533
+  }, {
+    "name" : "North Terrace to South Terrace",
+    "from" : [ -34.921, 138.6 ],
+    "to" : [ -34.937, 138.6 ],
+    "expectedSeconds" : 167.635
+  }, {
+    "name" : "O'Connell Street to Hutt Street",
+    "from" : [ -34.9065, 138.5945 ],
+    "to" : [ -34.933, 138.61 ],
+    "expectedSeconds" : 302.77
+  }, {
+    "name" : "Hutt Street to O'Connell Street",
+    "from" : [ -34.933, 138.61 ],
+    "to" : [ -34.9065, 138.5945 ],
+    "expectedSeconds" : 307.844
+  }, {
+    "name" : "Hindmarsh Square to Light Square",
+    "from" : [ -34.924, 138.605 ],
+    "to" : [ -34.925, 138.592 ],
+    "expectedSeconds" : 87.864
+  } ]
+}

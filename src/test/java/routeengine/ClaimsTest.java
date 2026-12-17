@@ -14,7 +14,7 @@ class ClaimsTest {
     @Test
     void everyFigureInTheDocsMatchesItsSavedResult() throws IOException {
         List<String> problems = new ArrayList<>();
-        for (String name : new String[] {"README.md", "MEASUREMENTS.md", "RESUME_EVIDENCE.md"}) {
+        for (String name : new String[] {"README.md", "MEASUREMENTS.md", "LEARN.md", "RESUME_EVIDENCE.md"}) {
             if (Files.exists(Path.of(name))) {
                 problems.addAll(Claims.problems(Path.of(name), Path.of(".")));
             }

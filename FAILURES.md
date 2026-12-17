@@ -75,3 +75,33 @@ Figures here come from one-off investigation runs whose output was not saved; th
   program but not the data.
 - **Fix:** the message says to rebuild, and a command that cannot run prints one line and exits 2.
   Step 4's `serve` must rebuild an old graph itself. **Commit:** `9eb82db`
+
+## 8. The build broke on duplicate class files (2026-12-17)
+- **Noticed:** tests failed to start on a file named `TestGraphs 2.class`, which no code creates.
+- **Root cause:** the project is under `~/Desktop`, which iCloud Drive syncs. It made conflict
+  copies of build outputs in `target/`. None were found in `src/` or `.git/`, and `git fsck` passed.
+- **Fix:** `./pfx` rebuilds from clean, and local test runs use `mvn clean`. The cause remains while
+  the project is in a synced folder. **Commit:** `cfed49b`
+- **Afterwards:** Agrim moved the project to `~/Projects/route-engine`, outside iCloud, on
+  2026-12-17. A clean build and all tests passed there, no duplicate files were found, and the graph
+  files matched the hashes in the saved results.
+
+## 9. A profile blamed the estimate for work it did not do (2026-12-17)
+- **Noticed:** the first A* study showed Dijkstra, which computes no estimate, spending 26 to 40% of
+  its samples in `SearchRouter.estimate`.
+- **Root cause:** the compiler had merged `estimate` into the search loop, and samples from the loop and
+  queue were booked to it. Adding `DebugNonSafepoints` alone did not fix it; keeping `estimate`
+  un-inlined did.
+- **Fix:** `astar-study` refuses to profile without both settings, and profiling is off by default. The
+  three wrong profiles stay in `results/astar-study-*.json`; their timings are unaffected.
+- **Commit:** `1d4b8bd`
+
+## 10. Dividing by Dijkstra took away part of a real saving (2026-12-17)
+- **Noticed:** timed one configuration to a process, A* gained as much as the direct figures from the
+  battery runs had said, more than the figures measured against Dijkstra.
+- **Root cause:** author's mistake (Claude). Dijkstra's speed-up between the two builds was divided out
+  of A*'s, although a one-off check suggested it came from the two routers sharing a compiled loop, and
+  nothing showed it applied to A* in the same proportion. The rerun's summary script then carried the
+  same comparison, which there can only repeat the direct figure; the two identical columns in its test
+  run were overlooked.
+- **Fix:** no change "against Dijkstra" is reported; A*'s share of Dijkstra's time is. **Commit:** `fc0067f`

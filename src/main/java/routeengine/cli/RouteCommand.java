@@ -67,7 +67,8 @@ final class RouteCommand implements Callable<Integer> {
         return failed == 0 ? 0 : 1;
     }
 
-    private static Optional<Place> snap(RoadIndex index, JsonNode asked, String end, ObjectNode entry)
+    /** Snaps one end of a {name, from, to} entry, noting on {@code entry} how far it moved. */
+    static Optional<Place> snap(RoadIndex index, JsonNode asked, String end, ObjectNode entry)
             throws IOException {
         JsonNode point = asked.get(end);
         if (point == null || point.size() != 2 || !point.get(0).isNumber() || !point.get(1).isNumber()) {
