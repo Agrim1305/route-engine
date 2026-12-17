@@ -75,3 +75,10 @@ Figures here come from one-off investigation runs whose output was not saved; th
   program but not the data.
 - **Fix:** the message says to rebuild, and a command that cannot run prints one line and exits 2.
   Step 4's `serve` must rebuild an old graph itself. **Commit:** `9eb82db`
+
+## 8. The build broke on duplicate class files (2026-12-17)
+- **Noticed:** tests failed to start on a file named `TestGraphs 2.class`, which no code creates.
+- **Root cause:** the project is under `~/Desktop`, which iCloud Drive syncs. It made conflict
+  copies of build outputs in `target/`. None were found in `src/` or `.git/`, and `git fsck` passed.
+- **Fix:** `./pfx` rebuilds from clean, and local test runs use `mvn clean`. The cause remains while
+  the project is in a synced folder. **Commit:** `cfed49b`
