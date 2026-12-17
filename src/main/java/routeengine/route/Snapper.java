@@ -48,13 +48,19 @@ public final class Snapper {
     }
 
     public Optional<Hit> nearest(int latE7, int lonE7) {
+        // Too far north or south of every point. This also keeps the query near the data's latitude:
+        // near a pole a cell has almost no width and the ring search below would never end.
+        long reach = (long) (LIMIT_METERS / METERS_PER_UNIT);
+        if (rows == 0 || latE7 < minLat - reach || latE7 > (long) minLat + (long) rows * LAT_CELL + reach) {
+            return Optional.empty();
+        }
         long row = Math.floorDiv((long) latE7 - minLat, LAT_CELL);
         long column = Math.floorDiv((long) lonE7 - minLon, LON_CELL);
         // The shorter side of a cell here: unseen points are at least this far per ring.
         double side = METERS_PER_UNIT * Math.min(LAT_CELL, LON_CELL * Math.cos(Math.toRadians(latE7 / 1e7)));
         int best = -1;
         double bestMeters = Double.MAX_VALUE;
-        for (int ring = 0; side > 0; ring++) {
+        for (int ring = 0; ; ring++) {
             for (long i = Math.max(0, row - ring); i <= Math.min(rows - 1, row + ring); i++) {
                 for (long j = Math.max(0, column - ring); j <= Math.min(columns - 1, column + ring); j++) {
                     if (Math.abs(i - row) != ring && Math.abs(j - column) != ring) {
