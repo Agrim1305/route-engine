@@ -13,3 +13,87 @@ Each entry: what was chosen, what else was considered, and why.
 - **Chosen:** JUnit 5.14.5, Jackson 2.23.1, picocli 4.7.7.
 - **Alternative:** JUnit 6 and Jackson 3, both newer.
 - **Why:** the brief asks for JUnit 5. Jackson 3 changes package names and nothing here needs it.
+
+## 3. Python fetches and applies map rules; Java builds the graph
+- **Chosen:** `scripts/prepare_data.py` downloads and applies the OpenStreetMap tag rules, then
+  writes a plain list of directed road segments. Java does the connectivity cleanup, travel times,
+  chain merging and binary file.
+- **Alternative:** Python writes the binary graph (what the first plan said).
+- **Why:** the A* estimate must be computed the same way as edge lengths, so there is now one
+  distance function, in Java. The graph algorithms get JUnit tests, and the script stays small.
+
+## 4. Which roads, and where
+- **Chosen:** the box 35.35°S 138.43°E to 34.50°S 139.10°E. Motorway through residential including
+  `unclassified`, plus `_link` roads. Roads closed to cars are dropped, the most specific of
+  `motorcar`, `motor_vehicle`, `vehicle`, `access` winning.
+- **Alternative:** the official Greater Adelaide statistical boundary; `service` and
+  `living_street` roads too.
+- **Why:** a box is exact and simple to repeat. The two extra classes are mostly car parks and
+  shared zones. Ceiling: roads leaving the box are cut off at its edge.
+
+## 5. One snapshot of the map
+- **Chosen:** every tile asks Overpass for the map as of one instant (`[date:]`, in the script), and
+  each raw file's SHA-256 is recorded.
+- **Alternative:** download "latest".
+- **Why:** a later re-download should give the same roads, and tiles must not disagree at their
+  edges. It depends on Overpass keeping history.
+
+## 6. One-way rules
+- **Chosen:** `oneway=yes/true/1` forward, `-1/reverse` backward, `no` both. Without a tag,
+  roundabouts and motorways are one-way, as OpenStreetMap defines. `reversible` roads are dropped.
+- **Alternative:** only honour explicit `oneway` tags, as the brief said.
+- **Why:** otherwise routes go the wrong way round roundabouts. Time-of-day direction is not modelled.
+
+## 7. Speeds
+- **Chosen:** the `maxspeed` tag (directional tags first); `AU:urban` = 50, `AU:rural` = 100; the
+  lowest of a `;` list. Above 110 km/h or unreadable counts as a tag error. Otherwise by class:
+
+  | Class | km/h | Its `_link` |
+  |---|---|---|
+  | motorway | 100 | 60 |
+  | trunk | 80 | 50 |
+  | primary, secondary, tertiary | 60 | 50 |
+  | unclassified, residential | 50 | |
+
+- **Alternative:** separate urban and rural defaults from land-use boundaries.
+- **Why:** 50 and 60 are typical Adelaide street and arterial limits. Ceiling: untagged rural
+  `unclassified` roads are often 80 or 100 in reality, so routes over them look slower than they are.
+  A single bad tag would set the "fastest speed anywhere" and weaken A*, hence the 110 cap.
+
+## 8. Travel times are whole milliseconds
+- **Chosen:** each road segment is rounded up; a merged edge is the sum of its rounded segments.
+- **Alternative:** floating point; or round a merged edge once.
+- **Why:** A*, Dijkstra, merged and unmerged graphs can then be compared for exact equality.
+  Cost: up to 1 ms too slow per segment.
+
+## 9. Keep only the largest strongly connected part
+- **Chosen:** drop any road you cannot both reach and leave.
+- **Alternative:** keep everything and report "no route".
+- **Why:** one-way traps and islands cut off by the box would make random pairs fail for reasons
+  unrelated to the router. Unreachable pairs are tested separately on small hand-made graphs.
+
+## 10. Merging chains of shape points (provisional)
+- **Under test:** a point with one road in and one out, or the same two both ways, is folded into
+  one edge that keeps its shape. Merging continues across changes of speed or road class, because
+  the time is summed segment by segment. A ring with no junction keeps one node.
+- **Alternative:** every shape point is a node.
+- **Not decided yet:** query time needs the router (step 2). Merging also makes snapping to the
+  nearest *node* much coarser on long rural roads. Both builds exist until then.
+
+## 11. Graph file
+- **Chosen:** a small header, then raw little-endian `int` arrays; counts and offsets are validated
+  on load.
+- **Alternative:** a serialisation library; or compressing coordinates.
+- **Why:** quick to load, easy to explain, nothing to add to the build.
+
+## 12. Same graph file on every machine
+- **Chosen:** `StrictMath` in the distance function.
+- **Alternative:** `Math`, which is faster but may differ in the last bit between processors.
+- **Why:** edge weights, and so the file's SHA-256, stay the same on a Mac and on CI. Revisit for
+  the A* estimate in step 2 if profiling shows it matters.
+
+## 13. Proving the checks work
+- **Chosen:** quoted figures carry a `claim:` comment that a test compares with the saved JSON;
+  `./pfx planted-bugs` breaks a throwaway copy of the code and requires the tests to fail.
+- **Alternative:** trust that green tests mean something; a mutation-testing library.
+- **Why:** a check that has never failed is unproven. A short hand-picked list is enough to read.
