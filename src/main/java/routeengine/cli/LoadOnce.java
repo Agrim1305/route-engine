@@ -39,10 +39,14 @@ final class LoadOnce implements Callable<Integer> {
         return 0;
     }
 
-    /** Heap still in use after a full collection. */
+    /**
+     * Heap still in use after full collections. Five, because with SerialGC the reading after one
+     * or two was about 2 MB higher than it settled at.
+     */
     private static long liveHeap(MemoryMXBean memory) {
-        System.gc();
-        System.gc();
+        for (int i = 0; i < 5; i++) {
+            System.gc();
+        }
         return memory.getHeapMemoryUsage().getUsed();
     }
 }
