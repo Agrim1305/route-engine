@@ -79,8 +79,10 @@ final class PlantedBugs implements Callable<Integer> {
     private static Run runInCopy(String test, JsonNode bug) throws IOException, InterruptedException {
         Path copy = Files.createTempDirectory("planted-bug");
         try {
-            for (String part : new String[] {"pom.xml", "src", "scripts"}) {
-                copyTree(Path.of(part), copy.resolve(part));
+            for (String part : new String[] {"pom.xml", "src", "scripts", "results", "README.md", "MEASUREMENTS.md"}) {
+                if (Files.exists(Path.of(part))) {
+                    copyTree(Path.of(part), copy.resolve(part));
+                }
             }
             if (bug != null) {
                 Path file = copy.resolve(bug.get("file").asText());

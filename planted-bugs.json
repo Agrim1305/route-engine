@@ -11,5 +11,9 @@
   {"name": "oneway=-1 read as forward",
    "file": "scripts/prepare_data.py",
    "find": "return False, True", "replace": "return True, False",
-   "test": "ConversionTest"}
+   "test": "ConversionTest"},
+  {"name": "a quoted node count in MEASUREMENTS.md is wrong",
+   "file": "MEASUREMENTS.md",
+   "find": "| 72,219 <!--", "replace": "| 72,000 <!--",
+   "test": "ClaimsTest"}
 ]
