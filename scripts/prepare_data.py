@@ -24,6 +24,7 @@ USER_AGENT = "route-engine-data-prep"
 MAX_SPLIT_DEPTH = 3
 ATTEMPTS = 5
 TRANSIENT_STATUS = {429, 502, 503, 504}
+GATEWAY_TIMEOUT = {502, 504}  # a busy server may still accept a smaller area
 
 # Drivable classes and the speed (km/h) assumed when a road has no usable maxspeed tag.
 DEFAULT_KMH = {
@@ -81,7 +82,7 @@ def closed_to_cars(tags):
     return False
 
 
-def fetch(query, endpoint, retry_seconds):
+def fetch(query, endpoint, retry_seconds, splittable):
     """One Overpass response as (bytes, parsed). Raises TimeoutError if the area is too big."""
     request = urllib.request.Request(
         endpoint, data=urllib.parse.urlencode({"data": query}).encode(),
@@ -95,11 +96,12 @@ def fetch(query, endpoint, retry_seconds):
             if error.code not in TRANSIENT_STATUS:
                 raise
             print(f"  server busy (HTTP {error.code}), attempt {attempt}", file=sys.stderr)
-            if error.code == 504 and attempt >= 3:  # a gateway timeout: the area may be too big
-                raise TimeoutError("HTTP 504 three times") from error
+            if splittable and error.code in GATEWAY_TIMEOUT and attempt >= 3:
+                raise TimeoutError(f"HTTP {error.code} three times") from error
         except urllib.error.URLError as error:
             print(f"  network error ({error.reason}), attempt {attempt}", file=sys.stderr)
-        time.sleep(retry_seconds * attempt)
+        if attempt < ATTEMPTS:
+            time.sleep(retry_seconds * 2 ** (attempt - 1))
     else:
         raise SystemExit(f"Overpass failed {ATTEMPTS} times; try again later")
     parsed = json.loads(body)
@@ -121,7 +123,7 @@ def download(bbox, date, raw_dir, endpoint, retry_seconds, depth=0):
         return [path]
     print(f"downloading {bbox}", file=sys.stderr)
     try:
-        body, parsed = fetch(query, endpoint, retry_seconds)
+        body, parsed = fetch(query, endpoint, retry_seconds, depth < MAX_SPLIT_DEPTH)
     except TimeoutError as error:
         if depth >= MAX_SPLIT_DEPTH:
             raise SystemExit(f"tile {bbox} still times out: {error}") from error
