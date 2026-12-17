@@ -10,7 +10,7 @@ Figures here come from one-off investigation runs whose output was not saved; th
   other status as fatal, so a passing gateway error ended the run.
 - **Fix:** retry 429, 502, 503, 504 and network errors. `DownloadTest` runs the script against a
   local server that returns a 502 first; it failed before the fix and passes after.
-- **Commit:** `a656fa5`
+- **Commit:** `f4d2349`
 
 ## 2. Download gave up: HTTP 502 on every attempt (2026-12-17)
 - **Noticed:** after fix 1 the download retried five times, then stopped with
@@ -22,7 +22,7 @@ Figures here come from one-off investigation runs whose output was not saved; th
   (Claude) split an area into tiles only on 504 or a query timeout, never on repeated 502s.
 - **Fix:** split after three 502s or 504s, and double the wait between retries as the server asks.
   A new case in `DownloadTest` failed before the fix and passes after.
-- **Commit:** `ae9d7b3`
+- **Commit:** `24cb0b5`
 - **Afterwards:** the next run got the whole area on its third attempt, so no split was needed.
   The split after repeated 502s has only run against the test's local server, not the real one.
 
@@ -33,16 +33,16 @@ Figures here come from one-off investigation runs whose output was not saved; th
   1.4 MB higher than the baseline implied by the "after" reading. What that memory is was not
   identified, so the subtraction cannot be trusted.
 - **Fix:** removed the field. Only the total live heap after loading is measured and quoted.
-- **Commit:** `ad6f176`
+- **Commit:** `9650551`
 - **Update, same day:** re-measuring showed the SerialGC total itself had risen by about 2 MB after
   that change, because `load-once` now called the collector only twice. **Root cause found:** with
   SerialGC, readings taken after one or two `System.gc()` calls are about 2 MB higher than the
   value it settles at; G1 is flat from the first. (My first guess, dead space left by skipping
   compaction, was wrong: `-XX:MarkSweepDeadRatio=0` changed nothing.) What the 2 MB is remains
-  unidentified. **Fix:** collect five times before reading. **Commit:** `4b3fb1e`
+  unidentified. **Fix:** collect five times before reading. **Commit:** `54adafe`
 - **Correction:** that fix did not work. With five collections the SerialGC total was still about
   11.7 MB, not the first session's 9.6 MB, so the call count was not the explanation for
-  `load-once` (it did describe the throwaway probe). Reverted in `d86cc98`. **The SerialGC difference
+  `load-once` (it did describe the throwaway probe). Reverted in `6fbdc76`. **The SerialGC difference
   stays unexplained**, and SerialGC is no longer used as evidence. The G1 question it was meant to
   answer is tested directly instead: the same G1 collector with 32 MB regions.
 - **Lesson:** twice the author (Claude) wrote a cause down before testing it.
@@ -52,10 +52,10 @@ Figures here come from one-off investigation runs whose output was not saved; th
 - **Root cause:** author's mistake (Claude). `planted-bugs` copied the working tree, including
   documents and results not yet committed, while stamping the last commit and checking only code
   for uncommitted changes.
-- **Fix:** it copies the last commit with `git archive`. **Commit:** `c79e274`
+- **Fix:** it copies the last commit with `git archive`. **Commit:** `be11769`
 
 ## 5. The claims check let a figure be rounded in the author's favour (2026-12-17)
 - **Noticed:** in review. "under 1.1 ms" with a saved value of 1.11 passed.
 - **Root cause:** author's mistake (Claude): the check compared only the rounded value.
 - **Fix:** words such as "under" and "at least" must be true of the saved value. The new test failed
-  before the fix. **Commit:** `6cc31d6`
+  before the fix. **Commit:** `f8e3284`

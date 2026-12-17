@@ -7,11 +7,15 @@ command, machine, JDK, power source, load average, date and commit. A figure fol
 comment (hidden when rendered) is checked against that JSON by `ClaimsTest` at the precision shown.
 Predictions are not checked. MB means 1,000,000 bytes.
 
+Commits were re-authored once, before the first push, to remove a personal email. Result files keep
+the hash they ran on; [results/commit-map.tsv](results/commit-map.tsv) gives the matching commit,
+which has the identical tree.
+
 ## Step 1: graph size and load
 
 ### Prediction
 
-Agrim, 2026-12-17, blind: committed before any road data was requested (the first commit, `812d6c9`).
+Agrim, 2026-12-17, blind: committed before any road data was requested (the first commit, `d9bc106`).
 
 | Measure | Chains merged | Every shape point kept |
 |---|---|---|
@@ -23,7 +27,7 @@ Agrim, 2026-12-17, blind: committed before any road data was requested (the firs
 
 ### Result
 
-- **When and where:** 2026-12-17, commit `4f91f6a`. Apple M4 (4 performance + 6 efficiency cores),
+- **When and where:** 2026-12-17, commit `6815f75`. Apple M4 (4 performance + 6 efficiency cores),
   16 GiB, macOS 27.0.1. Temurin 25.0.4.1, default G1 collector, 4 GiB maximum heap.
 - **Conditions:** on AC power. **Other apps were not closed**, including the Claude desktop app
   running the session.
@@ -96,7 +100,7 @@ OpenStreetMap as of 2026-12-17T00:00:00Z, fetched as one tile of
 `planted-bugs.json`, and requires the named test to fail (and to pass without the bug). Caught:
 4 <!-- claim: results/planted-bugs.json /caught --> of
 4 <!-- claim: results/planted-bugs.json /planted -->: two chain-merging mistakes, a backwards
-`oneway=-1`, and a wrong figure in this file. Run 2026-12-17 on commit `8cba208`.
+`oneway=-1`, and a wrong figure in this file. Run 2026-12-17 on commit `2fa0efb`.
 
 ### Not measured or not verified
 
