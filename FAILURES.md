@@ -59,3 +59,12 @@ Figures here come from one-off investigation runs whose output was not saved; th
 - **Root cause:** author's mistake (Claude): the check compared only the rounded value.
 - **Fix:** words such as "under" and "at least" must be true of the saved value. The new test failed
   before the fix. **Commit:** `f8e3284`
+
+## 6. Snapping looped forever for a query near a pole (2026-12-17)
+- **Noticed:** the test run did not finish. A thread dump showed `Snapper.nearest` still running
+  after more than ten minutes, called from the "far away" test with latitude -90.
+- **Root cause:** author's mistake (Claude). The search stops when a ring of grid cells is further out
+  than the best point or the 1 km limit. It measured a ring by the cell's width in metres, which is
+  almost zero near a pole.
+- **Fix:** queries more than 1 km north or south of every point return at once. Tests and CI now have
+  time limits, because nothing would have stopped this hang. **Broken:** `05ac5da`. **Commit:** `dfabb57`
