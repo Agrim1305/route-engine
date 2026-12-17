@@ -10,18 +10,23 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
  * Checks figures quoted in a Markdown file against the saved results they cite. A citation follows
  * its figure as {@code <!-- claim: results/x.json /json/pointer -->}, with an optional third part
- * {@code /1e6} dividing the saved value into the unit shown.
+ * {@code /1e6} dividing the saved value into the unit shown. A figure written as a bound ("under",
+ * "at least", ...) must also be true of the unrounded value.
  */
 final class Claims {
     private static final Pattern MARKER =
             Pattern.compile("<!--\\s*claim:\\s*(\\S+)\\s+(/\\S+)(?:\\s+/(\\S+))?\\s*-->");
     private static final Pattern FIGURE = Pattern.compile("\\d[\\d,]*(?:\\.\\d+)?");
+    private static final Pattern BOUND = Pattern.compile(
+            "(under|below|less than|fewer than|at most|over|above|more than|at least)\\s*\\**$",
+            Pattern.CASE_INSENSITIVE);
 
     /** One "file:line: problem" per figure that cannot be confirmed. */
     static List<String> problems(Path doc, Path root) throws IOException {
@@ -52,8 +57,10 @@ final class Claims {
     private static String check(String text, Matcher marker, Path root) throws IOException {
         Matcher figures = FIGURE.matcher(text);
         String shown = null;
+        int start = 0;
         while (figures.find()) {
             shown = figures.group();
+            start = figures.start();
         }
         if (shown == null) {
             return "no figure before the claim";
@@ -68,9 +75,24 @@ final class Claims {
         }
         BigDecimal quoted = new BigDecimal(shown.replace(",", ""));
         BigDecimal scale = new BigDecimal(marker.group(3) == null ? "1" : marker.group(3));
-        BigDecimal saved = value.decimalValue().divide(scale, MathContext.DECIMAL64)
-                .setScale(quoted.scale(), RoundingMode.HALF_UP);
-        return saved.compareTo(quoted) == 0 ? null
-                : "says " + shown + " but " + marker.group(1) + " " + marker.group(2) + " gives " + saved;
+        BigDecimal exact = value.decimalValue().divide(scale, MathContext.DECIMAL64);
+        BigDecimal rounded = exact.setScale(quoted.scale(), RoundingMode.HALF_UP);
+        String source = marker.group(1) + " " + marker.group(2);
+        if (rounded.compareTo(quoted) != 0) {
+            return "says " + shown + " but " + source + " gives " + rounded;
+        }
+        Matcher bound = BOUND.matcher(text.substring(0, start));
+        if (!bound.find()) {
+            return null;
+        }
+        String word = bound.group(1).toLowerCase(Locale.ROOT);
+        int side = exact.compareTo(quoted);
+        boolean holds = switch (word) {
+            case "under", "below", "less than", "fewer than" -> side < 0;
+            case "at most" -> side <= 0;
+            case "over", "above", "more than" -> side > 0;
+            default -> side >= 0; // at least
+        };
+        return holds ? null : "says " + word + " " + shown + " but " + source + " is " + exact;
     }
 }

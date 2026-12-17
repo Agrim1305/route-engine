@@ -22,6 +22,25 @@ class ClaimsTest {
         assertEquals(List.of(), problems);
     }
 
+    /** A bound must be true of the saved value, not just equal to it once rounded. */
+    @Test
+    void neverAcceptsABoundThatFlattersTheResult(@TempDir Path dir) throws IOException {
+        Files.writeString(dir.resolve("r.json"), "{\"p99\": 1.11, \"rate\": 995.6}");
+        Path doc = dir.resolve("doc.md");
+        Files.writeString(doc, """
+                p99 under 1.1 ms <!-- claim: r.json /p99 -->
+                p99 below **1.1** ms <!-- claim: r.json /p99 -->
+                rate over 996 <!-- claim: r.json /rate -->
+                rate at least 996 <!-- claim: r.json /rate -->
+                p99 about 1.1 ms <!-- claim: r.json /p99 -->
+                p99 over 1.1 ms <!-- claim: r.json /p99 -->
+                rate under 996 <!-- claim: r.json /rate -->
+                """);
+        List<String> problems = Claims.problems(doc, dir);
+        assertEquals(List.of(1, 2, 3, 4),
+                problems.stream().map(p -> Integer.parseInt(p.split(":")[1])).toList(), problems.toString());
+    }
+
     @Test
     void catchesWrongRoundedUpAndUncheckableFigures(@TempDir Path dir) throws IOException {
         Files.writeString(dir.resolve("r.json"), "{\"p99\": 1.11, \"bytes\": 8123456, \"nodes\": 90123}");
