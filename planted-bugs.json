@@ -56,5 +56,9 @@
   {"name": "verify: every road costs a second more in the loop both routers share",
    "file": "src/main/java/routeengine/route/SearchRouter.java",
    "find": "int time = cost[u] + graph.weights[e];", "replace": "int time = cost[u] + graph.weights[e] + 1000;",
+   "test": "VerifyTest#passesOnTheFixtureWithItsGoldenRoutes"},
+  {"name": "verify: driving straight along one edge is never considered",
+   "file": "src/main/java/routeengine/route/SearchRouter.java",
+   "find": "if (from.edges()[i] == to.edges()[j] && ", "replace": "if (false && ",
    "test": "VerifyTest#passesOnTheFixtureWithItsGoldenRoutes"}
 ]
