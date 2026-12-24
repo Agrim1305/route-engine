@@ -44,6 +44,9 @@ final class QueryBench implements Callable<Integer> {
 
     @Override
     public Integer call() throws IOException {
+        Main.atLeast(1, "--pairs", pairs);
+        Main.atLeast(1, "--rounds", rounds);
+        Main.atLeast(0, "--warmup", warmup);
         StringBuilder command = new StringBuilder("pfx query-bench");
         graphs.forEach((name, path) -> command.append(" --graph ").append(name).append('=').append(path));
         command.append(" --pairs ").append(pairs).append(" --warmup ").append(warmup)

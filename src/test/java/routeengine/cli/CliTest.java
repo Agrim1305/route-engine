@@ -140,6 +140,41 @@ class CliTest {
         assertTrue(error.contains("\"from\" of \"wraps round\": latitude 394.5682296"), error);
     }
 
+    @Test
+    void saysWhatIsWrongWithTheInput(@TempDir Path dir) throws Exception {
+        String graph = dir.resolve("cbd.graph").toString();
+        assertEquals(0, run("build-graph", "--edges", "src/test/resources/fixture/cbd.edges.tsv", "--out", graph));
+        String unnamed = "{\"from\": [-34.9285, 138.6007], \"to\": [-34.9060, 138.5940]}";
+        String routes = Files.writeString(dir.resolve("routes.json"), "[" + unnamed + "]").toString();
+        String golden = Files.writeString(dir.resolve("golden.json"),
+                "{\"tolerancePercent\": 1, \"routes\": [" + unnamed + "]}").toString();
+        String none = Files.writeString(dir.resolve("none.json"), "[]").toString();
+        String noTolerance = Files.writeString(dir.resolve("tolerance.json"),
+                "{\"routes\": [{\"name\": \"a\"}]}").toString();
+        String gone = dir.resolve("gone").toString();
+
+        assertSays("route 1 in " + routes + " has no name", "route", "--graph", graph, "--file", routes);
+        assertSays("route 1 in " + golden + " has no name", "verify", "--graph", graph, "--golden", golden);
+        assertSays(none + " lists no routes", "route", "--graph", graph, "--file", none);
+        assertSays(none + " has no \"tolerancePercent\"", "verify", "--graph", graph, "--golden", none);
+        assertSays(noTolerance + " has no \"tolerancePercent\"", "verify", "--graph", graph, "--golden", noTolerance);
+        assertSays("no such file: " + gone, "route", "--graph", gone, "--file", routes);
+        assertSays("no such file: " + gone, "route", "--graph", graph, "--file", gone);
+        assertSays("no such file: " + gone, "build-graph", "--edges", gone);
+        assertSays("--pairs must be at least 1, not -1", "verify", "--graph", graph, "--pairs", "-1");
+        for (String command : new String[] {"query-bench", "astar-study"}) {
+            assertSays("--pairs must be at least 1, not 0", command, "--graph", "g=" + graph, "--pairs", "0");
+            assertSays("--rounds must be at least 1, not 0", command, "--graph", "g=" + graph, "--rounds", "0");
+            assertSays("--warmup must be at least 0, not -1", command, "--graph", "g=" + graph, "--warmup", "-1");
+        }
+        assertSays("--runs must be at least 1, not 0", "graph-stats", "--graph", "g=" + graph, "--runs", "0");
+    }
+
+    private static void assertSays(String wanted, String... args) {
+        String error = errorFrom(args);
+        assertTrue(error.contains(wanted), "wanted \"" + wanted + "\", got " + error);
+    }
+
     /** What a command that must exit with 2 says, which has to be one line. */
     private static String errorFrom(String... args) {
         StringWriter errors = new StringWriter();

@@ -26,6 +26,7 @@ final class GraphStats implements Callable<Integer> {
 
     @Override
     public Integer call() throws IOException, InterruptedException {
+        Main.atLeast(1, "--runs", runs);
         ObjectNode result = Output.JSON.createObjectNode();
         StringBuilder command = new StringBuilder("pfx graph-stats");
         graphs.forEach((name, path) -> command.append(" --graph ").append(name).append('=').append(path));

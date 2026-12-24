@@ -29,6 +29,7 @@ final class RouteCommand implements Callable<Integer> {
     @Override
     public Integer call() throws IOException {
         Graph graph = Graph.load(graphFile);
+        JsonNode routesAsked = Output.checkRoutes(Output.read(file), file);
         RoadIndex index = new RoadIndex(graph);
         SearchRouter router = SearchRouter.dijkstra(graph); // the reference algorithm
         ObjectNode result = Output.JSON.createObjectNode();
@@ -39,7 +40,7 @@ final class RouteCommand implements Callable<Integer> {
         ArrayNode routes = result.putArray("routes");
         StringBuilder summary = new StringBuilder();
         int failed = 0;
-        for (JsonNode asked : Output.JSON.readTree(file.toFile())) {
+        for (JsonNode asked : routesAsked) {
             ObjectNode entry = routes.addObject();
             entry.set("name", asked.get("name"));
             entry.set("from", asked.get("from"));

@@ -45,13 +45,13 @@ final class Verify implements Callable<Integer> {
 
     @Override
     public Integer call() throws IOException {
-        if (pairs < 1 && !record) {
-            throw new IllegalArgumentException("--pairs must be at least 1, not " + pairs);
+        Main.atLeast(1, "--pairs", pairs);
+        JsonNode read = Output.read(goldenFile);
+        if (!read.path("tolerancePercent").isNumber()) {
+            throw new IOException(goldenFile + " has no \"tolerancePercent\"");
         }
-        ObjectNode golden = (ObjectNode) Output.JSON.readTree(goldenFile.toFile());
-        if (golden.path("routes").isEmpty()) {
-            throw new IllegalArgumentException(goldenFile + " lists no routes to check");
-        }
+        Output.checkRoutes(read.path("routes"), goldenFile);
+        ObjectNode golden = (ObjectNode) read;
         Graph graph = Graph.load(graphFile);
         String sha256 = Output.sha256(graphFile);
         RoadIndex index = new RoadIndex(graph);
