@@ -220,18 +220,23 @@ Checks were added in step 3b; see entry 21.
 
 # Step 4: the HTTP service
 
-**Entries 23 to 31 are proposed, 2026-12-25. They are not approved and nothing is built yet.** The command
-would be `./pfx serve`, with `--graph`, `--host` and `--port`. The search code does not change.
+Entries 23 to 31 were chosen on 2026-12-25, before the service was built. The command is `./pfx serve`, with
+`--graph`, `--host`, `--port`, `--threads` and `--queue`. The search code does not change.
 
 ## 23. The JDK's own HTTP server
 - **Chosen:** `com.sun.net.httpserver`, with `GET /route`, `GET /health` and `GET /metrics`.
 - **Alternatives:** Javalin or Jetty; Spring Boot; Netty.
 - **Why:** three read-only addresses need no framework. It adds no dependency, and its source for Java 21
-  and 25 has what this design needs: a cap on connections, time limits on slow clients, and a stop that
-  waits for running requests.
+  and 25 has what this design needs: settings for a cap on connections and for time limits on slow
+  clients, and a stop that waits for running requests.
 - **What it lacks, and what we do about it:**
-  - It has no time limits by default. A client gets 10 s to send its request and 10 s to be answered. These
-    are JVM-wide settings, read once, so `serve` sets them before the server starts.
+  - By default it has no time limits and no cap on connections. **The limits are ours:** 10 s to send a
+    request, 10 s to be answered, and 200 open connections (entry 25 says why).
+  - By default it leaves `TCP_NODELAY` off, so the system may hold back a small packet until the last one is
+    acknowledged. On a reused connection that can delay every small reply. We turn it on
+    (`sun.net.httpserver.nodelay=true`).
+  - All of these are JVM-wide settings, read once, so they are set before the server is created. A test starts
+    a fresh JVM and reads back what the server is using.
   - It matches the start of a path, so `/routexyz` would reach `/route`. We compare the whole path.
   - It answers a request that is not valid HTTP itself, with a short HTML 400 that is not in our log.
   - HTTP/1.1 only. HTTPS would come from a proxy in front.
@@ -256,6 +261,9 @@ would be `./pfx serve`, with `--graph`, `--host` and `--port`. The search code d
     never touch the search pool. Bad requests are refused here too, so they never use a search slot.
 - **Why 4:** a search is pure computing, so more threads than fast cores only take turns. The Mac has 4
   performance cores.
+- **`--threads` and `--queue`** change the two sizes, so the load test can try others. Each must be at least 1,
+  and together they must stay under 200, or connections would be closed before the queue could fill. The start
+  line logs both.
 - **Why a limit:** without one, a rush makes every request wait longer and longer and uses more memory. A
   quick 503 is honest and lets the client retry.
 - **Why 16:** a judgement, not a measurement. It is four turns of the pool, so a request waits for a few
@@ -263,11 +271,17 @@ would be `./pfx serve`, with `--graph`, `--host` and `--port`. The search code d
 - **Alternatives:** one pool for everything, where four slow searches would block `/health`; no queue, which
   refuses small bursts that would clear in moments; an unlimited queue; virtual threads for the HTTP side,
   which Java 21 pins while this server reads a request (entry 1).
-- **Limits:** past 200 open connections the server closes new ones without a reply, `/health` included. A
-  search cannot be cancelled, because that would mean changing the search code; if the client leaves, it still
+- **Why 200 connections:** the JDK's default is no cap, so this is our setting. Each request in progress holds a
+  thread, and the queue limits only searches, so without a cap slow clients could pile up threads without end.
+  200 is ten times the 20 requests the pool accepts, which leaves room for `/health`, `/metrics` and idle
+  connections. It is a judgement, not a measurement.
+- **What the cap does:** past 200 open connections the server closes new ones without a reply, `/health`
+  included. That is not a 503. **The load test must count connections closed without a reply as failures,
+  separately from 503s,** or the service would look better than it is.
+- **Limit:** a search cannot be cancelled, because that would mean changing the search code; if the client leaves, it still
   finishes. Each search makes its own arrays, as now: nothing is pooled or reused.
 
-## 26. A* is the default
+## 26. A* is the default for now
 - **Chosen:** `algorithm=astar` unless the request says `dijkstra`. Both give the same travel time.
 - **Alternative:** Dijkstra as the default.
 - **The comparison** (`results/isolated/summary.json`, merged graph; medians of three runs, 1,000 pairs):
@@ -282,8 +296,9 @@ would be `./pfx serve`, with `--graph`, `--host` and `--port`. The search code d
 - **Why:** A* saves much more on the usual request than it loses on the rare slow one. Less computing per
   request should also free the search threads sooner, which matters most when the service is busy. That is
   reasoning, not a result.
-- **When Dijkstra would be right:** if the promise were about the slowest 1% only. These times are for one
-  search at a time with no HTTP, so the comparison has to be made again on the service.
+- **When Dijkstra would be right:** if the promise were about the slowest 1% only.
+- **Not settled:** these times are for one search at a time with no HTTP. The load test compares the two on the
+  service and decides whether A* stays the default.
 - **Cost:** A* keeps 24 bytes a node, once, shared by all threads.
 
 ## 27. What `/route` returns
@@ -349,7 +364,7 @@ would be `./pfx serve`, with `--graph`, `--host` and `--port`. The search code d
 - **Why:** there is no login, HTTPS or limit per client. Opening it to a network should be a choice someone
   makes, not the default. A container would need `--host 0.0.0.0`.
 
-**How it would be tested.** The service takes a `Router`, an interface that already exists, so a test can pass one
+**How it is tested.** The service takes a `Router`, an interface that already exists, so a test can pass one
 that waits until told to go. That fills the 4 threads and 16 places exactly, with no sleeping: the next request
 must get 503, `/health` and `/metrics` must answer in time, and once released all 20 must get 200. The
 shutdown test holds a request open the same way. Two planted bugs go with them: `/health` moved to the search
