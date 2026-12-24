@@ -467,7 +467,8 @@ build that the shared-process "before" runs used.
   then the 1,000 timed 3 times over. Three runs, the order rotated (DECISIONS.md, entry 19). "Before" is
   the great-circle estimate in the current build, "after" the chord.
 - **Commands.** The first writes `results/isolated/`; the second derives `summary.json` again from the
-  saved runs. The saved `summary.json` comes from the second as of commit `fc0067f`.
+  saved runs. The saved `summary.json` comes from the second as of commit `fc0067f`,
+  with the 99th percentiles added in step 3b.
 
 ```bash
 scripts/bench_isolated.sh
@@ -496,6 +497,22 @@ Median query time:
 | Unmerged, A* before | 24.47 <!-- claim: results/isolated/unmerged-astar-great-circle-1.json /p95Millis --> | 27.31 <!-- claim: results/isolated/unmerged-astar-great-circle-2.json /p95Millis --> | 23.82 <!-- claim: results/isolated/unmerged-astar-great-circle-3.json /p95Millis --> |
 | Unmerged, A* after | 17.85 <!-- claim: results/isolated/unmerged-astar-chord-1.json /p95Millis --> | 18.01 <!-- claim: results/isolated/unmerged-astar-chord-2.json /p95Millis --> | 17.67 <!-- claim: results/isolated/unmerged-astar-chord-3.json /p95Millis --> |
 
+99th percentile, worked out later (step 3b) from the same saved runs by `summarise_isolated.py`. No
+prediction was asked for:
+
+| ms | Run 1 | Run 2 | Run 3 | Median of runs |
+|---|---|---|---|---|
+| Merged, Dijkstra | 4.50 <!-- claim: results/isolated/summary.json /graphs/merged/dijkstra/p99MillisByRun/0 --> | 4.53 <!-- claim: results/isolated/summary.json /graphs/merged/dijkstra/p99MillisByRun/1 --> | 4.58 <!-- claim: results/isolated/summary.json /graphs/merged/dijkstra/p99MillisByRun/2 --> | 4.53 <!-- claim: results/isolated/summary.json /graphs/merged/dijkstra/p99Millis --> |
+| Merged, A* before | 5.86 <!-- claim: results/isolated/summary.json /graphs/merged/before/p99MillisByRun/0 --> | 5.84 <!-- claim: results/isolated/summary.json /graphs/merged/before/p99MillisByRun/1 --> | 5.88 <!-- claim: results/isolated/summary.json /graphs/merged/before/p99MillisByRun/2 --> | 5.86 <!-- claim: results/isolated/summary.json /graphs/merged/before/p99Millis --> |
+| Merged, A* after | 4.80 <!-- claim: results/isolated/summary.json /graphs/merged/after/p99MillisByRun/0 --> | 4.74 <!-- claim: results/isolated/summary.json /graphs/merged/after/p99MillisByRun/1 --> | 4.72 <!-- claim: results/isolated/summary.json /graphs/merged/after/p99MillisByRun/2 --> | 4.74 <!-- claim: results/isolated/summary.json /graphs/merged/after/p99Millis --> |
+| Unmerged, Dijkstra | 21.94 <!-- claim: results/isolated/summary.json /graphs/unmerged/dijkstra/p99MillisByRun/0 --> | 21.98 <!-- claim: results/isolated/summary.json /graphs/unmerged/dijkstra/p99MillisByRun/1 --> | 22.04 <!-- claim: results/isolated/summary.json /graphs/unmerged/dijkstra/p99MillisByRun/2 --> | 21.98 <!-- claim: results/isolated/summary.json /graphs/unmerged/dijkstra/p99Millis --> |
+| Unmerged, A* before | 29.83 <!-- claim: results/isolated/summary.json /graphs/unmerged/before/p99MillisByRun/0 --> | 34.02 <!-- claim: results/isolated/summary.json /graphs/unmerged/before/p99MillisByRun/1 --> | 29.40 <!-- claim: results/isolated/summary.json /graphs/unmerged/before/p99MillisByRun/2 --> | 29.83 <!-- claim: results/isolated/summary.json /graphs/unmerged/before/p99Millis --> |
+| Unmerged, A* after | 22.21 <!-- claim: results/isolated/summary.json /graphs/unmerged/after/p99MillisByRun/0 --> | 22.44 <!-- claim: results/isolated/summary.json /graphs/unmerged/after/p99MillisByRun/1 --> | 22.11 <!-- claim: results/isolated/summary.json /graphs/unmerged/after/p99MillisByRun/2 --> | 22.21 <!-- claim: results/isolated/summary.json /graphs/unmerged/after/p99Millis --> |
+
+**At the 99th percentile A* is slower than Dijkstra, chord included, in every run.** The gap is clear on
+the merged graph, which is the one used, and small with every shape point kept. A*'s gain is on typical
+routes, not on the slowest one in a hundred.
+
 Each figure below is the median over the three runs.
 
 | | Chains merged | Every shape point kept |
@@ -519,7 +536,7 @@ The wider spread is mostly in the old estimate's runs; why was not investigated,
 larger with every shape point kept.
 
 At the 95th percentile the old A* was slower than Dijkstra on both graphs; with the chord it is faster,
-which closes step 2's third surprise.
+which closes step 2's third surprise at that percentile only: at the 99th it is still slower (above).
 
 **Pair by pair,** taking each pair's median over the three runs. The routers ran in different processes,
 so these pairs were not timed side by side.
@@ -578,7 +595,8 @@ The 18 timed runs above also gave the same travel time for every pair (distinct 
 
 **Planted bugs** on `97a4b8b`: 14 <!-- claim: results/planted-bugs-step3-chord.json /planted --> planted,
 14 <!-- claim: results/planted-bugs-step3-chord.json /caught --> caught. The new one makes the chord one per cent too long, and
-the edge test fails on it.
+the edge test fails on it. Three of the 14 repeat another's change to judge it by `pfx verify`, and one
+changes this file, so they are 10 distinct code changes.
 
 #### Hypothesis (not a finding): the estimate is too weak for A*'s worst routes
 

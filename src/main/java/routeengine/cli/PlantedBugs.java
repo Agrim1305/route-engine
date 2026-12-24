@@ -10,8 +10,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -48,10 +50,14 @@ final class PlantedBugs implements Callable<Integer> {
         result.set("run", Stamp.of("pfx planted-bugs --bugs " + bugs + (out == null ? "" : " --out " + out)));
         ArrayNode outcomes = result.putArray("bugs");
         Map<String, Boolean> cleanPasses = new HashMap<>();
+        Set<List<String>> codeChanges = new HashSet<>(); // one change can be planted for two tests
         int planted = 0;
         int caught = 0;
         for (JsonNode bug : Output.JSON.readTree(bugs.toFile())) {
             planted++;
+            if (!bug.get("file").asText().endsWith(".md")) {
+                codeChanges.add(List.of(bug.get("file").asText(), bug.get("find").asText(), bug.get("replace").asText()));
+            }
             String test = bug.get("test").asText();
             ObjectNode outcome = outcomes.addObject();
             outcome.put("name", bug.get("name").asText());
@@ -85,8 +91,10 @@ final class PlantedBugs implements Callable<Integer> {
             }
         }
         result.put("planted", planted);
+        result.put("distinctCodeChanges", codeChanges.size());
         result.put("caught", caught);
-        Output.emit(result, "planted bugs caught: " + caught + " of " + planted, json, out);
+        Output.emit(result, "planted bugs caught: " + caught + " of " + planted + " ("
+                + codeChanges.size() + " distinct code changes)", json, out);
         return caught == planted ? 0 : 1;
     }
 

@@ -105,3 +105,23 @@ Figures here come from one-off investigation runs whose output was not saved; th
   same comparison, which there can only repeat the direct figure; the two identical columns in its test
   run were overlooked.
 - **Fix:** no change "against Dijkstra" is reported; A*'s share of Dijkstra's time is. **Commit:** `fc0067f`
+
+## 11. A wrong top speed in the graph file gave wrong routes (2026-12-25)
+- **Noticed:** in an independent review. With the header's 110 km/h changed to 100, the graph loaded and
+  `verify` passed all 1,000 pairs. Reproduced: of about 39,000 pairs drawn near roads faster than 100, A*
+  gave a slower route than Dijkstra on 14, one of them by 8 seconds.
+- **Root cause:** author's mistake (Claude). The load checks covered the arrays and only asked that the
+  speed was above zero, though A* is right only if no road is faster than it.
+- **Fix:** every leg of every edge is checked against the top speed on load. **Commit:** `d045378`
+
+## 12. `pfx verify` could pass having checked nothing (2026-12-25)
+- **Noticed:** in review. `--pairs 0` with an empty golden list printed `PASSED` and exited 0.
+- **Root cause:** author's mistake (Claude): passing meant "no failures", which is also true of no checks.
+- **Fix:** exit 2. The same change adds pairs along one edge and a separate Dijkstra: with the search made to
+  ignore the direct way along an edge, the older checks saw nothing on the test graph and the new one
+  failed. **Commit:** `2650776`
+
+## 13. An impossible coordinate was routed as Victoria Square (2026-12-25)
+- **Noticed:** in review. Latitude 394.5682296, longitude 568.0974 gave a route and exit 0.
+- **Root cause:** author's mistake (Claude): the value in 1e-7 degrees was cast to `int` unchecked, and wrapped.
+- **Fix:** one converter checks the range before the cast. **Commit:** `54fe8b1`

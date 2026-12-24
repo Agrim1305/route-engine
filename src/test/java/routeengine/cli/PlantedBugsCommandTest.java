@@ -15,8 +15,10 @@ class PlantedBugsCommandTest {
     @Test
     void reportsABugWhoseTargetHasMovedAsNotCaught(@TempDir Path dir) throws Exception {
         Path bugs = dir.resolve("bugs.json");
-        Files.writeString(bugs, "[{\"name\": \"moved\", \"file\": \"pom.xml\", "
-                + "\"find\": \"no such text\", \"replace\": \"x\", \"test\": \"ClaimsTest\"}]");
+        String bug = "{\"name\": \"moved\", \"file\": \"pom.xml\", "
+                + "\"find\": \"no such text\", \"replace\": \"x\", \"test\": \"ClaimsTest\"}";
+        String inADocument = bug.replace("pom.xml", "README.md");
+        Files.writeString(bugs, "[" + String.join(",", bug, bug, inADocument) + "]");
         Path out = dir.resolve("out.json");
 
         int exit = new CommandLine(new Main())
@@ -25,6 +27,8 @@ class PlantedBugsCommandTest {
         assertEquals(1, exit);
         JsonNode report = new ObjectMapper().readTree(out.toFile());
         assertEquals(0, report.at("/caught").asInt());
+        assertEquals(3, report.at("/planted").asInt());
+        assertEquals(1, report.at("/distinctCodeChanges").asInt(), "one is repeated, one changes a document");
         assertTrue(report.at("/bugs/0/problem").asText().contains("exactly one"), report.toString());
     }
 }

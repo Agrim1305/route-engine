@@ -3,15 +3,33 @@
     "merged": {
       "dijkstra": {
         "medianMillis": 2.396,
-        "p95Millis": 4.362
+        "p95Millis": 4.362,
+        "p99Millis": 4.53,
+        "p99MillisByRun": [
+          4.502,
+          4.53,
+          4.584
+        ]
       },
       "before": {
         "medianMillis": 1.625,
-        "p95Millis": 4.839
+        "p95Millis": 4.839,
+        "p99Millis": 5.857,
+        "p99MillisByRun": [
+          5.857,
+          5.835,
+          5.875
+        ]
       },
       "after": {
         "medianMillis": 1.295,
-        "p95Millis": 3.907
+        "p95Millis": 3.907,
+        "p99Millis": 4.736,
+        "p99MillisByRun": [
+          4.804,
+          4.736,
+          4.715
+        ]
       },
       "aStarFasterPercent": 20.234423195558303,
       "aStarFasterPercentByRun": [
@@ -51,15 +69,33 @@
     "unmerged": {
       "dijkstra": {
         "medianMillis": 10.519,
-        "p95Millis": 20.769
+        "p95Millis": 20.769,
+        "p99Millis": 21.983,
+        "p99MillisByRun": [
+          21.936,
+          21.983,
+          22.037
+        ]
       },
       "before": {
         "medianMillis": 7.913,
-        "p95Millis": 24.466
+        "p95Millis": 24.466,
+        "p99Millis": 29.832,
+        "p99MillisByRun": [
+          29.832,
+          34.024,
+          29.397
+        ]
       },
       "after": {
         "medianMillis": 5.69,
-        "p95Millis": 17.846
+        "p95Millis": 17.846,
+        "p99Millis": 22.208,
+        "p99MillisByRun": [
+          22.208,
+          22.438,
+          22.114
+        ]
       },
       "aStarFasterPercent": 28.09301150006318,
       "aStarFasterPercentByRun": [
