@@ -58,6 +58,53 @@ class GraphIoTest {
         assertTrue(error.getMessage().contains("target"), error.getMessage());
     }
 
+    @Test
+    void rejectsANegativeWeight() throws IOException {
+        assertRejected("negative weight", new int[] {0, 1, 2}, new int[] {9_000, -1}, new int[] {0, 0, 0});
+    }
+
+    @Test
+    void rejectsOffsetsThatGoBackwards() throws IOException {
+        assertRejected("offsets go backwards", new int[] {0, 3, 2}, new int[] {9_000, 9_000}, new int[] {0, 0, 0});
+        assertRejected("geometry offsets go backwards", new int[] {0, 1, 2}, new int[] {9_000, 9_000},
+                new int[] {0, 3, 2}, 100, 200);
+    }
+
+    @Test
+    void rejectsShapePointTimesOutOfOrder() throws IOException {
+        int[] offsets = {0, 1, 2};
+        int[] weights = {9_000, 9_000};
+        assertRejected("times out of order", offsets, weights, new int[] {0, 2, 2}, 200, 100);
+        assertRejected("times out of order", offsets, weights, new int[] {0, 2, 2}, 200, 9_001);
+        assertRejected("times out of order", offsets, weights, new int[] {0, 2, 2}, -1, 100);
+    }
+
+    /** Two nodes at one place, joined both ways, so that no other check can be what fails. */
+    private void assertRejected(String problem, int[] offsets, int[] weights, int[] geomOffsets, int... geomMillis)
+            throws IOException {
+        Path file = dir.resolve("bad");
+        int points = geomMillis.length;
+        new Graph(new int[2], new int[2], offsets, new int[] {1, 0}, weights,
+                points > 0 ? geomOffsets : new int[0], new int[points], new int[points], geomMillis, 50).write(file);
+        IOException error = assertThrows(IOException.class, () -> Graph.load(file));
+        assertTrue(error.getMessage().contains(problem), error.getMessage());
+    }
+
+    /** A crash part-way must leave the old file, so the old bytes may never be written over. */
+    @Test
+    void writingReplacesTheFileInOneStep() throws IOException {
+        Path file = dir.resolve("g");
+        GraphBuilder.build(GraphBuilderTest.threeArms().edgeList(), false).graph().write(file);
+        byte[] old = Files.readAllBytes(file);
+        Path link = Files.createLink(dir.resolve("old"), file); // the same file under a second name
+        GraphBuilder.build(GraphBuilderTest.threeArms().edgeList(), true).graph().write(file);
+        assertArrayEquals(old, Files.readAllBytes(link));
+        assertEquals(4, Graph.load(file).nodeCount());
+        try (var files = Files.list(dir)) {
+            assertEquals(2, files.count(), "no temporary file is left behind");
+        }
+    }
+
     /** A top speed that is too low makes A*'s estimate too long, and so its routes wrong. */
     @Test
     void rejectsATopSpeedThatSomeRoadExceeds() throws IOException {

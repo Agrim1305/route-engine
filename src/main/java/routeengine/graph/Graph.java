@@ -5,7 +5,9 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.IntBuffer;
 import java.nio.channels.FileChannel;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 
 /**
@@ -77,6 +79,7 @@ public final class Graph {
         return low;
     }
 
+    /** Replaces the file in one step, so that a crash leaves the old one and never half of a new one. */
     public void write(Path file) throws IOException {
         int[][] arrays = {lat, lon, offsets, targets, weights, geomOffsets, geomLat, geomLon, geomMillis};
         long size = HEADER_BYTES;
@@ -91,11 +94,18 @@ public final class Graph {
             out.position(out.position() + 4 * a.length);
         }
         out.flip();
-        try (FileChannel channel = FileChannel.open(file, StandardOpenOption.CREATE,
-                StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING)) {
-            while (out.hasRemaining()) {
-                channel.write(out);
+        Path temporary = file.resolveSibling(file.getFileName() + ".tmp"); // a rename needs the same disk
+        try {
+            try (FileChannel channel = FileChannel.open(temporary, StandardOpenOption.CREATE,
+                    StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING)) {
+                while (out.hasRemaining()) {
+                    channel.write(out);
+                }
+                channel.force(true); // on disk before the name points at it
             }
+            Files.move(temporary, file, StandardCopyOption.ATOMIC_MOVE);
+        } finally {
+            Files.deleteIfExists(temporary); // only there if something failed
         }
     }
 
