@@ -678,3 +678,28 @@ file. They are bugs chosen by hand, not a score for the tests as a whole. The tw
 - **Searches running at once share one cost array.** Only the new concurrency test is asked to catch it.
 - **Driving straight along one edge is never considered.** On the test graph A* against Dijkstra and the
   golden routes both miss it, because the routers share that code; the separate Dijkstra catches it.
+
+## Step 4: the HTTP service
+
+The service itself has not been measured yet.
+
+### Does `nodelay` matter here? An indicative check
+
+**Why:** on Java 21 on Linux, a small test server took a median of 44 ms per small reply on a reused
+connection with `sun.net.httpserver.nodelay` off, and 0.6 ms with it on. Agrim reported those two figures;
+no file here holds them. This repeats the comparison on this Mac. No prediction was asked for.
+
+`java scripts/NodelayCheck.java > results/nodelay-check.json`: a bare JDK server with a 15-byte reply, one
+client on one reused connection, 200 <!-- claim: results/nodelay-check.json /requestsPerRun --> requests a run after a warm-up, each run in a JVM of its own, off and on
+taking turns. Java 25.0.4.1, macOS 27.3.1, on mains power, other apps open.
+
+| Median per reply, ms | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|
+| Off (the JDK's default) | 0.12 <!-- claim: results/nodelay-check.json /medianMillisByRun/nodelayOff/0 --> | 0.12 <!-- claim: results/nodelay-check.json /medianMillisByRun/nodelayOff/1 --> | 0.12 <!-- claim: results/nodelay-check.json /medianMillisByRun/nodelayOff/2 --> |
+| On | 0.12 <!-- claim: results/nodelay-check.json /medianMillisByRun/nodelayOn/0 --> | 0.12 <!-- claim: results/nodelay-check.json /medianMillisByRun/nodelayOn/1 --> | 0.12 <!-- claim: results/nodelay-check.json /medianMillisByRun/nodelayOn/2 --> |
+
+- **No difference on this machine.** The 44 ms delay did not appear.
+- **Why not is not known.** The operating system and the Java version both differ from the Linux check, and they
+  were not separated.
+- **The service turns it on anyway** (DECISIONS.md, entry 23): it cost nothing measurable here and the Linux
+  figures say it matters there. A load test on this Mac alone would not have shown the problem.
