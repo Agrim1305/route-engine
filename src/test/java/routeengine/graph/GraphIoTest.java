@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
@@ -54,6 +56,37 @@ class GraphIoTest {
                 new int[0], new int[0], new int[0], new int[0], 50).write(file);
         IOException error = assertThrows(IOException.class, () -> Graph.load(file));
         assertTrue(error.getMessage().contains("target"), error.getMessage());
+    }
+
+    /** A top speed that is too low makes A*'s estimate too long, and so its routes wrong. */
+    @Test
+    void rejectsATopSpeedThatSomeRoadExceeds() throws IOException {
+        // Whole roads at 60; then a fast first leg hidden inside a merged road that is slow overall.
+        for (TestRoads roads : new TestRoads[] {TestRoads.withNodes(2).twoWay(0, 1, 60),
+                TestRoads.withNodes(3).twoWay(0, 1, 60).twoWay(1, 2, 20)}) {
+            Path file = dir.resolve("g");
+            GraphBuilder.build(roads.edgeList(), true).graph().write(file);
+            assertEquals(60, Graph.load(file).maxSpeedKmh);
+            setTopSpeed(file, 55);
+            IOException error = assertThrows(IOException.class, () -> Graph.load(file));
+            assertTrue(error.getMessage().contains("faster than the top speed"), error.getMessage());
+        }
+    }
+
+    @Test
+    void rejectsATopSpeedThatIsNotAFiniteNumber() throws IOException {
+        Path file = dir.resolve("g");
+        GraphBuilder.build(GraphBuilderTest.threeArms().edgeList(), true).graph().write(file);
+        for (double speed : new double[] {Double.POSITIVE_INFINITY, Double.NaN}) {
+            setTopSpeed(file, speed);
+            assertThrows(IOException.class, () -> Graph.load(file), "speed " + speed);
+        }
+    }
+
+    private static void setTopSpeed(Path file, double kmh) throws IOException {
+        byte[] bytes = Files.readAllBytes(file);
+        ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).putDouble(24, kmh); // the header's last field
+        Files.write(file, bytes);
     }
 
     @Test
