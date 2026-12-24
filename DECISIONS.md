@@ -193,20 +193,27 @@ Checks were added in step 3b; see entry 21.
 - **Chosen:** `Graph.load` requires chord metres × 3600 ≤ milliseconds × top speed for every leg between
   neighbouring points of every edge, in real numbers and with the chord A* uses, and a finite top speed.
   The file format is unchanged.
-- **Alternatives (listed by Claude, for Agrim to confirm or strike):** trust the header; work the top speed out again on load; a checksum in the file.
-- **Why:** **[GAP: Agrim to write]**
+- **Alternatives:** trust the header; work the top speed out again on load; a checksum in the file.
+- **Why:** A* is only correct if no road is faster than the top speed it uses. If that number is too low,
+  routes can be wrong with no error, so a bad graph should fail when it loads. A checksum would catch a
+  damaged file but not a builder that wrote the wrong speed, and it would change the file format. Working
+  the speed out again would hide the fault instead of reporting it.
 
 ## 21. A stricter `pfx verify`
 - **Chosen:** golden times must match to the millisecond on the graph file they were recorded on, known by
   its SHA-256, and within 1% on any other, which the output states. A tenth as many pairs again start and
   end on one edge. A separate, simple Dijkstra (`PlainDijkstra`) checks those and one random pair in
   twenty. Nothing to check is exit 2.
-- **Alternatives (listed by Claude, for Agrim to confirm or strike):** 1% always; the separate
+- **Alternatives:** 1% always; the separate
   Dijkstra on every pair; leaving it to the unit tests.
-- **Why:** **[GAP: Agrim to write]**
+- **Why:** Travel times are whole milliseconds and do not vary between runs, so any difference on the same
+  graph file comes from the code. A new map can change times for good reasons, so 1% is allowed there. A*
+  and Dijkstra share one search loop, so comparing them cannot catch every bug in it; a separate Dijkstra
+  can catch those. It is slow, so it checks only some of the pairs.
 
 ## 22. Licence
 - **Chosen:** MIT for the code. Map data and graphs built from it stay under the ODbL.
-- **Alternatives (listed by Claude, for Agrim to confirm or strike):** no licence; Apache 2.0; a
+- **Alternatives:** no licence; Apache 2.0; a
   copyleft licence.
-- **Why:** **[GAP: Agrim to write]**
+- **Why:** This is a portfolio project meant to be read and reused. MIT is short, widely understood and asks
+  only that the notice is kept.

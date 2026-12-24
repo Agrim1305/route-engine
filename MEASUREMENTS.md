@@ -91,7 +91,7 @@ OpenStreetMap as of 2026-12-17T00:00:00Z, fetched as one tile of
    361,576 <!-- claim: results/graph-build.json /dataPrep/directedSegmentsDefaultSpeed --> of
    723,772 <!-- claim: results/graph-build.json /dataPrep/directedSegments -->. Travel times lean
    heavily on the class defaults in DECISIONS.md.
-6. **My first two explanations of an odd heap reading were wrong** (FAILURES.md, entry 3). The
+6. **The first two explanations of an odd heap reading were wrong** (FAILURES.md, entry 3). The
    SerialGC difference is still unexplained.
 
 ### Do the checks catch anything?
@@ -212,7 +212,7 @@ send our coordinates to Google, so they show a slightly different trip from the 
 "we are about 8% faster than Google's best case on the mostly-motorway route and 27 to 33% faster on
 the city routes, consistent with our model ignoring traffic lights, turns and acceleration."
 
-Claude's notes on it:
+Notes:
 
 - The percentages use two definitions. As 1 − ours ÷ Google's low end they are 8% to Noarlunga, 25% to
   Mount Barker and 27% to the airport. The 33% is Google ÷ ours − 1 for Mount Barker.
@@ -262,8 +262,8 @@ on the second: the step 2 query times hint at it.
 Reasoning, in Agrim's words: for the first, "the estimate is admissible and weights are whole ms, so
 any mismatch is a bug"; for the second, "timings suggest the savings are small".
 
-No prediction was given for why A* is slower on the slowest routes. Claude's guess, written before
-measuring: most of the extra cost is the estimate's arithmetic (a `StrictMath` haversine for every
+No prediction was given for why A* is slower on the slowest routes. Working hypothesis (not one of
+Agrim's predictions), written before measuring: most of the extra cost is the estimate's arithmetic (a `StrictMath` haversine for every
 node the search reaches), and on A*'s slowest routes it reaches nearly as many nodes as Dijkstra, so
 it pays that cost and saves little.
 
@@ -350,7 +350,7 @@ average pair and examined 21,128 <!-- claim: results/astar-study-1.json /groups/
 Typical means the middle tenth by Dijkstra's time. The slow routes are searches over most of the graph
 (72,219 <!-- claim: results/graph-build-v2.json /nodes --> nodes in all). The estimate is weak everywhere, about half the true time, because routes average
 well under top speed and are longer than the straight line. At the start it is **no weaker** on the
-slow routes than on typical ones, so I have not found what about these routes makes A* save less.
+slow routes than on typical ones, so what about these routes makes A* save less was not found.
 
 A*'s slowest 50 are picked by A*'s own time, which favours pairs where it saved little. Dijkstra's
 slowest 50 are picked without looking at A*: searches as big, where it skips about 30 <!-- claim: results/astar-study-1.json /groups/dijkstraSlowest/medianFewerNodesPercent --> percent.
@@ -372,7 +372,7 @@ slowest 50 are picked without looking at A*: searches as big, where it skips abo
 | A* chord: search loop | 36.5 <!-- claim: results/astar-profile-1.json /profile/astarChord/percentByArea/searchLoop --> | 35.7 <!-- claim: results/astar-profile-2.json /profile/astarChord/percentByArea/searchLoop --> | 37.1 <!-- claim: results/astar-profile-3.json /profile/astarChord/percentByArea/searchLoop --> |
 
 Dijkstra's near-zero estimate share is the check that samples are booked correctly (see FAILURES.md 9).
-The profile puts less of A* in the estimate than the controls in part 3 imply. I trust the controls: each
+The profile puts less of A* in the estimate than the controls in part 3 imply. The controls are the better evidence: each
 changes one thing and times the result. A* supplied does exactly the same queue operations as A* and
 runs its whole search in less time per node than the profile leaves to A*'s queue and loop, so some of
 the estimate's cost is evidently booked there. The priority queue is the largest cost in every variant.
@@ -406,8 +406,8 @@ the estimate's cost is evidently booked there. The priority queue is the largest
 - An equirectangular form was not tried: it is only never too high with a correction that depends on
   latitude, while the chord needs no condition.
 
-**Against Claude's guess** (written above before measuring): the arithmetic is most of the extra cost
-per node, as guessed. On A*'s slowest routes it examines most of the nodes Dijkstra does, though not
+**Against the working hypothesis (not one of Agrim's predictions)**, written above before measuring: the arithmetic is most of the extra cost
+per node, as supposed. On A*'s slowest routes it examines most of the nodes Dijkstra does, though not
 "nearly as many".
 
 Not studied: the unmerged graph.

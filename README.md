@@ -1,7 +1,8 @@
 # route-engine
 
 Finds the fastest driving route on Greater Adelaide's roads, with a CLI (`pfx`) that builds the road
-graph, routes, and checks a change before release. In progress: step 3 (correctness) of 7. See
+graph, routes, and checks a change before release. Status: routing
+and release checks are done. An HTTP service is next. See
 [DECISIONS.md](DECISIONS.md), [MEASUREMENTS.md](MEASUREMENTS.md) and [FAILURES.md](FAILURES.md).
 
 ## Build the graph
@@ -55,6 +56,13 @@ came from this engine, so they detect change and do not show that a time is righ
   long straight stretch the route can start some way off, and a coordinate on the road itself is
   refused if no mapped point is within 1 km.
 - Single machine. Local measurements are on JDK 25; CI builds and tests on Java 21.
+
+## How this was built
+
+Developed with AI assistance (Claude Code). I set the goals, made predictions
+before the main measurements, ran the final benchmarks and reviewed the pull
+requests. Tests, planted bugs and a separate reference router check the
+results.
 
 ## Licence
 
