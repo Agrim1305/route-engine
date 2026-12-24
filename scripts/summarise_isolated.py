@@ -16,6 +16,11 @@ def faster_percent(new, old):
     return 100 * (1 - new / old)
 
 
+def percentile(values, percent):
+    """Nearest rank, as in query-bench, whose p95 is saved with each run."""
+    return sorted(values)[-(-percent * len(values) // 100) - 1]
+
+
 def per_pair(runs):
     """Each pair's median time over every round of every run."""
     pairs = runs[0]["pairs"]
@@ -37,6 +42,8 @@ def summarise(folder):
         entry = summary["graphs"][graph] = {}
         for label, data in runs.items():
             entry[label] = {key: statistics.median(run[key] for run in data) for key in ("medianMillis", "p95Millis")}
+            p99s = [percentile(run["allMillis"], 99) for run in data]
+            entry[label] |= {"p99Millis": statistics.median(p99s), "p99MillisByRun": p99s}
 
         medians = {label: [run["medianMillis"] for run in data] for label, data in runs.items()}
         by_run = [faster_percent(a, b) for a, b in zip(medians["after"], medians["before"])]

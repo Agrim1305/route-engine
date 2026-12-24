@@ -10,6 +10,7 @@ import java.util.Optional;
 import java.util.concurrent.Callable;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
+import routeengine.graph.Geo;
 import routeengine.graph.Graph;
 import routeengine.route.Place;
 import routeengine.route.RoadIndex;
@@ -28,6 +29,7 @@ final class RouteCommand implements Callable<Integer> {
     @Override
     public Integer call() throws IOException {
         Graph graph = Graph.load(graphFile);
+        JsonNode routesAsked = Output.checkRoutes(Output.read(file), file);
         RoadIndex index = new RoadIndex(graph);
         SearchRouter router = SearchRouter.dijkstra(graph); // the reference algorithm
         ObjectNode result = Output.JSON.createObjectNode();
@@ -38,7 +40,7 @@ final class RouteCommand implements Callable<Integer> {
         ArrayNode routes = result.putArray("routes");
         StringBuilder summary = new StringBuilder();
         int failed = 0;
-        for (JsonNode asked : Output.JSON.readTree(file.toFile())) {
+        for (JsonNode asked : routesAsked) {
             ObjectNode entry = routes.addObject();
             entry.set("name", asked.get("name"));
             entry.set("from", asked.get("from"));
@@ -74,8 +76,12 @@ final class RouteCommand implements Callable<Integer> {
         if (point == null || point.size() != 2 || !point.get(0).isNumber() || !point.get(1).isNumber()) {
             throw new IOException("\"" + end + "\" must be [latitude, longitude] in " + asked);
         }
-        Optional<Place> place = index.snap((int) Math.round(point.get(0).asDouble() * 1e7),
-                (int) Math.round(point.get(1).asDouble() * 1e7));
+        Optional<Place> place;
+        try {
+            place = index.snap(Geo.latitudeE7(point.get(0).asDouble()), Geo.longitudeE7(point.get(1).asDouble()));
+        } catch (IllegalArgumentException e) {
+            throw new IOException("\"" + end + "\" of \"" + asked.path("name").asText() + "\": " + e.getMessage());
+        }
         if (place.isEmpty()) {
             entry.put("problem", "no mapped road point within 1 km of " + end);
         } else {

@@ -29,7 +29,8 @@ Each entry: what was chosen, what else was considered, and why.
 - **Alternative:** the official Greater Adelaide statistical boundary; `service` and
   `living_street` roads too.
 - **Why:** a box is exact and simple to repeat. The two extra classes are mostly car parks and
-  shared zones. Ceiling: roads leaving the box are cut off at its edge.
+  shared zones. Ceiling: roads entirely outside the box are missing. (This
+  first said roads leaving the box are cut off at its edge; they are kept whole.)
 
 ## 5. One snapshot of the map
 - **Chosen:** every tile asks Overpass for the map as of one instant (`[date:]`, in the script), and
@@ -115,7 +116,7 @@ The estimate described here was replaced in step 3; see entry 17.
   closed set, rounding cannot cost optimality anyway. Reusing arrays waits for profiling.
 - **Limit:** A* and Dijkstra share this loop, so comparing them cannot catch a bug that changes both
   answers the same way. The golden routes and a separate, deliberately simple Dijkstra in the unit
-  tests cover that. (This first said "a bug inside it"; a planted early stop showed that too strong.)
+  tests cover that; since step 3b `pfx verify` runs a separate one too. (This first said "a bug inside it"; a planted early stop showed that too strong.)
 
 ## 15. Snapping
 - **Chosen:** the nearest node or shape point within 1 km, found through a grid of cells about 275 m
@@ -127,6 +128,7 @@ The estimate described here was replaced in step 3; see entry 17.
   the road.
 
 ## 16. What `pfx verify` checks
+Checks were added in step 3b; see entry 21.
 - **Chosen:** A* against Dijkstra on seeded random pairs of road points, mid-road included, requiring
   the same whole milliseconds; then 20 named routes within 1% of recorded times. Exit 0 passed, 1 a
   check failed, 2 it could not run.
@@ -186,3 +188,32 @@ The estimate described here was replaced in step 3; see entry 17.
   how large it is.
 - **Consequence:** a run has one Dijkstra time, so A*'s change "against Dijkstra" cancels to its direct
   change. What is reported is A*'s time as a share of Dijkstra's, before and after.
+
+## 20. The top speed is checked when a graph is loaded
+- **Chosen:** `Graph.load` requires chord metres × 3600 ≤ milliseconds × top speed for every leg between
+  neighbouring points of every edge, in real numbers and with the chord A* uses, and a finite top speed.
+  The file format is unchanged.
+- **Alternatives:** trust the header; work the top speed out again on load; a checksum in the file.
+- **Why:** A* is only correct if no road is faster than the top speed it uses. If that number is too low,
+  routes can be wrong with no error, so a bad graph should fail when it loads. A checksum would catch a
+  damaged file but not a builder that wrote the wrong speed, and it would change the file format. Working
+  the speed out again would hide the fault instead of reporting it.
+
+## 21. A stricter `pfx verify`
+- **Chosen:** golden times must match to the millisecond on the graph file they were recorded on, known by
+  its SHA-256, and within 1% on any other, which the output states. A tenth as many pairs again start and
+  end on one edge. A separate, simple Dijkstra (`PlainDijkstra`) checks those and one random pair in
+  twenty. Nothing to check is exit 2.
+- **Alternatives:** 1% always; the separate
+  Dijkstra on every pair; leaving it to the unit tests.
+- **Why:** Travel times are whole milliseconds and do not vary between runs, so any difference on the same
+  graph file comes from the code. A new map can change times for good reasons, so 1% is allowed there. A*
+  and Dijkstra share one search loop, so comparing them cannot catch every bug in it; a separate Dijkstra
+  can catch those. It is slow, so it checks only some of the pairs.
+
+## 22. Licence
+- **Chosen:** MIT for the code. Map data and graphs built from it stay under the ODbL.
+- **Alternatives:** no licence; Apache 2.0; a
+  copyleft licence.
+- **Why:** This is a portfolio project meant to be read and reused. MIT is short, widely understood and asks
+  only that the notice is kept.

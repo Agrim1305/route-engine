@@ -44,6 +44,10 @@ class SummariseTest {
         assertEquals(50, merged.at("/aStarFasterPercent").asDouble(), 1e-9); // 2 ms to 1 ms
         assertEquals(50, merged.at("/aStarShareOfDijkstraPercent/before").asDouble(), 1e-9); // 2 of 4 ms
         assertEquals(25, merged.at("/aStarShareOfDijkstraPercent/after").asDouble(), 1e-9);
+        // Of 20 timings the 99th percentile, by nearest rank as in query-bench, is the slowest.
+        assertEquals(8, merged.at("/dijkstra/p99Millis").asDouble(), 1e-9);
+        assertEquals(6, merged.at("/after/p99Millis").asDouble(), 1e-9);
+        assertEquals(6, merged.at("/after/p99MillisByRun/0").asDouble(), 1e-9);
         assertEquals(10, merged.at("/oldAStarSlowest/medianMillis/before").asDouble(), 1e-9);
         assertEquals(1, merged.at("/oldAStarSlowest/pairsSlowerThanDijkstra/before").asInt());
         assertEquals(0, merged.at("/oldAStarSlowest/pairsSlowerThanDijkstra/after").asInt());

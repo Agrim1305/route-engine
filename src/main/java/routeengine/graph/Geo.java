@@ -5,6 +5,23 @@ public final class Geo {
 
     private Geo() {}
 
+    /** Degrees as 1e-7 degrees. Every coordinate from outside comes through here or {@link #longitudeE7}. */
+    public static int latitudeE7(double degrees) {
+        return e7(degrees, 90, "latitude");
+    }
+
+    public static int longitudeE7(double degrees) {
+        return e7(degrees, 180, "longitude");
+    }
+
+    /** Checks before the cast: an int holds only up to 214 degrees, and beyond that wraps round. */
+    private static int e7(double degrees, int limit, String name) {
+        if (!(Math.abs(degrees) <= limit)) { // true of NaN too
+            throw new IllegalArgumentException(name + " " + degrees + " is not between -" + limit + " and " + limit);
+        }
+        return (int) Math.round(degrees * 1e7);
+    }
+
     /**
      * Straight-line (great-circle) distance in metres between two points given in 1e-7 degrees.
      * StrictMath, so that every machine gets the same edge weights and the same graph file.

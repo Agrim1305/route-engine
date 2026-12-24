@@ -1,7 +1,8 @@
 # route-engine
 
-A routing service for Greater Adelaide's driving roads, with a CLI (`pfx`) for checking a change
-before release. In progress: step 3 (correctness) of 7. See
+Finds the fastest driving route on Greater Adelaide's roads, with a CLI (`pfx`) that builds the road
+graph, routes, and checks a change before release. Status: routing
+and release checks are done. An HTTP service is next. See
 [DECISIONS.md](DECISIONS.md), [MEASUREMENTS.md](MEASUREMENTS.md) and [FAILURES.md](FAILURES.md).
 
 ## Build the graph
@@ -30,10 +31,12 @@ The file lists `{name, from: [lat, lng], to: [lat, lng]}` pairs.
 ./pfx verify
 ```
 
-Compares A* with Dijkstra on 1,000 seeded random pairs of road points and checks 20 golden routes in
-`golden/adelaide.json` against their recorded times. Exit status 0 passed, 1 a check failed, 2 it
-could not run; `--json` lists each failure with its seed, pair and both answers. The golden times came
-from this engine, so they detect change and do not show that a time is right.
+Compares A* with Dijkstra on 1,000 seeded random pairs of road points and 100 pairs along one edge,
+compares some of those with a separate, simpler Dijkstra, and checks 20 golden routes in
+`golden/adelaide.json` against their recorded times: to the millisecond on the graph file they were
+recorded on, within 1% on any other. Exit status 0 passed, 1 a check failed, 2 it could not run (or had
+nothing to check); `--json` lists each failure with its seed, pair and both answers. The golden times
+came from this engine, so they detect change and do not show that a time is right.
 
 ## Known limits
 
@@ -47,11 +50,23 @@ from this engine, so they detect change and do not show that a time is right.
   ([MEASUREMENTS.md](MEASUREMENTS.md), step 2).
 - Car park, driveway and forecourt roads (`highway=service`) are left out. A coordinate among them
   snaps to the nearest road outside, which can add driving; the airport spot-check route does.
-- Roads are cut off at the edge of the covered box.
+- Only roads that touch the covered box are in the graph. One that crosses its edge is kept whole; roads
+  entirely outside are missing, so a route near the edge may miss a better way round.
 - A coordinate snaps to the nearest mapped point on a road, not the nearest position along it. On a
   long straight stretch the route can start some way off, and a coordinate on the road itself is
   refused if no mapped point is within 1 km.
 - Single machine. Local measurements are on JDK 25; CI builds and tests on Java 21.
+
+## How this was built
+
+Developed with AI assistance (Claude Code). I set the goals, made predictions
+before the main measurements, ran the final benchmarks and reviewed the pull
+requests. Tests, planted bugs and a separate reference router check the
+results.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). The map data and anything built from it are not: see below.
 
 ## Map data
 

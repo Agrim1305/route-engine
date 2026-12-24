@@ -1,0 +1,129 @@
+{
+  "run" : {
+    "command" : "pfx planted-bugs --bugs planted-bugs.json --out results/planted-bugs-step3b.json",
+    "date" : "2026-12-24T22:52:14Z",
+    "commit" : "50cb6a18f0679d4f039167060156eb870e77e99d",
+    "dirty" : false,
+    "machine" : "Apple M4, 4 performance + 6 efficiency cores, 16 GiB, macOS 27.3.1",
+    "jdk" : "25.0.4.1+1-LTS Eclipse Adoptium",
+    "jvmFlags" : [ ],
+    "power" : "Now drawing from 'AC Power'",
+    "loadAverage" : "{ 3.72 3.23 2.70 }"
+  },
+  "bugs" : [ {
+    "name" : "merged edge forgets the middle segments",
+    "file" : "src/main/java/routeengine/graph/GraphBuilder.java",
+    "test" : "GraphBuilderTest",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "GraphBuilderTest.mergedAndUnmergedGraphsAgreeOnRandomNetworks:118 seed 0 0->1 ==> expected: <45122> but was: <77>"
+  }, {
+    "name" : "merges through any node with two roads in and two out",
+    "file" : "src/main/java/routeengine/graph/GraphBuilder.java",
+    "test" : "GraphBuilderTest",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "GraphBuilderTest.mergedAndUnmergedGraphsAgreeOnRandomNetworks:118 seed 1 0->3 ==> expected: <150161> but was: <280337>"
+  }, {
+    "name" : "oneway=-1 read as forward",
+    "file" : "scripts/prepare_data.py",
+    "test" : "ConversionTest",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "ConversionTest.appliesOnewayAccessAndSpeedRules:97 expected: <[10>11@50, 10>9@40, 11>10@50, 11>12@60, 12>11@60, 12>13@70, 13>12@90, 14>15@50, 15>14@50, 15>16@100, 16>15@100, 1>2@50, 2>1@50, 2>3@50, 3>2@50, 3>4@60, 5>4@60, 5>6@60, 6>7@100, 8>9@50, 9>10@40, 9>8@50]> but was: <[10>11@50, 10>9@40, 11>10@50, 11>12@60, 12>11@60, 12>13@70, 13>12@90, 14>15@50, 15>14@50, 15>16@100, 16>15@100, 1>2@50, 2>1@50, 2>3@50, 3>2@50, 3>4@60, 4>5@60, 5>6@60, 6>7@100, 8>9@50, 9>10@40, 9>8@50]>"
+  }, {
+    "name" : "a quoted node count in MEASUREMENTS.md is wrong",
+    "file" : "MEASUREMENTS.md",
+    "test" : "ClaimsTest",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "ClaimsTest.everyFigureInTheDocsMatchesItsSavedResult:22 expected: <[]> but was: <[MEASUREMENTS.md:49: says 72,000 but results/graph-stats.json /graphs/merged/nodes gives 72219]>"
+  }, {
+    "name" : "A* estimate can exceed the true time",
+    "file" : "src/main/java/routeengine/route/SearchRouter.java",
+    "test" : "RouterTest",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "RouterTest.matchesAPlainDijkstraBetweenAnyTwoPointsOfTheCbdExtract:106->assertMatchesPlainDijkstra:152 cbd plain 3299->7486 ==> expected: <196779> but was: <197271>"
+  }, {
+    "name" : "the chord estimate is one per cent too long",
+    "file" : "src/main/java/routeengine/graph/Geo.java",
+    "test" : "RouterTest#theChordEstimateNeverExceedsAnyEdgesTravelTime",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "RouterTest.theChordEstimateNeverExceedsAnyEdgesTravelTime:118 the chord estimate exceeds an edge's cost: Margin[smallestMillis=-5, edgesAtSmallest=2, edges=16815] ==> expected: <true> but was: <false>"
+  }, {
+    "name" : "a mid-road start ignores the part already driven",
+    "file" : "src/main/java/routeengine/route/SearchRouter.java",
+    "test" : "RouterTest",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "RouterTest.goesTheLongWayRoundAOneWayLoop:53->assertPasses:195->assertFollowsRoads:188 path ==> expected: <41844> but was: <58938>"
+  }, {
+    "name" : "search stops at the first way found to the goal",
+    "file" : "src/main/java/routeengine/route/SearchRouter.java",
+    "test" : "RouterTest",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "RouterTest.matchesAPlainDijkstraBetweenAnyTwoPointsOfTheCbdExtract:106->assertMatchesPlainDijkstra:152 cbd merged 4621->2211 ==> expected: <237580> but was: <244272>"
+  }, {
+    "name" : "two-way roads can only be joined one way",
+    "file" : "src/main/java/routeengine/route/RoadIndex.java",
+    "test" : "RouterTest",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "RouterTest.matchesAPlainDijkstraBetweenAnyTwoPointsOfTheCbdExtract:106->assertMatchesPlainDijkstra:149 cbd merged 8339->1238 ==> expected: <35783> but was: <40379>"
+  }, {
+    "name" : "snapping takes the first point found, not the nearest",
+    "file" : "src/main/java/routeengine/route/Snapper.java",
+    "test" : "SnapperTest",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "SnapperTest.agreesWithCheckingEveryPoint:30 spread 400000 ==> expected: <192.02807640438385> but was: <240.69845302665038>"
+  }, {
+    "name" : "verify: A* estimate can exceed the true time",
+    "file" : "src/main/java/routeengine/route/SearchRouter.java",
+    "test" : "VerifyTest#passesOnTheFixtureWithItsGoldenRoutes",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "VerifyTest.passesOnTheFixtureWithItsGoldenRoutes:47 mismatches=90 plainDijkstraDiffers=0 goldenRoutesOff=0 ==> expected: <0> but was: <1>"
+  }, {
+    "name" : "verify: search stops at the first way found to the goal",
+    "file" : "src/main/java/routeengine/route/SearchRouter.java",
+    "test" : "VerifyTest#passesOnTheFixtureWithItsGoldenRoutes",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "VerifyTest.passesOnTheFixtureWithItsGoldenRoutes:47 mismatches=5 plainDijkstraDiffers=1 goldenRoutesOff=0 ==> expected: <0> but was: <1>"
+  }, {
+    "name" : "verify: a mid-road start ignores the part already driven",
+    "file" : "src/main/java/routeengine/route/SearchRouter.java",
+    "test" : "VerifyTest#passesOnTheFixtureWithItsGoldenRoutes",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "VerifyTest.passesOnTheFixtureWithItsGoldenRoutes:47 mismatches=0 plainDijkstraDiffers=12 goldenRoutesOff=6 ==> expected: <0> but was: <1>"
+  }, {
+    "name" : "verify: every road costs a second more in the loop both routers share",
+    "file" : "src/main/java/routeengine/route/SearchRouter.java",
+    "test" : "VerifyTest#passesOnTheFixtureWithItsGoldenRoutes",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "VerifyTest.passesOnTheFixtureWithItsGoldenRoutes:47 mismatches=0 plainDijkstraDiffers=15 goldenRoutesOff=6 ==> expected: <0> but was: <1>"
+  }, {
+    "name" : "verify: driving straight along one edge is never considered",
+    "file" : "src/main/java/routeengine/route/SearchRouter.java",
+    "test" : "VerifyTest#passesOnTheFixtureWithItsGoldenRoutes",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "VerifyTest.passesOnTheFixtureWithItsGoldenRoutes:47 mismatches=0 plainDijkstraDiffers=15 goldenRoutesOff=0 ==> expected: <0> but was: <1>"
+  }, {
+    "name" : "searches running at once share one cost array",
+    "file" : "src/main/java/routeengine/route/SearchRouter.java",
+    "test" : "ConcurrentSearchTest",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "ConcurrentSearchTest.manySearchesAtOnceOnOneRouterGiveTheSequentialAnswers:63 » Execution java.util.NoSuchElementException: No value present"
+  } ],
+  "planted" : 16,
+  "distinctCodeChanges" : 12,
+  "caught" : 16
+}

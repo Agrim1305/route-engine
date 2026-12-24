@@ -1,14 +1,20 @@
 package routeengine.cli;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.Optional;
+import java.util.Random;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -39,6 +45,7 @@ class VerifyTest {
         JsonNode result = read(out);
         // planted-bugs.json records this message, to show which of the two checks caught a bug.
         assertEquals(0, exit, () -> "mismatches=" + result.at("/mismatches").asInt()
+                + " plainDijkstraDiffers=" + result.at("/plainDijkstra/mismatches").asInt()
                 + " goldenRoutesOff=" + result.at("/golden/failed").asInt());
         assertEquals(1, result.at("/seed").asInt());
         assertEquals(200, result.at("/pairs").asInt());
@@ -48,6 +55,65 @@ class VerifyTest {
         assertTrue(result.at("/passed").asBoolean());
         assertTrue(result.at("/work/astarNodesExamined").asLong() > 0);
         assertTrue(result.at("/work/medianFewerNodesPercent").asDouble() > 0, result.toString());
+        assertEquals(20, result.at("/sameEdgePairs").asInt());
+        assertEquals(30, result.at("/plainDijkstra/pairs").asInt(), "10 of the 200 and all 20 on one edge");
+        // Also shows that this machine built the same graph file, byte for byte, as the one recorded.
+        assertTrue(result.at("/golden/exact").asBoolean(), result.toString());
+    }
+
+    @Test
+    void refusesToPassHavingCheckedNothing(@TempDir Path dir) throws IOException {
+        Path empty = dir.resolve("empty.json");
+        Files.writeString(empty, "{\"tolerancePercent\": 1, \"routes\": []}");
+        assertEquals(2, verify("--golden", FIXTURE_GOLDEN, "--pairs", "0"));
+        assertEquals(2, verify("--golden", FIXTURE_GOLDEN, "--pairs", "-1"));
+        assertEquals(2, verify("--golden", empty.toString(), "--pairs", "5"));
+    }
+
+    /** One millisecond off is a failure on the graph the times came from, and allowed on another. */
+    @Test
+    void goldenTimesMustBeExactOnTheGraphTheyWereRecordedOn(@TempDir Path dir) throws IOException {
+        Path golden = dir.resolve("golden.json");
+        Path out = dir.resolve("verify.json");
+        Files.copy(Path.of(FIXTURE_GOLDEN), golden);
+        assertEquals(0, verify("--golden", golden.toString(), "--record-golden"));
+        ObjectNode recorded = (ObjectNode) read(golden);
+        assertEquals(Output.sha256(graph), recorded.at("/graphSha256").asText());
+
+        ObjectNode first = (ObjectNode) recorded.at("/routes/0");
+        first.put("expectedSeconds", first.get("expectedSeconds").asDouble() + 0.001);
+        Files.writeString(golden, recorded.toString());
+        assertEquals(1, verify("--golden", golden.toString(), "--pairs", "5", "--out", out.toString()));
+        assertTrue(read(out).at("/golden/exact").asBoolean());
+        assertEquals(1, read(out).at("/golden/failed").asInt());
+
+        recorded.put("graphSha256", "another graph");
+        Files.writeString(golden, recorded.toString());
+        PrintStream console = System.out;
+        ByteArrayOutputStream printed = new ByteArrayOutputStream();
+        System.setOut(new PrintStream(printed, true));
+        try {
+            assertEquals(0, verify("--golden", golden.toString(), "--pairs", "5", "--out", out.toString()));
+        } finally {
+            System.setOut(console);
+        }
+        assertFalse(read(out).at("/golden/exact").asBoolean());
+        assertTrue(printed.toString().contains("within 1.0%: recorded on a different graph"), printed.toString());
+    }
+
+    @Test
+    void drawsPairsThatStartAndEndOnOneEdge() throws IOException {
+        Graph g = Graph.load(graph);
+        Place[][] pairs = Verify.sameEdgePlaces(g, new RoadIndex(g), new Random(1), 200);
+        assertEquals(200, pairs.length);
+        for (Place[] pair : pairs) {
+            assertTrue(Arrays.stream(pair[0].edges()).anyMatch(e -> Arrays.stream(pair[1].edges()).anyMatch(f -> e == f)));
+            assertTrue(pair[0].latE7() != pair[1].latE7() || pair[0].lonE7() != pair[1].lonE7());
+        }
+        Graph plain = GraphBuilder.build(EdgeList.read(Path.of("src/test/resources/fixture/cbd.edges.tsv")), false)
+                .graph();
+        assertEquals(0, Verify.sameEdgePlaces(plain, new RoadIndex(plain), new Random(1), 200).length,
+                "no edge has points along it");
     }
 
     @Test

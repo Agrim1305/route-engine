@@ -89,6 +89,8 @@ class RouterTest {
             assertTrue(router.route(0, 1).isPresent());
             assertFalse(router.route(1, 0).isPresent());
         }
+        Graph g = TestGraphs.deadEnd();
+        assertEquals(-1, PlainDijkstra.millis(g, Place.node(g, 1, 0), Place.node(g, 0, 0)));
     }
 
     @Test
@@ -144,6 +146,7 @@ class RouterTest {
                     Place start = index.snap(plain.lat[from], plain.lon[from]).orElseThrow();
                     Place goal = index.snap(plain.lat[to], plain.lon[to]).orElseThrow();
                     String pair = name + (merge ? " merged " : " plain ") + from + "->" + to;
+                    assertEquals(times[to], PlainDijkstra.millis(g, start, goal), pair);
                     for (SearchRouter router : routers) {
                         Router.Route route = router.route(start, goal).orElseThrow();
                         assertEquals(times[to], route.millis(), pair);

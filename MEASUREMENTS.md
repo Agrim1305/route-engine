@@ -91,7 +91,7 @@ OpenStreetMap as of 2026-12-17T00:00:00Z, fetched as one tile of
    361,576 <!-- claim: results/graph-build.json /dataPrep/directedSegmentsDefaultSpeed --> of
    723,772 <!-- claim: results/graph-build.json /dataPrep/directedSegments -->. Travel times lean
    heavily on the class defaults in DECISIONS.md.
-6. **My first two explanations of an odd heap reading were wrong** (FAILURES.md, entry 3). The
+6. **The first two explanations of an odd heap reading were wrong** (FAILURES.md, entry 3). The
    SerialGC difference is still unexplained.
 
 ### Do the checks catch anything?
@@ -212,7 +212,7 @@ send our coordinates to Google, so they show a slightly different trip from the 
 "we are about 8% faster than Google's best case on the mostly-motorway route and 27 to 33% faster on
 the city routes, consistent with our model ignoring traffic lights, turns and acceleration."
 
-Claude's notes on it:
+Notes:
 
 - The percentages use two definitions. As 1 − ours ÷ Google's low end they are 8% to Noarlunga, 25% to
   Mount Barker and 27% to the airport. The 33% is Google ÷ ours − 1 for Mount Barker.
@@ -262,8 +262,8 @@ on the second: the step 2 query times hint at it.
 Reasoning, in Agrim's words: for the first, "the estimate is admissible and weights are whole ms, so
 any mismatch is a bug"; for the second, "timings suggest the savings are small".
 
-No prediction was given for why A* is slower on the slowest routes. Claude's guess, written before
-measuring: most of the extra cost is the estimate's arithmetic (a `StrictMath` haversine for every
+No prediction was given for why A* is slower on the slowest routes. Working hypothesis (not one of
+Agrim's predictions), written before measuring: most of the extra cost is the estimate's arithmetic (a `StrictMath` haversine for every
 node the search reaches), and on A*'s slowest routes it reaches nearly as many nodes as Dijkstra, so
 it pays that cost and saves little.
 
@@ -350,7 +350,7 @@ average pair and examined 21,128 <!-- claim: results/astar-study-1.json /groups/
 Typical means the middle tenth by Dijkstra's time. The slow routes are searches over most of the graph
 (72,219 <!-- claim: results/graph-build-v2.json /nodes --> nodes in all). The estimate is weak everywhere, about half the true time, because routes average
 well under top speed and are longer than the straight line. At the start it is **no weaker** on the
-slow routes than on typical ones, so I have not found what about these routes makes A* save less.
+slow routes than on typical ones, so what about these routes makes A* save less was not found.
 
 A*'s slowest 50 are picked by A*'s own time, which favours pairs where it saved little. Dijkstra's
 slowest 50 are picked without looking at A*: searches as big, where it skips about 30 <!-- claim: results/astar-study-1.json /groups/dijkstraSlowest/medianFewerNodesPercent --> percent.
@@ -372,7 +372,7 @@ slowest 50 are picked without looking at A*: searches as big, where it skips abo
 | A* chord: search loop | 36.5 <!-- claim: results/astar-profile-1.json /profile/astarChord/percentByArea/searchLoop --> | 35.7 <!-- claim: results/astar-profile-2.json /profile/astarChord/percentByArea/searchLoop --> | 37.1 <!-- claim: results/astar-profile-3.json /profile/astarChord/percentByArea/searchLoop --> |
 
 Dijkstra's near-zero estimate share is the check that samples are booked correctly (see FAILURES.md 9).
-The profile puts less of A* in the estimate than the controls in part 3 imply. I trust the controls: each
+The profile puts less of A* in the estimate than the controls in part 3 imply. The controls are the better evidence: each
 changes one thing and times the result. A* supplied does exactly the same queue operations as A* and
 runs its whole search in less time per node than the profile leaves to A*'s queue and loop, so some of
 the estimate's cost is evidently booked there. The priority queue is the largest cost in every variant.
@@ -406,8 +406,8 @@ the estimate's cost is evidently booked there. The priority queue is the largest
 - An equirectangular form was not tried: it is only never too high with a correction that depends on
   latitude, while the chord needs no condition.
 
-**Against Claude's guess** (written above before measuring): the arithmetic is most of the extra cost
-per node, as guessed. On A*'s slowest routes it examines most of the nodes Dijkstra does, though not
+**Against the working hypothesis (not one of Agrim's predictions)**, written above before measuring: the arithmetic is most of the extra cost
+per node, as supposed. On A*'s slowest routes it examines most of the nodes Dijkstra does, though not
 "nearly as many".
 
 Not studied: the unmerged graph.
@@ -467,7 +467,8 @@ build that the shared-process "before" runs used.
   then the 1,000 timed 3 times over. Three runs, the order rotated (DECISIONS.md, entry 19). "Before" is
   the great-circle estimate in the current build, "after" the chord.
 - **Commands.** The first writes `results/isolated/`; the second derives `summary.json` again from the
-  saved runs. The saved `summary.json` comes from the second as of commit `fc0067f`.
+  saved runs. The saved `summary.json` comes from the second as of commit `fc0067f`,
+  with the 99th percentiles added in step 3b.
 
 ```bash
 scripts/bench_isolated.sh
@@ -496,6 +497,22 @@ Median query time:
 | Unmerged, A* before | 24.47 <!-- claim: results/isolated/unmerged-astar-great-circle-1.json /p95Millis --> | 27.31 <!-- claim: results/isolated/unmerged-astar-great-circle-2.json /p95Millis --> | 23.82 <!-- claim: results/isolated/unmerged-astar-great-circle-3.json /p95Millis --> |
 | Unmerged, A* after | 17.85 <!-- claim: results/isolated/unmerged-astar-chord-1.json /p95Millis --> | 18.01 <!-- claim: results/isolated/unmerged-astar-chord-2.json /p95Millis --> | 17.67 <!-- claim: results/isolated/unmerged-astar-chord-3.json /p95Millis --> |
 
+99th percentile, worked out later (step 3b) from the same saved runs by `summarise_isolated.py`. No
+prediction was asked for:
+
+| ms | Run 1 | Run 2 | Run 3 | Median of runs |
+|---|---|---|---|---|
+| Merged, Dijkstra | 4.50 <!-- claim: results/isolated/summary.json /graphs/merged/dijkstra/p99MillisByRun/0 --> | 4.53 <!-- claim: results/isolated/summary.json /graphs/merged/dijkstra/p99MillisByRun/1 --> | 4.58 <!-- claim: results/isolated/summary.json /graphs/merged/dijkstra/p99MillisByRun/2 --> | 4.53 <!-- claim: results/isolated/summary.json /graphs/merged/dijkstra/p99Millis --> |
+| Merged, A* before | 5.86 <!-- claim: results/isolated/summary.json /graphs/merged/before/p99MillisByRun/0 --> | 5.84 <!-- claim: results/isolated/summary.json /graphs/merged/before/p99MillisByRun/1 --> | 5.88 <!-- claim: results/isolated/summary.json /graphs/merged/before/p99MillisByRun/2 --> | 5.86 <!-- claim: results/isolated/summary.json /graphs/merged/before/p99Millis --> |
+| Merged, A* after | 4.80 <!-- claim: results/isolated/summary.json /graphs/merged/after/p99MillisByRun/0 --> | 4.74 <!-- claim: results/isolated/summary.json /graphs/merged/after/p99MillisByRun/1 --> | 4.72 <!-- claim: results/isolated/summary.json /graphs/merged/after/p99MillisByRun/2 --> | 4.74 <!-- claim: results/isolated/summary.json /graphs/merged/after/p99Millis --> |
+| Unmerged, Dijkstra | 21.94 <!-- claim: results/isolated/summary.json /graphs/unmerged/dijkstra/p99MillisByRun/0 --> | 21.98 <!-- claim: results/isolated/summary.json /graphs/unmerged/dijkstra/p99MillisByRun/1 --> | 22.04 <!-- claim: results/isolated/summary.json /graphs/unmerged/dijkstra/p99MillisByRun/2 --> | 21.98 <!-- claim: results/isolated/summary.json /graphs/unmerged/dijkstra/p99Millis --> |
+| Unmerged, A* before | 29.83 <!-- claim: results/isolated/summary.json /graphs/unmerged/before/p99MillisByRun/0 --> | 34.02 <!-- claim: results/isolated/summary.json /graphs/unmerged/before/p99MillisByRun/1 --> | 29.40 <!-- claim: results/isolated/summary.json /graphs/unmerged/before/p99MillisByRun/2 --> | 29.83 <!-- claim: results/isolated/summary.json /graphs/unmerged/before/p99Millis --> |
+| Unmerged, A* after | 22.21 <!-- claim: results/isolated/summary.json /graphs/unmerged/after/p99MillisByRun/0 --> | 22.44 <!-- claim: results/isolated/summary.json /graphs/unmerged/after/p99MillisByRun/1 --> | 22.11 <!-- claim: results/isolated/summary.json /graphs/unmerged/after/p99MillisByRun/2 --> | 22.21 <!-- claim: results/isolated/summary.json /graphs/unmerged/after/p99Millis --> |
+
+**At the 99th percentile A* is slower than Dijkstra, chord included, in every run.** The gap is clear on
+the merged graph, which is the one used, and small with every shape point kept. Each figure
+comes from that router's own list of times, so the routes behind them need not be the same.
+
 Each figure below is the median over the three runs.
 
 | | Chains merged | Every shape point kept |
@@ -519,7 +536,7 @@ The wider spread is mostly in the old estimate's runs; why was not investigated,
 larger with every shape point kept.
 
 At the 95th percentile the old A* was slower than Dijkstra on both graphs; with the chord it is faster,
-which closes step 2's third surprise.
+which closes step 2's third surprise at that percentile only: at the 99th it is still slower (above).
 
 **Pair by pair,** taking each pair's median over the three runs. The routers ran in different processes,
 so these pairs were not timed side by side.
@@ -578,7 +595,8 @@ The 18 timed runs above also gave the same travel time for every pair (distinct 
 
 **Planted bugs** on `97a4b8b`: 14 <!-- claim: results/planted-bugs-step3-chord.json /planted --> planted,
 14 <!-- claim: results/planted-bugs-step3-chord.json /caught --> caught. The new one makes the chord one per cent too long, and
-the edge test fails on it.
+the edge test fails on it. Three of the 14 repeat another's change to judge it by `pfx verify`, and one
+changes this file, so they are 10 distinct code changes.
 
 #### Hypothesis (not a finding): the estimate is too weak for A*'s worst routes
 
@@ -598,3 +616,65 @@ On the old A*'s slowest 50 pairs, A* examines a median of only
 
 These are node counts, not times. The 50 are picked by timing, and six studies, on mains and on
 battery, gave 13.7 to 14.0% (`results/astar-study-*.json`, `astar-study-chord-*.json`).
+
+## Step 3b: hardening after an independent review
+
+### Load time with the top speed check
+
+Loading now checks every leg of every edge against the top speed (DECISIONS.md, entry 20). **The load
+times in steps 1 and 2 are from before this check.**
+
+**Working estimate, made before measuring on this machine. Not a blind prediction and not Agrim's: it
+uses a rough timing from another machine.**
+
+| Load time the check adds, median of 10 fresh JVMs | Estimated |
+|---|---|
+| Merged graph | about 40 ms |
+| Every shape point kept | about 65 ms |
+
+Reason: the cost is mostly converting points to 3D positions, about 894,000 conversions merged and
+1,444,000 unmerged.
+
+Measured on 2026-12-25, medians of 10 fresh JVMs per graph:
+
+| | Without the check | With it | Added | Estimated | The estimate was |
+|---|---|---|---|---|---|
+| Merged graph | 48.8 ms <!-- claim: results/graph-stats-step3b-before.json /graphs/merged/loadMillis/median --> | 99.7 ms <!-- claim: results/graph-stats-step3b.json /graphs/merged/loadMillis/median --> | 51 ms | about 40 ms | 11 ms too low (21% of the measured cost) |
+| Every shape point kept | 50.1 ms <!-- claim: results/graph-stats-step3b-before.json /graphs/unmerged/loadMillis/median --> | 107.3 ms <!-- claim: results/graph-stats-step3b.json /graphs/unmerged/loadMillis/median --> | 57 ms | about 65 ms | 8 ms too high (14% of the measured cost) |
+
+- **Command:** `./pfx graph-stats --graph merged=data/adelaide.graph --graph unmerged=data/adelaide-unmerged.graph
+  --runs 10`, with `--out results/graph-stats-step3b-before.json` in a clean copy of commit `4154234`, then
+  with `--out results/graph-stats-step3b.json` on `56bdd1a`. Both builds loaded the same files.
+- **Conditions:** the Mac and JDK of step 1, now on macOS 27.3.1; on mains power, Low Power Mode off.
+  **Other apps were not closed**, including the Claude desktop app running the session. The two builds ran
+  one after the other, not interleaved. The load average is in each file.
+- "Added" is one median less the other, worked out by hand from the two files.
+- **The check roughly doubles the load time on both graphs.** A program pays this once, when it starts.
+- **The number of conversions does not explain the cost alone:** the merged graph needs fewer, but each
+  worked out dearer. Why was not investigated.
+
+### `pfx verify`, with the added checks
+
+`./pfx verify --out results/verify-step3b.json`, seed 1; commit and machine as stamped in the file.
+No prediction was asked for.
+
+| Check | Pairs or routes | Differences |
+|---|---|---|
+| A* against Dijkstra, random pairs | 1,000 <!-- claim: results/verify-step3b.json /pairs --> | 0 <!-- claim: results/verify-step3b.json /mismatches --> (both rows together) |
+| A* against Dijkstra, pairs along one edge | 100 <!-- claim: results/verify-step3b.json /sameEdgePairs --> | |
+| Dijkstra against a separate, simple one | 150 <!-- claim: results/verify-step3b.json /plainDijkstra/pairs --> | 0 <!-- claim: results/verify-step3b.json /plainDijkstra/mismatches --> |
+| Golden routes, to the millisecond | 20 <!-- claim: results/verify-step3b.json /golden/routes --> | 0 <!-- claim: results/verify-step3b.json /golden/failed --> |
+
+The random pairs are the ones step 3 used, and both routers examined the same number of nodes as then
+(A*: 22,961,444 <!-- claim: results/verify-step3b.json /work/astarNodesExamined -->).
+
+### Planted bugs
+
+`./pfx planted-bugs --out results/planted-bugs-step3b.json`: 16 <!-- claim: results/planted-bugs-step3b.json /planted --> planted,
+16 <!-- claim: results/planted-bugs-step3b.json /caught --> caught. They are 12 <!-- claim: results/planted-bugs-step3b.json /distinctCodeChanges --> distinct code changes: three are
+planted twice, to be judged by `pfx verify` as well as by a unit test, and one changes a figure in this
+file. They are bugs chosen by hand, not a score for the tests as a whole. The two new ones:
+
+- **Searches running at once share one cost array.** Only the new concurrency test is asked to catch it.
+- **Driving straight along one edge is never considered.** On the test graph A* against Dijkstra and the
+  golden routes both miss it, because the routers share that code; the separate Dijkstra catches it.

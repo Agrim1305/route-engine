@@ -100,5 +100,6 @@
     "from" : [ -35.273, 138.554 ],
     "to" : [ -35.1402, 138.4966 ],
     "expectedSeconds" : 886.468
-  } ]
+  } ],
+  "graphSha256" : "bfe3992f6be3de3cf8bc9a19a9ce297df762b3d6ebc7988127f0b8f54b44c06f"
 }

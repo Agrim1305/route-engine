@@ -5,7 +5,9 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.IntBuffer;
 import java.nio.channels.FileChannel;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 
 /**
@@ -77,6 +79,7 @@ public final class Graph {
         return low;
     }
 
+    /** Replaces the file in one step, so that a crash leaves the old one and never half of a new one. */
     public void write(Path file) throws IOException {
         int[][] arrays = {lat, lon, offsets, targets, weights, geomOffsets, geomLat, geomLon, geomMillis};
         long size = HEADER_BYTES;
@@ -91,11 +94,18 @@ public final class Graph {
             out.position(out.position() + 4 * a.length);
         }
         out.flip();
-        try (FileChannel channel = FileChannel.open(file, StandardOpenOption.CREATE,
-                StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING)) {
-            while (out.hasRemaining()) {
-                channel.write(out);
+        Path temporary = file.resolveSibling(file.getFileName() + ".tmp"); // a rename needs the same disk
+        try {
+            try (FileChannel channel = FileChannel.open(temporary, StandardOpenOption.CREATE,
+                    StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING)) {
+                while (out.hasRemaining()) {
+                    channel.write(out);
+                }
+                channel.force(true); // on disk before the name points at it
             }
+            Files.move(temporary, file, StandardCopyOption.ATOMIC_MOVE);
+        } finally {
+            Files.deleteIfExists(temporary); // only there if something failed
         }
     }
 
@@ -140,7 +150,8 @@ public final class Graph {
             require(targets[e] >= 0 && targets[e] < nodeCount(), file, "edge " + e + " has no target node");
             require(weights[e] >= 0, file, "edge " + e + " has a negative weight");
         }
-        require(targets.length == 0 || maxSpeedKmh > 0, file, "no maximum speed");
+        require(Double.isFinite(maxSpeedKmh) && (targets.length == 0 || maxSpeedKmh > 0), file,
+                "the top speed is not a positive number: " + maxSpeedKmh);
         for (int e = 0; geomOffsets.length > 0 && e < targets.length; e++) {
             int previous = 0;
             for (int p = geomOffsets[e]; p < geomOffsets[e + 1]; p++) {
@@ -148,6 +159,40 @@ public final class Graph {
                         "edge " + e + " has shape point times out of order");
                 previous = geomMillis[p];
             }
+        }
+        checkSpeeds(file);
+    }
+
+    /**
+     * A* is only right if nothing is driven faster than the top speed. Every leg between neighbouring
+     * points is checked, with the chord A* uses; a straight line is never longer than its parts, so
+     * whole edges and mid-road goals follow.
+     */
+    private void checkSpeeds(Path file) throws IOException {
+        double[] ends = new double[6]; // unit vectors of the leg's two points
+        for (int u = 0; u < nodeCount(); u++) {
+            for (int e = offsets[u]; e < offsets[u + 1]; e++) {
+                Geo.unitVector(lat[u], lon[u], ends, 0);
+                int at = 0; // where in `ends` the leg starts; the two halves swap roles
+                int since = 0;
+                int last = geomOffsets.length > 0 ? geomOffsets[e + 1] : 0;
+                for (int p = geomOffsets.length > 0 ? geomOffsets[e] : 0; p < last; p++) {
+                    Geo.unitVector(geomLat[p], geomLon[p], ends, 3 - at);
+                    checkSpeed(ends, geomMillis[p] - since, e, file);
+                    since = geomMillis[p];
+                    at = 3 - at;
+                }
+                Geo.unitVector(lat[targets[e]], lon[targets[e]], ends, 3 - at);
+                checkSpeed(ends, weights[e] - since, e, file);
+            }
+        }
+    }
+
+    private void checkSpeed(double[] ends, int millis, int e, Path file) throws IOException {
+        // Real numbers: SearchRouter.margin() rounds the estimate down and would hide a small excess.
+        if (Geo.chordMeters(ends, 0, ends, 3) * 3600 > millis * maxSpeedKmh) {
+            throw new IOException(file + ": edge " + e + " is driven faster than the top speed, "
+                    + maxSpeedKmh + " km/h; rebuild it with pfx build-graph");
         }
     }
 

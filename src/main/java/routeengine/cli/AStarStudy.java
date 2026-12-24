@@ -76,6 +76,9 @@ final class AStarStudy implements Callable<Integer> {
 
     @Override
     public Integer call() throws IOException {
+        Main.atLeast(1, "--pairs", pairs);
+        Main.atLeast(1, "--rounds", rounds);
+        Main.atLeast(0, "--warmup", warmup);
         if (profileSeconds > 0
                 && !ManagementFactory.getRuntimeMXBean().getInputArguments().containsAll(PROFILE_FLAGS)) {
             throw new IllegalStateException("to profile, set JDK_JAVA_OPTIONS=\""
