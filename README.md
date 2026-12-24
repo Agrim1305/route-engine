@@ -60,8 +60,8 @@ came from this engine, so they detect change and do not show that a time is righ
 ## How this was built
 
 Developed with AI assistance (Claude Code). I set the goals, made predictions
-before the main measurements, ran the final benchmarks and reviewed the pull
-requests. Tests, planted bugs and a separate reference router check the
+before the main measurements, ran the final search-time benchmarks and reviewed
+the pull requests. Tests, planted bugs and a separate reference router check the
 results.
 
 ## Licence
