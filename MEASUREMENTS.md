@@ -691,7 +691,8 @@ no file here holds them. This repeats the comparison on this Mac. No prediction 
 
 `java scripts/NodelayCheck.java > results/nodelay-check.json`: a bare JDK server with a 15-byte reply, one
 client on one reused connection, 200 <!-- claim: results/nodelay-check.json /requestsPerRun --> requests a run after a warm-up, each run in a JVM of its own, off and on
-taking turns. Java 25.0.4.1, macOS 27.3.1, on mains power, other apps open.
+taking turns. Java 25.0.4.1, macOS 27.3.1, on mains power, other apps open. The file holds the command, date,
+JDK and system only, not the machine, power, load average or commit the other result files have.
 
 | Median per reply, ms | Run 1 | Run 2 | Run 3 |
 |---|---|---|---|
@@ -712,7 +713,8 @@ search has not changed.
 
 **Planted bugs.** `planted-bugs.json` was split into three lists, run at the same time with `./pfx planted-bugs
 --bugs <list> --out results/planted-bugs-step4-N.json`. A bug planted twice stayed in one list with its twin,
-so the distinct changes add up: 18 planted, 18 caught, 14 distinct code changes.
+so the distinct changes add up: 18 planted, 18 caught, 14 distinct code changes. The lists were temporary
+files; plain `./pfx planted-bugs` runs all 18, one after another.
 
 | List | Planted | Caught | Distinct code changes |
 |---|---|---|---|

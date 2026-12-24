@@ -119,9 +119,10 @@ public final class RouteService {
         searchPool.shutdown();
         httpThreads.shutdown();
         boolean finished = httpThreads.awaitTermination(1, TimeUnit.SECONDS); // they still have to log
-        if (!finished) {
-            searchPool.shutdownNow();
+        if (!finished) { // cut off what is left, and give it a moment to log that
             httpThreads.shutdownNow();
+            httpThreads.awaitTermination(1, TimeUnit.SECONDS);
+            searchPool.shutdownNow();
         }
         write(event("info", "stop").put("allRequestsFinished", finished));
     }
@@ -247,6 +248,8 @@ public final class RouteService {
         }
         try {
             return result.get();
+        } catch (InterruptedException e) { // only stop() does this, when time is up
+            throw new Refusal(503, "stopping", "the service is stopping");
         } catch (ExecutionException e) {
             throw new IllegalStateException("the search failed", e.getCause());
         }

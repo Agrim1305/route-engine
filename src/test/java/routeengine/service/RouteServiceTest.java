@@ -259,8 +259,12 @@ class RouteServiceTest {
         awaitMetric("route_engine_searches_running 1\n");
         service.stop(1);
         service = null;
-        assertFalse(lines().stream().filter(l -> l.at("/event").asText().equals("stop")).findFirst().orElseThrow()
-                .at("/allRequestsFinished").asBoolean());
+        List<JsonNode> lines = lines();
+        JsonNode last = lines.get(lines.size() - 1);
+        assertEquals("stop", last.at("/event").asText(), lines.toString());
+        assertFalse(last.at("/allRequestsFinished").asBoolean());
+        JsonNode cutOff = lines.stream().filter(l -> l.at("/path").asText().equals("/route")).findFirst().orElseThrow();
+        assertEquals("stopping", cutOff.at("/error").asText(), "a cut-off is not a bug: " + cutOff);
         assertTrue(stuck.handle((reply, error) -> error != null).get(10, TimeUnit.SECONDS), "no reply was sent");
     }
 

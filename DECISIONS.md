@@ -238,7 +238,8 @@ Entries 23 to 31 were chosen on 2026-12-25, before the service was built. The co
   - All of these are JVM-wide settings, read once, so they are set before the server is created. A test starts
     a fresh JVM and reads back what the server is using.
   - It matches the start of a path, so `/routexyz` would reach `/route`. We compare the whole path.
-  - It answers a request that is not valid HTTP itself, with a short HTML 400 that is not in our log.
+  - It answers a request that is not valid HTTP itself, with a short HTML 400, or by closing the
+    connection. Neither is in our log.
   - HTTP/1.1 only. HTTPS would come from a proxy in front.
 
 ## 24. What `/route` accepts
@@ -322,6 +323,7 @@ Entries 23 to 31 were chosen on 2026-12-25, before the service was built. The co
   | 404 | no such address | `not_found` |
   | 405 | not a GET | `method_not_allowed` |
   | 503 | the search queue is full | `busy` |
+  | 503 | cut off by a stop after 10 s; in the log only, the connection is closed | `stopping` |
   | 500 | a bug | `internal` |
 
 - **Alternatives:** 200 with an empty result when there is no route; 422 for a point with no road nearby.
