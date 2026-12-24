@@ -703,3 +703,25 @@ taking turns. Java 25.0.4.1, macOS 27.3.1, on mains power, other apps open.
   were not separated.
 - **The service turns it on anyway** (DECISIONS.md, entry 23): it cost nothing measurable here and the Linux
   figures say it matters there. A load test on this Mac alone would not have shown the problem.
+
+### Do the checks still pass?
+
+`./pfx verify --out results/verify-step4.json`: A* against Dijkstra differ on 0 <!-- claim: results/verify-step4.json /mismatches --> pairs, Dijkstra against the separate one on
+0 <!-- claim: results/verify-step4.json /plainDijkstra/mismatches -->, and 0 <!-- claim: results/verify-step4.json /golden/failed --> golden routes are off. A* examined 22,961,444 <!-- claim: results/verify-step4.json /work/astarNodesExamined --> nodes, as in step 3b: the
+search has not changed.
+
+**Planted bugs.** `planted-bugs.json` was split into three lists, run at the same time with `./pfx planted-bugs
+--bugs <list> --out results/planted-bugs-step4-N.json`. A bug planted twice stayed in one list with its twin,
+so the distinct changes add up: 18 planted, 18 caught, 14 distinct code changes.
+
+| List | Planted | Caught | Distinct code changes |
+|---|---|---|---|
+| 1 | 6 <!-- claim: results/planted-bugs-step4-1.json /planted --> | 6 <!-- claim: results/planted-bugs-step4-1.json /caught --> | 5 <!-- claim: results/planted-bugs-step4-1.json /distinctCodeChanges --> |
+| 2 | 6 <!-- claim: results/planted-bugs-step4-2.json /planted --> | 6 <!-- claim: results/planted-bugs-step4-2.json /caught --> | 5 <!-- claim: results/planted-bugs-step4-2.json /distinctCodeChanges --> |
+| 3 | 6 <!-- claim: results/planted-bugs-step4-3.json /planted --> | 6 <!-- claim: results/planted-bugs-step4-3.json /caught --> | 4 <!-- claim: results/planted-bugs-step4-3.json /distinctCodeChanges --> |
+
+The two new ones:
+
+- **`/health` waits for the search pool.** With the pool full, `/health` gives an error instead of answering.
+- **Any number of requests may wait for a search.** The request that should get 503 waits instead, and its
+  test times out.
