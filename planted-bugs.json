@@ -65,5 +65,15 @@
    "file": "src/main/java/routeengine/route/SearchRouter.java",
    "find": "int[] cost = new int[n];",
    "replace": "class Shared { static int[] cost; } if (Shared.cost == null || Shared.cost.length != n) { Shared.cost = new int[n]; } int[] cost = Shared.cost;",
-   "test": "ConcurrentSearchTest"}
+   "test": "ConcurrentSearchTest"},
+  {"name": "/health waits for the search pool",
+   "file": "src/main/java/routeengine/service/RouteService.java",
+   "find": "case \"/health\" -> health();",
+   "replace": "case \"/health\" -> searchPool.submit(() -> health()).get();",
+   "test": "RouteServiceTest#healthAndMetricsAnswerWhileThePoolIsFull"},
+  {"name": "any number of requests may wait for a search",
+   "file": "src/main/java/routeengine/service/RouteService.java",
+   "find": "new ArrayBlockingQueue<>(queue)",
+   "replace": "new java.util.concurrent.LinkedBlockingQueue<>()",
+   "test": "RouteServiceTest#aFullPoolRefusesTheNextRequestAndStillAnswersTheOnesItAccepted"}
 ]
