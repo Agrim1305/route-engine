@@ -192,9 +192,8 @@ Checks were added in step 3b; see entry 21.
 ## 20. The top speed is checked when a graph is loaded
 - **Chosen:** `Graph.load` requires chord metres × 3600 ≤ milliseconds × top speed for every leg between
   neighbouring points of every edge, in real numbers and with the chord A* uses, and a finite top speed.
-  Whole edges and mid-road goals follow, because a straight line is no longer than its parts. The file
-  format is unchanged.
-- **Alternatives:** trust the header; work the top speed out again on load; a checksum in the file.
+  The file format is unchanged.
+- **Alternatives (listed by Claude, for Agrim to confirm or strike):** trust the header; work the top speed out again on load; a checksum in the file.
 - **Why:** **[GAP: Agrim to write]**
 
 ## 21. A stricter `pfx verify`
@@ -202,11 +201,12 @@ Checks were added in step 3b; see entry 21.
   its SHA-256, and within 1% on any other, which the output states. A tenth as many pairs again start and
   end on one edge. A separate, simple Dijkstra (`PlainDijkstra`) checks those and one random pair in
   twenty. Nothing to check is exit 2.
-- **Alternatives:** 1% always; the separate Dijkstra on every pair, which is slow; leaving it to the unit
-  tests.
+- **Alternatives (listed by Claude, for Agrim to confirm or strike):** 1% always; the separate
+  Dijkstra on every pair; leaving it to the unit tests.
 - **Why:** **[GAP: Agrim to write]**
 
 ## 22. Licence
 - **Chosen:** MIT for the code. Map data and graphs built from it stay under the ODbL.
-- **Alternatives:** no licence, so nobody may reuse the code; Apache 2.0; a copyleft licence.
+- **Alternatives (listed by Claude, for Agrim to confirm or strike):** no licence; Apache 2.0; a
+  copyleft licence.
 - **Why:** **[GAP: Agrim to write]**

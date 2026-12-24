@@ -510,8 +510,8 @@ prediction was asked for:
 | Unmerged, A* after | 22.21 <!-- claim: results/isolated/summary.json /graphs/unmerged/after/p99MillisByRun/0 --> | 22.44 <!-- claim: results/isolated/summary.json /graphs/unmerged/after/p99MillisByRun/1 --> | 22.11 <!-- claim: results/isolated/summary.json /graphs/unmerged/after/p99MillisByRun/2 --> | 22.21 <!-- claim: results/isolated/summary.json /graphs/unmerged/after/p99Millis --> |
 
 **At the 99th percentile A* is slower than Dijkstra, chord included, in every run.** The gap is clear on
-the merged graph, which is the one used, and small with every shape point kept. A*'s gain is on typical
-routes, not on the slowest one in a hundred.
+the merged graph, which is the one used, and small with every shape point kept. Each figure
+comes from that router's own list of times, so the routes behind them need not be the same.
 
 Each figure below is the median over the three runs.
 
@@ -634,6 +634,7 @@ times in steps 1 and 2 are from before this check.** Before it, the median was
 ### `pfx verify`, with the added checks
 
 `./pfx verify --out results/verify-step3b.json`, seed 1; commit and machine as stamped in the file.
+No prediction was asked for.
 
 | Check | Pairs or routes | Differences |
 |---|---|---|
