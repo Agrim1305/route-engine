@@ -616,3 +616,42 @@ On the old A*'s slowest 50 pairs, A* examines a median of only
 
 These are node counts, not times. The 50 are picked by timing, and six studies, on mains and on
 battery, gave 13.7 to 14.0% (`results/astar-study-*.json`, `astar-study-chord-*.json`).
+
+## Step 3b: hardening after an independent review
+
+### Load time with the top speed check: not measured yet
+
+Loading now checks every leg of every edge against the top speed (DECISIONS.md, entry 20). **The load
+times in steps 1 and 2 are from before this check.** Before it, the median was
+46.8 ms <!-- claim: results/graph-stats-v2.json /graphs/merged/loadMillis/median --> merged and
+48.5 ms <!-- claim: results/graph-stats-v2.json /graphs/unmerged/loadMillis/median --> with every shape point kept.
+
+| Load time the check adds, median of 10 fresh JVMs | Predicted |
+|---|---|
+| Merged graph | **[GAP: Agrim to predict before it is measured]** |
+| Every shape point kept | **[GAP: Agrim to predict before it is measured]** |
+
+### `pfx verify`, with the added checks
+
+`./pfx verify --out results/verify-step3b.json`, seed 1; commit and machine as stamped in the file.
+
+| Check | Pairs or routes | Differences |
+|---|---|---|
+| A* against Dijkstra, random pairs | 1,000 <!-- claim: results/verify-step3b.json /pairs --> | 0 <!-- claim: results/verify-step3b.json /mismatches --> (both rows together) |
+| A* against Dijkstra, pairs along one edge | 100 <!-- claim: results/verify-step3b.json /sameEdgePairs --> | |
+| Dijkstra against a separate, simple one | 150 <!-- claim: results/verify-step3b.json /plainDijkstra/pairs --> | 0 <!-- claim: results/verify-step3b.json /plainDijkstra/mismatches --> |
+| Golden routes, to the millisecond | 20 <!-- claim: results/verify-step3b.json /golden/routes --> | 0 <!-- claim: results/verify-step3b.json /golden/failed --> |
+
+The random pairs are the ones step 3 used, and both routers examined the same number of nodes as then
+(A*: 22,961,444 <!-- claim: results/verify-step3b.json /work/astarNodesExamined -->).
+
+### Planted bugs
+
+`./pfx planted-bugs --out results/planted-bugs-step3b.json`: 16 <!-- claim: results/planted-bugs-step3b.json /planted --> planted,
+16 <!-- claim: results/planted-bugs-step3b.json /caught --> caught. They are 12 <!-- claim: results/planted-bugs-step3b.json /distinctCodeChanges --> distinct code changes: three are
+planted twice, to be judged by `pfx verify` as well as by a unit test, and one changes a figure in this
+file. They are bugs chosen by hand, not a score for the tests as a whole. The two new ones:
+
+- **Searches running at once share one cost array.** Only the new concurrency test is asked to catch it.
+- **Driving straight along one edge is never considered.** On the test graph A* against Dijkstra and the
+  golden routes both miss it, because the routers share that code; the separate Dijkstra catches it.
