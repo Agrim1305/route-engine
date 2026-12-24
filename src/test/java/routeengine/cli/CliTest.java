@@ -128,6 +128,26 @@ class CliTest {
         assertTrue(errors.toString().contains("not a route-engine graph"), errors.toString());
     }
 
+    @Test
+    void refusesACoordinateThatIsNotOnEarth(@TempDir Path dir) throws Exception {
+        Path graph = dir.resolve("cbd.graph");
+        assertEquals(0, run("build-graph", "--edges", "src/test/resources/fixture/cbd.edges.tsv",
+                "--out", graph.toString()));
+        Path routes = dir.resolve("routes.json");
+        Files.writeString(routes, "[{\"name\": \"wraps round\", \"from\": [394.5682296, 568.0974], "
+                + "\"to\": [-34.9060, 138.5940]}]");
+        String error = errorFrom("route", "--graph", graph.toString(), "--file", routes.toString());
+        assertTrue(error.contains("\"from\" of \"wraps round\": latitude 394.5682296"), error);
+    }
+
+    /** What a command that must exit with 2 says, which has to be one line. */
+    private static String errorFrom(String... args) {
+        StringWriter errors = new StringWriter();
+        assertEquals(2, Main.commandLine().setErr(new PrintWriter(errors)).execute(args), errors.toString());
+        assertEquals(1, errors.toString().strip().lines().count(), errors.toString());
+        return errors.toString();
+    }
+
     private static int run(String... args) {
         return Main.commandLine().execute(args);
     }
