@@ -626,10 +626,16 @@ times in steps 1 and 2 are from before this check.** Before it, the median was
 46.8 ms <!-- claim: results/graph-stats-v2.json /graphs/merged/loadMillis/median --> merged and
 48.5 ms <!-- claim: results/graph-stats-v2.json /graphs/unmerged/loadMillis/median --> with every shape point kept.
 
-| Load time the check adds, median of 10 fresh JVMs | Predicted |
+**Working estimate, made before measuring on this machine. Not a blind prediction and not Agrim's: it
+uses a rough timing from another machine.**
+
+| Load time the check adds, median of 10 fresh JVMs | Estimated |
 |---|---|
-| Merged graph | **[GAP: Agrim to predict before it is measured]** |
-| Every shape point kept | **[GAP: Agrim to predict before it is measured]** |
+| Merged graph | about 40 ms |
+| Every shape point kept | about 65 ms |
+
+Reason: the cost is mostly converting points to 3D positions, about 894,000 conversions merged and
+1,444,000 unmerged.
 
 ### `pfx verify`, with the added checks
 
