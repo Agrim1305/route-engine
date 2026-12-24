@@ -1,14 +1,14 @@
 {
   "run" : {
     "command" : "pfx planted-bugs --bugs target/planted/part-1.json --out results/planted-bugs-step4-1.json",
-    "date" : "2026-12-24T23:52:05Z",
-    "commit" : "33d01e04f95ea79b57c09cce3a772682c34812ce",
+    "date" : "2026-12-24T23:56:08Z",
+    "commit" : "ca402be95803128b30f8c092d68b0932255c39d8",
     "dirty" : false,
     "machine" : "Apple M4, 4 performance + 6 efficiency cores, 16 GiB, macOS 27.3.1",
     "jdk" : "25.0.4.1+1-LTS Eclipse Adoptium",
     "jvmFlags" : [ ],
     "power" : "Now drawing from 'AC Power'",
-    "loadAverage" : "{ 1.95 3.12 3.20 }"
+    "loadAverage" : "{ 1.90 3.52 3.50 }"
   },
   "bugs" : [ {
     "name" : "A* estimate can exceed the true time",
@@ -51,7 +51,7 @@
     "test" : "RouteServiceTest#healthAndMetricsAnswerWhileThePoolIsFull",
     "passesWithoutBug" : true,
     "caught" : true,
-    "firstFailure" : "RouteServiceTest.healthAndMetricsAnswerWhileThePoolIsFull:178->ok:335 {\"error\":{\"code\":\"internal\",\"message\":\"something went wrong; it is logged as request 24\"}}"
+    "firstFailure" : "RouteServiceTest.healthAndMetricsAnswerWhileThePoolIsFull:178->ok:339 {\"error\":{\"code\":\"internal\",\"message\":\"something went wrong; it is logged as request 24\"}}"
   } ],
   "planted" : 6,
   "distinctCodeChanges" : 5,
