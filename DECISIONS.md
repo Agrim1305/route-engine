@@ -217,3 +217,140 @@ Checks were added in step 3b; see entry 21.
   copyleft licence.
 - **Why:** This is a portfolio project meant to be read and reused. MIT is short, widely understood and asks
   only that the notice is kept.
+
+# Step 4: the HTTP service
+
+**Entries 23 to 31 are proposed, 2026-12-25. They are not approved and nothing is built yet.** The command
+would be `./pfx serve`, with `--graph`, `--host` and `--port`. The search code does not change.
+
+## 23. The JDK's own HTTP server
+- **Chosen:** `com.sun.net.httpserver`, with `GET /route`, `GET /health` and `GET /metrics`.
+- **Alternatives:** Javalin or Jetty; Spring Boot; Netty.
+- **Why:** three read-only addresses need no framework. It adds no dependency, and its source for Java 21
+  and 25 has what this design needs: a cap on connections, time limits on slow clients, and a stop that
+  waits for running requests.
+- **What it lacks, and what we do about it:**
+  - It has no time limits by default. A client gets 10 s to send its request and 10 s to be answered. These
+    are JVM-wide settings, read once, so `serve` sets them before the server starts.
+  - It matches the start of a path, so `/routexyz` would reach `/route`. We compare the whole path.
+  - It answers a request that is not valid HTTP itself, with a short HTML 400 that is not in our log.
+  - HTTP/1.1 only. HTTPS would come from a proxy in front.
+
+## 24. What `/route` accepts
+- **Chosen:** `/route?from=-34.92852,138.60070&to=-34.93943,138.53453`, latitude first as in the route files,
+  with optional `algorithm=astar|dijkstra` and `path=true|false`. The order is: check the request, convert both
+  points with `Geo.latitudeE7` and `longitudeE7`, snap both, search.
+- **Alternatives:** four parameters (`fromLat`, `fromLng`, ...); a POST with a JSON body; ignoring parameters
+  we do not know.
+- **Why:** a GET can be tried from a browser or `curl`. The converter is the one the CLI uses, so an
+  impossible coordinate is refused in both (FAILURES.md, entry 13). A missing, repeated or unknown parameter
+  is an error, so a typo such as `algoritm=dijkstra` cannot quietly give the default. Coordinates must be plain
+  decimals: Java's own parser would also take `1d` and `0x1p3`.
+
+## 25. Four search threads, sixteen waiting, then 503
+- **Chosen:** two separate groups of threads.
+  - **Search pool:** 4 threads and a queue of 16. It does the snapping and the search, nothing else. When all 4
+    are busy and 16 wait, the next request gets 503 at once, with `Retry-After: 1`.
+  - **HTTP threads:** made as needed, one per request in progress, with at most 200 open connections. They read
+    and check the request, wait for the search, and write the reply. `/health` and `/metrics` run here and
+    never touch the search pool. Bad requests are refused here too, so they never use a search slot.
+- **Why 4:** a search is pure computing, so more threads than fast cores only take turns. The Mac has 4
+  performance cores.
+- **Why a limit:** without one, a rush makes every request wait longer and longer and uses more memory. A
+  quick 503 is honest and lets the client retry.
+- **Why 16:** a judgement, not a measurement. It is four turns of the pool, so a request waits for a few
+  searches at most. The load test should confirm or change it.
+- **Alternatives:** one pool for everything, where four slow searches would block `/health`; no queue, which
+  refuses small bursts that would clear in moments; an unlimited queue; virtual threads for the HTTP side,
+  which Java 21 pins while this server reads a request (entry 1).
+- **Limits:** past 200 open connections the server closes new ones without a reply, `/health` included. A
+  search cannot be cancelled, because that would mean changing the search code; if the client leaves, it still
+  finishes. Each search makes its own arrays, as now: nothing is pooled or reused.
+
+## 26. A* is the default
+- **Chosen:** `algorithm=astar` unless the request says `dijkstra`. Both give the same travel time.
+- **Alternative:** Dijkstra as the default.
+- **The comparison** (`results/isolated/summary.json`, merged graph; medians of three runs, 1,000 pairs):
+
+  | Milliseconds | A* | Dijkstra | A* is |
+  |---|---|---|---|
+  | Median | 1.30 | 2.40 | 1.10 faster |
+  | 95th percentile | 3.91 | 4.36 | 0.45 faster |
+  | 99th percentile | 4.74 | 4.53 | 0.21 slower |
+
+  Pair by pair, A* was slower on 44 of the 1,000.
+- **Why:** A* saves much more on the usual request than it loses on the rare slow one. Less computing per
+  request should also free the search threads sooner, which matters most when the service is busy. That is
+  reasoning, not a result.
+- **When Dijkstra would be right:** if the promise were about the slowest 1% only. These times are for one
+  search at a time with no HTTP, so the comparison has to be made again on the service.
+- **Cost:** A* keeps 24 bytes a node, once, shared by all threads.
+
+## 27. What `/route` returns
+- **Chosen:** JSON with `algorithm`, `millis`, `seconds`, `meters`, `fromSnapped`, `fromSnappedMeters`, `toSnapped`
+  and `toSnappedMeters`: the names `pfx route --json` already uses. With `path=true`, also `path`, a list of
+  `[latitude, longitude]`.
+- **Alternatives:** always send the path; GeoJSON, which puts longitude first; an encoded polyline, which is
+  smaller but needs a decoder.
+- **Why:** how far each point moved is always sent, because a route from a point 900 m away is a poor answer
+  and the caller should be able to tell. The path can be large, so it is only sent when asked for. Leaving it
+  out makes the reply smaller, not the search faster: the search builds the path anyway.
+
+## 28. Errors
+- **Chosen:** every error we send is `{"error": {"code": "...", "message": "..."}}`.
+
+  | Status | When | `code` |
+  |---|---|---|
+  | 400 | a parameter is missing, repeated, unknown or impossible | `bad_request` |
+  | 404 | no mapped road point within 1 km; the message says which end | `no_road_nearby` |
+  | 404 | both ends are on roads but nothing connects them | `no_route` |
+  | 404 | no such address | `not_found` |
+  | 405 | not a GET | `method_not_allowed` |
+  | 503 | the search queue is full | `busy` |
+  | 500 | a bug | `internal` |
+
+- **Alternatives:** 200 with an empty result when there is no route; 422 for a point with no road nearby.
+- **Why:** 404 has several causes, so `code` tells them apart without reading the message. A 500 gives the caller
+  a request number only; the stack trace goes to the log under that number. `no_route` cannot happen on the
+  Adelaide graph (entry 9), so it is tested on a small hand-made one.
+
+## 29. Logs, `/health` and `/metrics`
+- **Logs:** one JSON object a line on standard output, written with Jackson, which is already here. One line for
+  start, stop and each request: time, request number, address, status, total time, and for a route the
+  algorithm, time waiting, time searching and nodes examined.
+- **Coordinates are not logged,** in a request line or an error. They show where people live and go. The cost is
+  that a bad route cannot be replayed from the log alone.
+- **`/health`:** 200 and `{"status": "ok"}`. The port opens only once the graph is loaded and both routers are
+  ready, so an answer means it can route. A full pool is still healthy; `/metrics` shows that it is busy.
+- **`/metrics`:** Prometheus text: requests by address and status, searches running, searches waiting, and the
+  count and total of search time and waiting time. An unknown address is counted as `other`, so a stranger
+  cannot create endless new entries. Totals give an average but no percentiles; those come from the log.
+- **Alternatives:** a logging library with a JSON plug-in; metrics as JSON; the Prometheus client library.
+- **Why:** each is a few lines without a library, and common monitoring tools read the Prometheus format.
+
+## 30. Starting and stopping
+- **Refuses to start on a bad graph:** `serve` prints the problem and `./pfx build-graph`, and exits 2, if the
+  file is missing, in an old format, damaged, has a road faster than the file's top speed, or has no roads. The first
+  four already fail in `Graph.load`; an empty graph loads today, so `serve` checks for it.
+- **What that cannot catch:** a file that is wrong but consistent, such as roads that are too slow. The start line
+  logs the file's SHA-256, so it can be compared with the one `pfx verify` passed.
+- **Stopping (Ctrl-C or `kill`):** take no new connections, let accepted requests finish for up to 10 s, those
+  waiting for a search included, then stop the threads and write the last log line. Anything still running
+  after 10 s is cut off.
+- **Alternatives:** rebuild the graph at start, the first plan (FAILURES.md, entry 7); start anyway and report
+  unhealthy; stop at once.
+- **Why:** rebuilding needs the map data and hides that the file was wrong. Refusing is simple, and nothing gets
+  a wrong route meanwhile. The search pool must stop after the server: the other way round, requests already
+  accepted would get a false 503.
+
+## 31. Listens on this computer only
+- **Chosen:** 127.0.0.1, port 8080. `--host` and `--port` change them.
+- **Alternative:** every network interface, which is what the JDK does if given only a port.
+- **Why:** there is no login, HTTPS or limit per client. Opening it to a network should be a choice someone
+  makes, not the default. A container would need `--host 0.0.0.0`.
+
+**How it would be tested.** The service takes a `Router`, an interface that already exists, so a test can pass one
+that waits until told to go. That fills the 4 threads and 16 places exactly, with no sleeping: the next request
+must get 503, `/health` and `/metrics` must answer in time, and once released all 20 must get 200. The
+shutdown test holds a request open the same way. Two planted bugs go with them: `/health` moved to the search
+pool, and a queue with no limit.
