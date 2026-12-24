@@ -619,12 +619,10 @@ battery, gave 13.7 to 14.0% (`results/astar-study-*.json`, `astar-study-chord-*.
 
 ## Step 3b: hardening after an independent review
 
-### Load time with the top speed check: not measured yet
+### Load time with the top speed check
 
 Loading now checks every leg of every edge against the top speed (DECISIONS.md, entry 20). **The load
-times in steps 1 and 2 are from before this check.** Before it, the median was
-46.8 ms <!-- claim: results/graph-stats-v2.json /graphs/merged/loadMillis/median --> merged and
-48.5 ms <!-- claim: results/graph-stats-v2.json /graphs/unmerged/loadMillis/median --> with every shape point kept.
+times in steps 1 and 2 are from before this check.**
 
 **Working estimate, made before measuring on this machine. Not a blind prediction and not Agrim's: it
 uses a rough timing from another machine.**
@@ -636,6 +634,24 @@ uses a rough timing from another machine.**
 
 Reason: the cost is mostly converting points to 3D positions, about 894,000 conversions merged and
 1,444,000 unmerged.
+
+Measured on 2026-12-25, medians of 10 fresh JVMs per graph:
+
+| | Without the check | With it | Added | Estimated | The estimate was |
+|---|---|---|---|---|---|
+| Merged graph | 48.8 ms <!-- claim: results/graph-stats-step3b-before.json /graphs/merged/loadMillis/median --> | 99.7 ms <!-- claim: results/graph-stats-step3b.json /graphs/merged/loadMillis/median --> | 51 ms | about 40 ms | 11 ms too low (21% of the measured cost) |
+| Every shape point kept | 50.1 ms <!-- claim: results/graph-stats-step3b-before.json /graphs/unmerged/loadMillis/median --> | 107.3 ms <!-- claim: results/graph-stats-step3b.json /graphs/unmerged/loadMillis/median --> | 57 ms | about 65 ms | 8 ms too high (14% of the measured cost) |
+
+- **Command:** `./pfx graph-stats --graph merged=data/adelaide.graph --graph unmerged=data/adelaide-unmerged.graph
+  --runs 10`, with `--out results/graph-stats-step3b-before.json` in a clean copy of commit `4154234`, then
+  with `--out results/graph-stats-step3b.json` on `56bdd1a`. Both builds loaded the same files.
+- **Conditions:** the Mac and JDK of step 1, now on macOS 27.3.1; on mains power, Low Power Mode off.
+  **Other apps were not closed**, including the Claude desktop app running the session. The two builds ran
+  one after the other, not interleaved. The load average is in each file.
+- "Added" is one median less the other, worked out by hand from the two files.
+- **The check roughly doubles the load time on both graphs.** A program pays this once, when it starts.
+- **The number of conversions does not explain the cost alone:** the merged graph needs fewer, but each
+  worked out dearer. Why was not investigated.
 
 ### `pfx verify`, with the added checks
 
