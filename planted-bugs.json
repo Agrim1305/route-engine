@@ -60,5 +60,10 @@
   {"name": "verify: driving straight along one edge is never considered",
    "file": "src/main/java/routeengine/route/SearchRouter.java",
    "find": "if (from.edges()[i] == to.edges()[j] && ", "replace": "if (false && ",
-   "test": "VerifyTest#passesOnTheFixtureWithItsGoldenRoutes"}
+   "test": "VerifyTest#passesOnTheFixtureWithItsGoldenRoutes"},
+  {"name": "searches running at once share one cost array",
+   "file": "src/main/java/routeengine/route/SearchRouter.java",
+   "find": "int[] cost = new int[n];",
+   "replace": "class Shared { static int[] cost; } if (Shared.cost == null || Shared.cost.length != n) { Shared.cost = new int[n]; } int[] cost = Shared.cost;",
+   "test": "ConcurrentSearchTest"}
 ]
