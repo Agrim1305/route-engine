@@ -195,7 +195,7 @@ for part in $all_parts; do
 done
 echo
 if [ -n "$bad" ] && [ "${DRY_RUN:-}" != 1 ]; then
-  echo "FINISHED, but not as it should be: ${bad}(see $out). Reopen Claude and say so. Running it again will not repeat it."
+  echo "FINISHED, but not as it should be: ${bad}(see $out). Running it again will not repeat it."
   exit 1
 fi
-echo "DONE. Reopen Claude and say the runs have finished."
+echo "DONE. The results are in $out."

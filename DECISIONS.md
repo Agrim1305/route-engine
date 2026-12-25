@@ -485,7 +485,7 @@ not change.
   a wrong answer is caught, and the pass/fail rule is right on made-up numbers.
 
 ## 38. One script, run by hand
-- **Chosen:** `scripts/load_test.sh`, run in Terminal with Claude closed. Like `bench_isolated.sh`, it will not start
+- **Chosen:** `scripts/load_test.sh`, run in Terminal with every other app closed. Like `bench_isolated.sh`, it will not start
   on battery, in Low Power Mode, with other apps open or with uncommitted code, and it keeps the Mac awake.
   `DRY_RUN=1` does a tiny run into `data/load-dry-run/`.
 - **Parts:** with no arguments it does `noise`, `health`, `climb`, `queue` and `check` in that order; with names, only those. A
