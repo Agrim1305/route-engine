@@ -729,3 +729,48 @@ The two new ones:
 - **`/health` waits for the search pool.** With the pool full, `/health` gives an error instead of answering.
 - **Any number of requests may wait for a search.** The request that should get 503 waits instead, and its
   test times out.
+
+## Step 5: the load test
+
+The real run has not been made yet. This is what its dry run showed. The dry run's `/route` figures are not given
+here, so that the predictions are made without them.
+
+### Can the client keep to its schedule on this Mac?
+
+`DRY_RUN=1 scripts/load_test.sh health`: 10 s at each rate against `/health`, which does no searching. Other apps were
+open and busy, and the load average is in the file. No prediction was asked for.
+
+| Requests a second | Sent late, p50, ms | p99, ms | Longest, ms | Connections opened | Could not connect | Closed without a reply |
+|---|---|---|---|---|---|---|
+| 1,000 <!-- claim: results/load-dry-run-health.json /steps/0/perSecond --> | 0.22 <!-- claim: results/load-dry-run-health.json /steps/0/lateMillis/p50 --> | 7.88 <!-- claim: results/load-dry-run-health.json /steps/0/lateMillis/p99 --> | 39.3 <!-- claim: results/load-dry-run-health.json /steps/0/lateMillis/max --> | 43 <!-- claim: results/load-dry-run-health.json /steps/0/connectionsOpened --> | 0 <!-- claim: results/load-dry-run-health.json /steps/0/failures/couldNotConnect --> | 0 <!-- claim: results/load-dry-run-health.json /steps/0/failures/closedWithoutReply --> |
+| 2,000 <!-- claim: results/load-dry-run-health.json /steps/1/perSecond --> | 0.22 <!-- claim: results/load-dry-run-health.json /steps/1/lateMillis/p50 --> | 185.04 <!-- claim: results/load-dry-run-health.json /steps/1/lateMillis/p99 --> | 213.3 <!-- claim: results/load-dry-run-health.json /steps/1/lateMillis/max --> | 756 <!-- claim: results/load-dry-run-health.json /steps/1/connectionsOpened --> | 154 <!-- claim: results/load-dry-run-health.json /steps/1/failures/couldNotConnect --> | 607 <!-- claim: results/load-dry-run-health.json /steps/1/failures/closedWithoutReply --> |
+| 4,000 <!-- claim: results/load-dry-run-health.json /steps/2/perSecond --> | 0.06 <!-- claim: results/load-dry-run-health.json /steps/2/lateMillis/p50 --> | 22.64 <!-- claim: results/load-dry-run-health.json /steps/2/lateMillis/p99 --> | 68.4 <!-- claim: results/load-dry-run-health.json /steps/2/lateMillis/max --> | 211 <!-- claim: results/load-dry-run-health.json /steps/2/connectionsOpened --> | 69 <!-- claim: results/load-dry-run-health.json /steps/2/failures/couldNotConnect --> | 211 <!-- claim: results/load-dry-run-health.json /steps/2/failures/closedWithoutReply --> |
+
+- **In this run, no: every rate broke the 1 ms limit.** The median was fine, so these are stalls and not a client that is too
+  slow. A separate thread that only slept and woke 1,000 times a second was more than 1 ms late on 9.7% of its wakes
+  over the same 38 s, so the Mac was stalling everything (a one-off check with no saved file).
+- **When the Mac was quieter, yes.** In a later dry run 4,000 a second went out with a p99 of 0.13 ms late and nothing failed,
+  though 1,000 and 2,000 a second, just before, were 3 to 4 ms late. That run was not saved.
+- **The client uses little:** 0.23 <!-- claim: results/load-dry-run-health.json /steps/1/clientCores --> of a core at most.
+- **A stall causes failures by itself.** At 2,000 a second, after a stall of about 0.2 s, the requests that had fallen due
+  all went out at once and found few free connections. Some could not connect and many were closed without a reply.
+  Both the queue of 50 for new connections and the cap of 200 (DECISIONS.md, entries 25 and 32) can do this, and this
+  run cannot say how much each did.
+
+### Do the checks still pass?
+
+`./pfx verify --out results/verify-step5.json`: A* against Dijkstra differ on 0 <!-- claim: results/verify-step5.json /mismatches --> pairs, Dijkstra against the separate one on
+0 <!-- claim: results/verify-step5.json /plainDijkstra/mismatches -->, and 0 <!-- claim: results/verify-step5.json /golden/failed --> golden routes are off. A* examined 22,961,444 <!-- claim: results/verify-step5.json /work/astarNodesExamined --> nodes, as before: the search
+has not changed.
+
+**Planted bugs,** run in three lists as in step 4: 22 planted, 22 caught, 18 distinct code changes.
+
+| List | Planted | Caught | Distinct code changes |
+|---|---|---|---|
+| 1 | 8 <!-- claim: results/planted-bugs-step5-1.json /planted --> | 8 <!-- claim: results/planted-bugs-step5-1.json /caught --> | 6 <!-- claim: results/planted-bugs-step5-1.json /distinctCodeChanges --> |
+| 2 | 7 <!-- claim: results/planted-bugs-step5-2.json /planted --> | 7 <!-- claim: results/planted-bugs-step5-2.json /caught --> | 6 <!-- claim: results/planted-bugs-step5-2.json /distinctCodeChanges --> |
+| 3 | 7 <!-- claim: results/planted-bugs-step5-3.json /planted --> | 7 <!-- claim: results/planted-bugs-step5-3.json /caught --> | 6 <!-- claim: results/planted-bugs-step5-3.json /distinctCodeChanges --> |
+
+The four new ones are in the load test: latency counted from when a request was sent; each request waiting for
+the reply before it; wrong answers not counted; and a regression check that does not need the slowed build to
+fail.

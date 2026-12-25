@@ -401,7 +401,8 @@ not change.
   for a queue of 50. On this Mac, with nobody accepting, 50 connected and the 51st timed out (a one-off check). After
   a pause of the server many requests find no free connection at once, and each opens one: at 2,000 a second,
   25 ms is enough for 50. So a burst after a pause could fill it, and those would show as slow or failed to
-  connect. The service is not changed here; if the results point to this, they will say so.
+  connect. The service is not changed here; if the results point to this, they will say so. A dry run already saw it
+  happen, on a busy Mac (MEASUREMENTS.md, step 5).
 - **Limit:** even spacing is kinder than real traffic, which comes in bursts. It flatters small queues most.
 
 ## 33. The main result
@@ -437,6 +438,10 @@ not change.
   connecting counts as latency. In a prototype that sent nothing, with other apps open, sleeping left the p99
   lateness at 0.13 to 0.36 ms from 1,000 to 4,000 a second and used under 0.1 of a core. Spinning throughout used a
   whole core, which the service needs, and was not reliably better.
+- **Is 1 ms realistic here?** Not while other apps are busy: some dry runs against `/health` were later than that and
+  one was well under it (MEASUREMENTS.md, step 5). A thread that only sleeps was late at the same moments, so it
+  is the Mac and not the client. The limit stays at 1 ms, and the noise runs, which come first, will show whether a
+  quiet Mac meets it.
 - **Processor time** of the client and of the server is recorded for every step, as cores used.
 - **Against `/health`:** the same client at 1,000, 2,000 and 4,000 a second, which does no searching. It must pass at
   a rate above any `/route` result. This alone is not enough, because the searches are not then competing for the
@@ -470,7 +475,8 @@ not change.
   and one with a planted slowdown. A build fails if its middle p50 or p95 is slower than the current commit's by
   more than the allowance. **The same commit must pass and the slowed one must fail,** or the script exits 1.
 - **The slowdown:** in a throwaway copy, A*'s estimate is halved. Answers stay right but more nodes are searched, as
-  in a real mistake. How many more is counted and written here before the real run. If the check misses it,
+  in a real mistake: 31,538,494 for the 1,000 pairs of `pfx verify` against 22,961,444, or 37% more, with no wrong
+  answers (counted in the dry run; the script counts it again and saves it). If the check misses it,
   that is reported; the slowdown is not made bigger until it is caught.
 - **Alternatives:** a limit chosen by feel; an added sleep, which uses no processor time; comparing top rates, which
   move in steps of 200.

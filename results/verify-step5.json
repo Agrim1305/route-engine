@@ -1,0 +1,38 @@
+{
+  "run" : {
+    "command" : "pfx verify --graph data/adelaide.graph --pairs 1000 --seed 1 --golden golden/adelaide.json --out ../verify-step5.json",
+    "date" : "2026-12-25T00:35:30Z",
+    "commit" : "72092749e31fc246da4ebb8399b65d9b32f6b920",
+    "dirty" : false,
+    "machine" : "Apple M4, 4 performance + 6 efficiency cores, 16 GiB, macOS 27.3.1",
+    "jdk" : "25.0.4.1+1-LTS Eclipse Adoptium",
+    "jvmFlags" : [ ],
+    "power" : "Now drawing from 'AC Power'",
+    "loadAverage" : "{ 12.06 7.58 6.50 }"
+  },
+  "graphSha256" : "bfe3992f6be3de3cf8bc9a19a9ce297df762b3d6ebc7988127f0b8f54b44c06f",
+  "seed" : 1,
+  "pairs" : 1000,
+  "sameEdgePairs" : 100,
+  "mismatches" : 0,
+  "plainDijkstra" : {
+    "pairs" : 150,
+    "mismatches" : 0
+  },
+  "golden" : {
+    "file" : "golden/adelaide.json",
+    "routes" : 20,
+    "failed" : 0,
+    "exact" : true,
+    "tolerancePercent" : 0.0
+  },
+  "work" : {
+    "medianFewerNodesPercent" : 47.8329934738136,
+    "totalFewerNodesPercent" : 41.82429071269529,
+    "dijkstraNodesExamined" : 39469126,
+    "astarNodesExamined" : 22961444,
+    "reopened" : 0
+  },
+  "passed" : true,
+  "failures" : [ ]
+}

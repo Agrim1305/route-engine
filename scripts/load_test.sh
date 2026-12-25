@@ -37,6 +37,7 @@ summarise() { python3 -I scripts/summarise_load.py "$@"; }
 
 stop() {
   echo "STOPPED in $part: $1" >&2
+  [ "$part" != noise ] || echo "Every later part depends on $fixed_rate requests a second passing, so none was started." >&2
   echo "Parts finished before it are kept. To go on from here, run the same command again." >&2
   exit 1
 }
@@ -163,7 +164,7 @@ if [ -n "$todo" ]; then
   case "$todo" in *climb*) needs="noise health" ;; *queue*) needs="$needs climb" ;; esac
   for need in $needs; do
     case "$todo" in *"$need "*) continue ;; esac
-    [ "$(summarise state "$need" "$out" "$commit")" != missing ] || { part=$todo; stop "run $need first"; }
+    [ "$(summarise state "$need" "$out" "$commit")" != missing ] || { part=${todo% }; stop "run $need first"; }
   done
 
   mvn -q -B -DskipTests clean package
