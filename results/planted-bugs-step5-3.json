@@ -1,14 +1,14 @@
 {
   "run" : {
     "command" : "pfx planted-bugs --bugs ../bugs3.json --out ../pb3.json",
-    "date" : "2026-12-25T00:38:21Z",
-    "commit" : "72092749e31fc246da4ebb8399b65d9b32f6b920",
+    "date" : "2026-12-25T00:59:29Z",
+    "commit" : "0394db2f22135f71f74c019a5e5584ade46a8cd0",
     "dirty" : false,
     "machine" : "Apple M4, 4 performance + 6 efficiency cores, 16 GiB, macOS 27.3.1",
     "jdk" : "25.0.4.1+1-LTS Eclipse Adoptium",
     "jvmFlags" : [ ],
-    "power" : "Now drawing from 'AC Power'",
-    "loadAverage" : "{ 4.35 6.09 6.07 }"
+    "power" : "Now drawing from 'Battery Power'",
+    "loadAverage" : "{ 2.80 3.74 4.83 }"
   },
   "bugs" : [ {
     "name" : "oneway=-1 read as forward",
