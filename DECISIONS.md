@@ -432,7 +432,8 @@ not change.
   step is neither a pass nor a failure of the service: the climb stops, and the result is "at least" the last
   rate that passed, limited by the client.
 - **How it keeps to the schedule:** one thread sleeps until each request is due, then starts a virtual thread for it.
-  Nothing spins. "Sent" is when that thread starts work, before it takes or opens a connection, so time spent
+  Nothing spins. macOS wakes it late by about a tenth of the sleep, so lateness is worst at low rates: about 5 ms at
+  20 a second, which only a dry run uses. "Sent" is when that thread starts work, before it takes or opens a connection, so time spent
   connecting counts as latency. In a prototype that sent nothing, with other apps open, sleeping left the p99
   lateness at 0.13 to 0.36 ms from 1,000 to 4,000 a second and used under 0.1 of a core. Spinning throughout used a
   whole core, which the service needs, and was not reliably better.
