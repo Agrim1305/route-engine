@@ -371,3 +371,107 @@ that waits until told to go. That fills the 4 threads and 16 places exactly, wit
 must get 503, `/health` and `/metrics` must answer in time, and once released all 20 must get 200. The
 shutdown test holds a request open the same way. Two planted bugs go with them: `/health` moved to the search
 pool, and a queue with no limit.
+
+# Step 5: the load test
+
+Entries 32 to 38 were proposed on 2026-12-25, before any load test code was written, and **await approval**. The
+service and search code do not change.
+
+## 32. The client
+- **Chosen:** a new command, `./pfx load-test`, using the JDK's `HttpClient` in a process of its own. Requests fall
+  due at an even, fixed rate and are sent whether or not earlier replies are back. Latency runs from when a
+  request was **due**, not when it was sent, to the end of its reply. Nothing limits how many are unanswered.
+- **Requests:** 1,000 pairs of road junctions drawn with seed 1 by `query-bench`'s code, asked in turn. Connections
+  are reused. Each server is new and gets 30 s of other pairs at 500 a second first, not measured.
+- **Failures,** each counted apart: 503; connection closed without a reply; no reply in 2 s; anything else. Latency
+  is for successful requests only, so it is never shown without the failure rate beside it.
+- **Alternatives:** `wrk`, which is installed but waits for replies, so a slow server slows the test and hides its
+  own delays; `wrk2`, `k6` or `vegeta`, each a new tool, and the answer check (entry 35) would still need writing.
+- **Settings that matter:**
+  - The JDK's client quietly resends a GET when a reused connection closes without a reply. That would hide a
+    failure entry 25 says must be counted, so resending is turned off. A test proves it, with a server that
+    hangs up: one attempt, counted as closed.
+  - The client and the server both drop idle connections after 30 s. The client will do it after 10 s, so it does
+    not reuse one the server is just closing.
+- **Limit:** even spacing is kinder than real traffic, which comes in bursts. It flatters small queues most.
+
+## 33. The main result
+- **Chosen:** start at 600 requests a second and go up by 200, 30 s at each rate, until two rates in a row fail, or
+  4,000. A rate passes if under 1% of its requests fail. The result is the highest rate that passed with every
+  lower one passing too, and p50, p95 and p99 there.
+- **A\* and Dijkstra** each get three runs, a new server each time, order rotated. All three are reported; the
+  headline is the middle one with the range. The two are also compared at the same rates, because
+  percentiles at two different top rates cannot be compared.
+- **Does A\* stay the default (entry 26)?** Yes if its lowest top rate is above Dijkstra's highest. If they overlap,
+  the lower p99 at the highest rate both passed decides, and the overlap is stated.
+- **Alternatives:** a search that homes in on the limit, which is finer but gives each run different rates; random
+  arrival times, which are more like real traffic but were not asked for.
+- **Limits:** the answer is only as fine as the 200 step. 1% of 30 s is 0.3 s, so one long pause can fail a rate.
+- **Rough ceiling:** four threads doing nothing but the searches of `results/isolated` would manage about 2,500 a
+  second with A* and 1,700 with Dijkstra. Those were timed one at a time, so expect less.
+
+## 34. Is the client the bottleneck?
+- **Chosen:** every step records the rate asked for, the rate sent, and how late requests left (p99). A step counts
+  only if at least 99% of the rate was sent and the p99 lateness is under 1 ms. If the client falls behind first,
+  the result is reported as the limit of this setup, not of the service.
+- **Against `/health`:** the same client at 1,000, 2,000 and 4,000 a second, which does no searching. It must pass at
+  a rate above any `/route` result. This alone is not enough, because the searches are not then competing for the
+  processor, so lateness is checked during the `/route` steps too.
+- **Cross-check:** the client's counts of 200s and 503s must match the change in the server's `/metrics`.
+
+## 35. Fast but wrong must not pass
+- **Chosen:** before the runs, `./pfx route` answers all 1,000 pairs in a process of its own. Under load, every
+  successful reply is compared: the same whole milliseconds and the same snapped points. One difference fails
+  the run.
+- **Alternative:** a sample, as first asked. Comparing them all needs no extra code.
+- **Why not the distance:** `pfx route` uses Dijkstra, and two routes that take equal time can differ in length.
+- **Limit:** `pfx route` shares the search loop, so this catches faults under load, not faults in the search.
+  `pfx verify` covers those.
+
+## 36. Queue sizes
+- **Chosen:** A* with `--queue` 4, 16 and 64, three runs each, order rotated. Two rates: the top rate found in entry
+  33, and a quarter above it. For each: waiting time (p50, p95, p99), 503s and latency.
+- **Alternative:** every size at every rate. Well below the limit the queue is empty and all sizes look the same.
+- **Waiting time** comes from the service's own log (`waitMillis`), so the service is unchanged. The log goes to a
+  file under `target/`, is summarised and then deleted, because it is large.
+- **What it decides:** whether 16 stays (entry 25). Changing it would be a separate change.
+
+## 37. Noise first, then a regression check
+- **Noise:** five identical A* runs at 1,000 a second, before anything else. The allowed slowdown, for p50 and for
+  p95, is twice the gap between the fastest and slowest of the five, and at least 5%.
+- **Check:** three builds take turns at the same rate, three runs each: the current commit, the same commit again,
+  and one with a planted slowdown. A build fails if its middle p50 or p95 is slower than the current commit's by
+  more than the allowance. **The same commit must pass and the slowed one must fail,** or the script exits 1.
+- **The slowdown:** in a throwaway copy, A*'s estimate is halved. Answers stay right but more nodes are searched, as
+  in a real mistake. How many more is counted and written here before the real run. If the check misses it,
+  that is reported; the slowdown is not made bigger until it is caught.
+- **Alternatives:** a limit chosen by feel; an added sleep, which uses no processor time; comparing top rates, which
+  move in steps of 200.
+- **Not in CI:** shared machines are too noisy, so no time limits there. CI tests the logic instead: requests go out
+  while the first is still unanswered, latency counts from the due time, each failure lands in its own count,
+  a wrong answer is caught, and the pass/fail rule is right on made-up numbers.
+
+## 38. One script, run by hand
+- **Chosen:** `scripts/load_test.sh`, run in Terminal with Claude closed. Like `bench_isolated.sh`, it will not start
+  on battery, in Low Power Mode, with other apps open or with uncommitted code. `DRY_RUN=1` does a tiny run into
+  `target/`.
+- **It takes about 90 minutes,** and up to 2 hours if the top rates are higher than expected:
+
+  | Part | Runs | Minutes |
+  |---|---|---|
+  | Build, expected answers, settle | | 2 |
+  | Noise | 5 | 8 |
+  | `/health` | 1 | 3 |
+  | A* and Dijkstra | 6 | 38 |
+  | Queue sizes | 9 | 24 |
+  | Regression check | 9 | 14 |
+
+- **Saved with each run:** commit, seed, machine, JDK, power, load average, the server's settings, and garbage
+  collection pauses (count, total, longest) for server and client. The server's come from the JVM's own log.
+- **Heat:** this Mac is a MacBook Air with no fan, so long load may slow it. There is a pause of 30 to 60 s after every
+  run, the system's heat warnings are saved, and order is rotated. The regression check repeats the noise runs'
+  setup about an hour later, which shows any drift.
+- **Limits, to be stated with the results:** client and server share this Mac and its 4 fast cores, so the client takes
+  some of what the service could use, and there is no real network. The rates describe this setup, not what the
+  service would do on a server of its own.
+- **Alternative:** a second machine for the client, which would remove that limit but needs one, and a good network.
