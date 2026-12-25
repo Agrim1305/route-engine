@@ -287,10 +287,27 @@ final class LoadTest implements Callable<Integer> {
                 .getProcessCpuTime() / 1e9;
     }
 
-    private double serverSeconds() {
-        return serverPid == null ? 0 : ProcessHandle.of(serverPid).flatMap(server -> server.info().totalCpuDuration())
-                .orElseThrow(() -> new IllegalArgumentException("--server-pid " + serverPid + " is not running"))
-                .toNanos() / 1e9;
+    /** Asks ps, because on macOS Java cannot see the processor time of another process. */
+    private double serverSeconds() throws IOException {
+        if (serverPid == null) {
+            return 0;
+        }
+        Process ps = new ProcessBuilder("ps", "-o", "cputime=", "-p", serverPid.toString()).start();
+        String time = new String(ps.getInputStream().readAllBytes(), StandardCharsets.US_ASCII).strip();
+        if (time.isEmpty()) {
+            throw new IllegalArgumentException("--server-pid " + serverPid + " is not running");
+        }
+        return seconds(time);
+    }
+
+    /** [[days-]hours:]minutes:seconds. macOS gives hundredths; Linux gives whole seconds. */
+    static double seconds(String time) {
+        double seconds = 0;
+        String[] parts = time.split("[-:]");
+        for (int i = 0; i < parts.length; i++) {
+            seconds = seconds * (parts.length - i == 3 && i > 0 ? 24 : 60) + Double.parseDouble(parts[i]);
+        }
+        return seconds;
     }
 
     private static String describe(ArrayNode steps) {
