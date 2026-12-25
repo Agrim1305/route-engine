@@ -374,25 +374,34 @@ pool, and a queue with no limit.
 
 # Step 5: the load test
 
-Entries 32 to 38 were proposed on 2026-12-25, before any load test code was written, and **await approval**. The
-service and search code do not change.
+Entries 32 to 38 were chosen on 2026-12-25, before any load test code was written. The service and search code do
+not change.
 
 ## 32. The client
-- **Chosen:** a new command, `./pfx load-test`, using the JDK's `HttpClient` in a process of its own. Requests fall
-  due at an even, fixed rate and are sent whether or not earlier replies are back. Latency runs from when a
-  request was **due**, not when it was sent, to the end of its reply. Nothing limits how many are unanswered.
+- **Chosen:** a new command, `./pfx load-test`, in a process of its own: plain sockets, with a virtual thread for
+  each request. Requests fall due at an even, fixed rate and are sent whether or not earlier replies are back.
+  Latency runs from when a request was **due**, not when it was sent, to the end of its reply. Nothing limits
+  how many are unanswered.
 - **Requests:** 1,000 pairs of road junctions drawn with seed 1 by `query-bench`'s code, asked in turn. Connections
   are reused. Each server is new and gets 30 s of other pairs at 500 a second first, not measured.
-- **Failures,** each counted apart: 503; connection closed without a reply; no reply in 2 s; anything else. Latency
-  is for successful requests only, so it is never shown without the failure rate beside it.
+- **Failures,** each counted apart: 503; could not connect; connection closed without a reply; no reply in 2 s;
+  anything else. Latency is for successful requests only, so it is never shown without the failure rate beside
+  it.
 - **Alternatives:** `wrk`, which is installed but waits for replies, so a slow server slows the test and hides its
   own delays; `wrk2`, `k6` or `vegeta`, each a new tool, and the answer check (entry 35) would still need writing.
-- **Settings that matter** (HTTP/1.1 only, which is all the service speaks):
-  - The JDK's client quietly resends a GET when a reused connection closes without a reply. That would hide a
-    failure entry 25 says must be counted, so resending is turned off. A test proves it, with a server that
-    hangs up: one attempt, counted as closed.
-  - The client and the server both drop idle connections after 30 s. The client will do it after 10 s, so it does
-    not reuse one the server is just closing.
+- **Why not the JDK's `HttpClient`,** which this entry first chose: it cannot say how many connections it opens.
+  Java 25 labels the ones that gave a reply, so those that failed would be missed, and Java 21 has no label. It
+  also quietly resends a GET when a reused connection closes without a reply, which hides a failure entry 25
+  says must be counted. The service speaks plain HTTP/1.1 and always gives a length, so little code is needed.
+- **Never resends.** A test proves it, with a server that hangs up: one attempt, counted as closed.
+- **Connections opened** are counted in each step. A free one is reused if there is one; otherwise a new one is
+  opened, with no limit. One idle for 10 s is closed, because the server drops them after 30 s and the client
+  should not reuse one that is just closing.
+- **The queue for new connections:** the service calls `HttpServer.create(address, 0)`, and for 0 Java asks the system
+  for a queue of 50. On this Mac, with nobody accepting, 50 connected and the 51st timed out (a one-off check). After
+  a pause of the server many requests find no free connection at once, and each opens one: at 2,000 a second,
+  25 ms is enough for 50. So a burst after a pause could fill it, and those would show as slow or failed to
+  connect. The service is not changed here; if the results point to this, they will say so.
 - **Limit:** even spacing is kinder than real traffic, which comes in bursts. It flatters small queues most.
 
 ## 33. The main result
@@ -407,7 +416,9 @@ service and search code do not change.
   headline is the middle one with the range. The two are also compared at the same rates, because
   percentiles at two different top rates cannot be compared.
 - **Does A\* stay the default (entry 26)?** Yes if its lowest top rate is above Dijkstra's highest. If they overlap,
-  the lower p99 at the highest rate both passed decides, and the overlap is stated.
+  the lower p99 at the highest rate all six runs passed decides, and the overlap is stated. **If the two middle p99s
+  there differ by no more than the spread between runs** (the larger of the two algorithms' slowest less
+  fastest), **it is a tie and the current default stays.**
 - **Alternatives:** a search that homes in on the limit, which is finer but gives each run different rates; random
   arrival times, which are more like real traffic but were not asked for.
 - **Limits:** the answer is only as fine as the 200 step. 1% of 30 s is 0.3 s, so one long pause can fail
@@ -420,6 +431,12 @@ service and search code do not change.
   only if at least 99% of the rate was sent and the p99 lateness is under 1 ms. If the client falls behind, the
   step is neither a pass nor a failure of the service: the climb stops, and the result is "at least" the last
   rate that passed, limited by the client.
+- **How it keeps to the schedule:** one thread sleeps until each request is due, then starts a virtual thread for it.
+  Nothing spins. "Sent" is when that thread starts work, before it takes or opens a connection, so time spent
+  connecting counts as latency. In a prototype that sent nothing, with other apps open, sleeping left the p99
+  lateness at 0.13 to 0.36 ms from 1,000 to 4,000 a second and used under 0.1 of a core. Spinning throughout used a
+  whole core, which the service needs, and was not reliably better.
+- **Processor time** of the client and of the server is recorded for every step, as cores used.
 - **Against `/health`:** the same client at 1,000, 2,000 and 4,000 a second, which does no searching. It must pass at
   a rate above any `/route` result. This alone is not enough, because the searches are not then competing for the
   processor, so lateness is checked during the `/route` steps too.
@@ -438,13 +455,16 @@ service and search code do not change.
 - **Chosen:** A* with `--queue` 4, 16 and 64, three runs each, order rotated. Two rates: the top rate found in entry
   33, and a quarter above it. For each: waiting time (p50, p95, p99), 503s and latency.
 - **Alternative:** every size at every rate. Well below the limit the queue is empty and all sizes look the same.
-- **Waiting time** comes from the service's own log (`waitMillis`), so the service is unchanged. The logs,
+- **Waiting time** comes from the service's own log (`waitMillis`), so the service is unchanged. Every run of
+  every part writes that log to a file in the same way, so logging costs the same everywhere. The logs,
   about 1 GB in all, go to `data/load-logs/`, which git ignores, and stay until the results are accepted.
 - **What it decides:** whether 16 stays (entry 25). Changing it would be a separate change.
 
 ## 37. Noise first, then a regression check
 - **Noise:** five identical A* runs at 1,000 a second, before anything else. The allowed slowdown, for p50 and for
-  p95, is twice the gap between the fastest and slowest of the five, and at least 5%.
+  p95, is twice the gap between the fastest and slowest of the five, and at least 5%. **If any of them fails 1% of
+  its requests, or the client falls behind, everything stops there with a message,** because later parts depend
+  on that rate.
 - **Check:** three builds take turns at the same rate, three runs each: the current commit, the same commit again,
   and one with a planted slowdown. A build fails if its middle p50 or p95 is slower than the current commit's by
   more than the allowance. **The same commit must pass and the slowed one must fail,** or the script exits 1.
@@ -459,8 +479,12 @@ service and search code do not change.
 
 ## 38. One script, run by hand
 - **Chosen:** `scripts/load_test.sh`, run in Terminal with Claude closed. Like `bench_isolated.sh`, it will not start
-  on battery, in Low Power Mode, with other apps open or with uncommitted code. `DRY_RUN=1` does a tiny run into
-  `target/`.
+  on battery, in Low Power Mode, with other apps open or with uncommitted code, and it keeps the Mac awake.
+  `DRY_RUN=1` does a tiny run into `data/load-dry-run/`.
+- **Parts:** with no arguments it does `noise`, `health`, `climb`, `queue` and `check` in that order; with names, only those. A
+  part already finished at the same commit is skipped, so a late failure loses nothing before it. A part
+  that stopped half way starts again, and what it had is kept with the logs. A finished part whose answer was
+  bad stays finished: it is reported again, not run again until it looks better.
 - **It takes about 95 minutes,** and up to 2 hours if the top rates are higher than expected:
 
   | Part | Runs | Minutes |
