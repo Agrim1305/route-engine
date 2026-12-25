@@ -732,8 +732,29 @@ The two new ones:
 
 ## Step 5: the load test
 
-The real run has not been made yet. This is what its dry run showed. The dry run's `/route` figures are not given
-here, so that the predictions are made without them.
+The real run has not been made yet. Below are the predictions for it, then what its dry run showed. The dry run's
+`/route` figures are not given here, so that the predictions are made without them.
+
+### Prediction
+
+Agrim's, 2026-12-25, committed before any real run. Agrim chose the numbers and outcomes from a short list of options; the reason
+in quotation marks is in Agrim's own words.
+
+| Question | Predicted |
+|---|---|
+| Top rate, A* | about 1,800 requests a second |
+| Top rate, Dijkstra | about 1,000 requests a second |
+| Which is the default | A* stays |
+| What stops the climb | 503s |
+| A*'s p99 at its top rate | about 15 ms |
+| Queue of 64 against 16, a quarter above the top rate | about the same share of 503s, with longer waits |
+| Regression check | catches the slowdown clearly, with p50 more than 20% slower |
+| Heat | yes: the repeated 1,000 a second is noticeably slower |
+
+The reason given: "A* predicts the shortest one quicker", and Dijkstra takes longer.
+
+No prediction was made for A*'s p50 and p95, the queue of 4, the exact 503 shares and waits, or how far apart the
+noise runs will be.
 
 ### Can the client keep to its schedule on this Mac?
 
