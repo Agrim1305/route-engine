@@ -16,7 +16,7 @@ fixed_rate=1000 climb=600:200:4000
 if [ "${DRY_RUN:-}" = 1 ]; then
   out=data/load-dry-run logs=data/load-dry-run/logs
   # At rates this low macOS wakes the client late, which says nothing about the real rates.
-  seconds=1 warmup=(--warmup-seconds 1) route_options=(--warmup-rate 50 --max-late-millis 1000)
+  seconds=1 warmup=(--warmup-seconds 1) route_options=(--warmup-rate 50 --max-late-millis 1000 --min-sent-percent 1)
   settle=0 short_pause=0 long_pause=0 fixed_rate=40 climb=20:20:60
 fi
 

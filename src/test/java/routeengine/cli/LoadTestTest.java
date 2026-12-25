@@ -196,10 +196,10 @@ class LoadTestTest {
 
     @Test
     void aRatePassesWithUnderOnePerCentFailedAndOnlyIfTheClientKeptUp() {
-        assertEquals(Verdict.PASSED, LoadTest.judge(1000, 1000, 0.99, 1, 30_000, 299));
-        assertEquals(Verdict.FAILED, LoadTest.judge(1000, 1000, 0.99, 1, 30_000, 300), "exactly 1%");
-        assertEquals(Verdict.CLIENT_BEHIND, LoadTest.judge(1000, 1000, 1, 1, 30_000, 0));
-        assertEquals(Verdict.CLIENT_BEHIND, LoadTest.judge(1000, 989, 0.1, 1, 30_000, 30_000), "not the service's");
+        assertEquals(Verdict.PASSED, LoadTest.judge(1000, 1000, 0.99, 1, 99, 30_000, 299));
+        assertEquals(Verdict.FAILED, LoadTest.judge(1000, 1000, 0.99, 1, 99, 30_000, 300), "exactly 1%");
+        assertEquals(Verdict.CLIENT_BEHIND, LoadTest.judge(1000, 1000, 1, 1, 99, 30_000, 0));
+        assertEquals(Verdict.CLIENT_BEHIND, LoadTest.judge(1000, 989, 0.1, 1, 99, 30_000, 30_000), "not the service's");
     }
 
     @Test
@@ -239,9 +239,9 @@ class LoadTestTest {
         Graph graph = Graph.load(Path.of(graphFile));
         SearchRouter right = SearchRouter.aStar(graph);
 
-        // A generous limit on lateness: this checks the plumbing, not this machine.
+        // Generous limits on the client: this checks the plumbing, not this machine.
         String[] options = {"--answers", answers, "--seconds", "1", "--warmup-seconds", "1", "--warmup-rate", "20",
-            "--max-late-millis", "10000", "--server-pid", String.valueOf(ProcessHandle.current().pid())};
+            "--max-late-millis", "10000", "--min-sent-percent", "1", "--server-pid", String.valueOf(ProcessHandle.current().pid())};
         Path out = dir.resolve("climb.json");
         assertEquals(0, load(graph, right, options, "--climb", "20:20:40", "--again", "20", "--out", out.toString()));
         JsonNode result = Output.read(out);

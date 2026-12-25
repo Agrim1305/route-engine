@@ -58,6 +58,8 @@ final class LoadTest implements Callable<Integer> {
     @Option(names = "--timeout-millis", defaultValue = "2000") int timeoutMillis;
     @Option(names = "--max-late-millis", defaultValue = "1", description = "99%% of requests must leave sooner "
             + "than this after they are due, or the client has fallen behind.") double maxLateMillis;
+    @Option(names = "--min-sent-percent", defaultValue = "99", description = "Of the rate asked for, or the client "
+            + "has fallen behind.") double minSentPercent;
     @Option(names = "--must-pass", description = "Exit 1 if any rate does not pass.") boolean mustPass;
     @Option(names = "--server-pid", description = "To record the processor time it uses.") Long serverPid;
     @Option(names = "--out", description = "Save the result as JSON.") Path out;
@@ -82,12 +84,13 @@ final class LoadTest implements Callable<Integer> {
                 + (rates == null ? "" : " --rates " + join(rates, ",")) + (climb == null ? "" : " --climb " + join(climb, ":"))
                 + " --again " + again + " --seconds " + seconds + " --warmup-seconds " + warmupSeconds
                 + " --warmup-rate " + warmupRate + " --timeout-millis " + timeoutMillis
-                + " --max-late-millis " + maxLateMillis + (mustPass ? " --must-pass" : "")
+                + " --max-late-millis " + maxLateMillis + " --min-sent-percent " + minSentPercent
+                + (mustPass ? " --must-pass" : "")
                 + (serverPid == null ? "" : " --server-pid " + serverPid) + (out == null ? "" : " --out " + out)));
         result.put("ask", ask);
         result.put("pairs", paths.length - half);
         result.put("firstPair", questions.get(half).get("name").asText()); // it says the seed
-        result.put("maxLateMillis", maxLateMillis);
+        result.put("maxLateMillis", maxLateMillis).put("minSentPercent", minSentPercent);
         ArrayNode steps = result.putArray("steps");
         String problem = null;
         try (LoadClient client = new LoadClient(port, timeoutMillis)) {
@@ -138,8 +141,8 @@ final class LoadTest implements Callable<Integer> {
 
     /** The client is judged first: if it was late, the failures may be its own doing. */
     static Verdict judge(int rate, double sentPerSecond, double lateP99Millis, double maxLateMillis,
-                         int requests, int failed) {
-        if (sentPerSecond < 0.99 * rate || lateP99Millis >= maxLateMillis) {
+                         double minSentPercent, int requests, int failed) {
+        if (100 * sentPerSecond < minSentPercent * rate || lateP99Millis >= maxLateMillis) {
             return Verdict.CLIENT_BEHIND;
         }
         return failed * 100L < requests ? Verdict.PASSED : Verdict.FAILED;
@@ -181,7 +184,8 @@ final class LoadTest implements Callable<Integer> {
         if (serverPid != null) {
             node.put("serverCores", serverUsed / wall);
         }
-        Verdict verdict = judge(rate, step.sentPerSecond(), lateP99, maxLateMillis, requests, failed);
+        Verdict verdict = judge(rate, step.sentPerSecond(), lateP99, maxLateMillis, minSentPercent,
+                requests, failed);
         node.put("verdict", verdict.name());
 
         compareAnswers(step, node);
