@@ -1,0 +1,59 @@
+{
+  "run" : {
+    "command" : "pfx planted-bugs --bugs target/planted/part-3.json --out results/planted-bugs-step4-3.json",
+    "date" : "2026-12-24T23:56:08Z",
+    "commit" : "ca402be95803128b30f8c092d68b0932255c39d8",
+    "dirty" : false,
+    "machine" : "Apple M4, 4 performance + 6 efficiency cores, 16 GiB, macOS 27.3.1",
+    "jdk" : "25.0.4.1+1-LTS Eclipse Adoptium",
+    "jvmFlags" : [ ],
+    "power" : "Now drawing from 'AC Power'",
+    "loadAverage" : "{ 1.90 3.52 3.50 }"
+  },
+  "bugs" : [ {
+    "name" : "a mid-road start ignores the part already driven",
+    "file" : "src/main/java/routeengine/route/SearchRouter.java",
+    "test" : "RouterTest",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "RouterTest.goesTheLongWayRoundAOneWayLoop:53->assertPasses:195->assertFollowsRoads:188 path ==> expected: <41844> but was: <58938>"
+  }, {
+    "name" : "verify: a mid-road start ignores the part already driven",
+    "file" : "src/main/java/routeengine/route/SearchRouter.java",
+    "test" : "VerifyTest#passesOnTheFixtureWithItsGoldenRoutes",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "VerifyTest.passesOnTheFixtureWithItsGoldenRoutes:47 mismatches=0 plainDijkstraDiffers=12 goldenRoutesOff=6 ==> expected: <0> but was: <1>"
+  }, {
+    "name" : "a quoted node count in MEASUREMENTS.md is wrong",
+    "file" : "MEASUREMENTS.md",
+    "test" : "ClaimsTest",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "ClaimsTest.everyFigureInTheDocsMatchesItsSavedResult:22 expected: <[]> but was: <[MEASUREMENTS.md:49: says 72,000 but results/graph-stats.json /graphs/merged/nodes gives 72219]>"
+  }, {
+    "name" : "verify: every road costs a second more in the loop both routers share",
+    "file" : "src/main/java/routeengine/route/SearchRouter.java",
+    "test" : "VerifyTest#passesOnTheFixtureWithItsGoldenRoutes",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "VerifyTest.passesOnTheFixtureWithItsGoldenRoutes:47 mismatches=0 plainDijkstraDiffers=15 goldenRoutesOff=6 ==> expected: <0> but was: <1>"
+  }, {
+    "name" : "verify: driving straight along one edge is never considered",
+    "file" : "src/main/java/routeengine/route/SearchRouter.java",
+    "test" : "VerifyTest#passesOnTheFixtureWithItsGoldenRoutes",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "VerifyTest.passesOnTheFixtureWithItsGoldenRoutes:47 mismatches=0 plainDijkstraDiffers=15 goldenRoutesOff=0 ==> expected: <0> but was: <1>"
+  }, {
+    "name" : "searches running at once share one cost array",
+    "file" : "src/main/java/routeengine/route/SearchRouter.java",
+    "test" : "ConcurrentSearchTest",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "ConcurrentSearchTest.manySearchesAtOnceOnOneRouterGiveTheSequentialAnswers:63 » Execution java.lang.OutOfMemoryError: Java heap space"
+  } ],
+  "planted" : 6,
+  "distinctCodeChanges" : 4,
+  "caught" : 6
+}

@@ -75,6 +75,8 @@ Figures here come from one-off investigation runs whose output was not saved; th
   program but not the data.
 - **Fix:** the message says to rebuild, and a command that cannot run prints one line and exits 2.
   Step 4's `serve` must rebuild an old graph itself. **Commit:** `9eb82db`
+- **Changed, 2026-12-25:** `serve` will not rebuild an old graph. It will refuse to start and say how to
+  rebuild.
 
 ## 8. The build broke on duplicate class files (2026-12-17)
 - **Noticed:** tests failed to start on a file named `TestGraphs 2.class`, which no code creates.

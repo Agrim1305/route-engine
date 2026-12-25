@@ -1,0 +1,9 @@
+{
+  "command": "java scripts/NodelayCheck.java",
+  "date": "2026-12-24T23:48:08.764649Z",
+  "jdk": "25.0.4.1+1-LTS",
+  "os": "Mac OS X 27.3.1",
+  "requestsPerRun": 200,
+  "warmupPerRun": 200,
+  "medianMillisByRun": {"nodelayOff": [0.117, 0.116, 0.117], "nodelayOn": [0.118, 0.118, 0.115]}
+}

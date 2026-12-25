@@ -1,8 +1,8 @@
 # route-engine
 
 Finds the fastest driving route on Greater Adelaide's roads, with a CLI (`pfx`) that builds the road
-graph, routes, and checks a change before release. Status: routing
-and release checks are done. An HTTP service is next. See
+graph, routes, checks a change before release, and answers route requests over HTTP. Status: routing,
+release checks and the HTTP service work. The service has not been load tested yet. See
 [DECISIONS.md](DECISIONS.md), [MEASUREMENTS.md](MEASUREMENTS.md) and [FAILURES.md](FAILURES.md).
 
 ## Build the graph
@@ -24,6 +24,29 @@ Needs Java 21 or newer, Maven and Python 3.
 ```
 
 The file lists `{name, from: [lat, lng], to: [lat, lng]}` pairs.
+
+## Run the service
+
+```bash
+./pfx serve
+```
+
+It listens on 127.0.0.1 port 8080, this computer only, until Ctrl-C. `--host`, `--port`, `--threads` (searches
+at once, 4) and `--queue` (requests that may wait, 16) change that; past both limits it answers 503. It will
+not start on a missing, old or damaged graph. Coordinates are latitude first.
+
+```bash
+curl 'http://127.0.0.1:8080/route?from=-34.92852,138.60070&to=-34.93943,138.53453'
+```
+
+```json
+{"algorithm":"astar","millis":440870,"seconds":440.87,"meters":6767.577575506357,"fromSnapped":[-34.9285241,138.600704],"fromSnappedMeters":0.5837996848283754,"toSnapped":[-34.9394309,138.5345296],"toSnappedMeters":0.10651075389640709}
+```
+
+`millis` and `seconds` are the driving time. Add `&algorithm=dijkstra` to change the search, or `&path=true` for
+the points along the way. `/health` says it is up and `/metrics` has counts for Prometheus. There is no login,
+HTTPS or limit per client, so do not put it on the internet as it is. The design is in
+[DECISIONS.md](DECISIONS.md), entries 23 to 31.
 
 ## Check a change
 
@@ -60,8 +83,8 @@ came from this engine, so they detect change and do not show that a time is righ
 ## How this was built
 
 Developed with AI assistance (Claude Code). I set the goals, made predictions
-before the main measurements, ran the final benchmarks and reviewed the pull
-requests. Tests, planted bugs and a separate reference router check the
+before the main measurements, ran the final search-time benchmarks and reviewed
+the pull requests. Tests, planted bugs and a separate reference router check the
 results.
 
 ## Licence

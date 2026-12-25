@@ -1,0 +1,59 @@
+{
+  "run" : {
+    "command" : "pfx planted-bugs --bugs target/planted/part-2.json --out results/planted-bugs-step4-2.json",
+    "date" : "2026-12-24T23:56:08Z",
+    "commit" : "ca402be95803128b30f8c092d68b0932255c39d8",
+    "dirty" : false,
+    "machine" : "Apple M4, 4 performance + 6 efficiency cores, 16 GiB, macOS 27.3.1",
+    "jdk" : "25.0.4.1+1-LTS Eclipse Adoptium",
+    "jvmFlags" : [ ],
+    "power" : "Now drawing from 'AC Power'",
+    "loadAverage" : "{ 1.90 3.52 3.50 }"
+  },
+  "bugs" : [ {
+    "name" : "search stops at the first way found to the goal",
+    "file" : "src/main/java/routeengine/route/SearchRouter.java",
+    "test" : "RouterTest",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "RouterTest.matchesAPlainDijkstraBetweenAnyTwoPointsOfTheCbdExtract:106->assertMatchesPlainDijkstra:152 cbd merged 4621->2211 ==> expected: <237580> but was: <244272>"
+  }, {
+    "name" : "verify: search stops at the first way found to the goal",
+    "file" : "src/main/java/routeengine/route/SearchRouter.java",
+    "test" : "VerifyTest#passesOnTheFixtureWithItsGoldenRoutes",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "VerifyTest.passesOnTheFixtureWithItsGoldenRoutes:47 mismatches=5 plainDijkstraDiffers=1 goldenRoutesOff=0 ==> expected: <0> but was: <1>"
+  }, {
+    "name" : "merged edge forgets the middle segments",
+    "file" : "src/main/java/routeengine/graph/GraphBuilder.java",
+    "test" : "GraphBuilderTest",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "GraphBuilderTest.mergedAndUnmergedGraphsAgreeOnRandomNetworks:118 seed 0 0->1 ==> expected: <45122> but was: <77>"
+  }, {
+    "name" : "merges through any node with two roads in and two out",
+    "file" : "src/main/java/routeengine/graph/GraphBuilder.java",
+    "test" : "GraphBuilderTest",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "GraphBuilderTest.mergedAndUnmergedGraphsAgreeOnRandomNetworks:118 seed 1 0->3 ==> expected: <150161> but was: <280337>"
+  }, {
+    "name" : "the chord estimate is one per cent too long",
+    "file" : "src/main/java/routeengine/graph/Geo.java",
+    "test" : "RouterTest#theChordEstimateNeverExceedsAnyEdgesTravelTime",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "RouterTest.theChordEstimateNeverExceedsAnyEdgesTravelTime:118 the chord estimate exceeds an edge's cost: Margin[smallestMillis=-5, edgesAtSmallest=2, edges=16815] ==> expected: <true> but was: <false>"
+  }, {
+    "name" : "any number of requests may wait for a search",
+    "file" : "src/main/java/routeengine/service/RouteService.java",
+    "test" : "RouteServiceTest#aFullPoolRefusesTheNextRequestAndStillAnswersTheOnesItAccepted",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "RouteServiceTest.aFullPoolRefusesTheNextRequestAndStillAnswersTheOnesItAccepted:163->get:330 » HttpTimeout request timed out"
+  } ],
+  "planted" : 6,
+  "distinctCodeChanges" : 5,
+  "caught" : 6
+}
