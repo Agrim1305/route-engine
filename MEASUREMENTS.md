@@ -686,8 +686,10 @@ The service itself has not been measured yet.
 ### Does `nodelay` matter here? An indicative check
 
 **Why:** on Java 21 on Linux, a small test server took a median of 44 ms per small reply on a reused
-connection with `sun.net.httpserver.nodelay` off, and 0.6 ms with it on. Agrim reported those two figures;
-no file here holds them. This repeats the comparison on this Mac. No prediction was asked for.
+connection with `sun.net.httpserver.nodelay` off, and 0.6 ms with it on, from a separate review run; no file
+here holds them. In that review `scripts/NodelayCheck.java`, run on Java 21 on Linux, gave 44.0 ms off and
+0.29 to 0.34 ms on, in three runs each, with no saved file here. This repeats the comparison on this Mac. No
+prediction was asked for.
 
 `java scripts/NodelayCheck.java > results/nodelay-check.json`: a bare JDK server with a 15-byte reply, one
 client on one reused connection, 200 <!-- claim: results/nodelay-check.json /requestsPerRun --> requests a run after a warm-up, each run in a JVM of its own, off and on
