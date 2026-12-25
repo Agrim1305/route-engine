@@ -387,7 +387,7 @@ service and search code do not change.
   is for successful requests only, so it is never shown without the failure rate beside it.
 - **Alternatives:** `wrk`, which is installed but waits for replies, so a slow server slows the test and hides its
   own delays; `wrk2`, `k6` or `vegeta`, each a new tool, and the answer check (entry 35) would still need writing.
-- **Settings that matter:**
+- **Settings that matter** (HTTP/1.1 only, which is all the service speaks):
   - The JDK's client quietly resends a GET when a reused connection closes without a reply. That would hide a
     failure entry 25 says must be counted, so resending is turned off. A test proves it, with a server that
     hangs up: one attempt, counted as closed.
@@ -396,9 +396,13 @@ service and search code do not change.
 - **Limit:** even spacing is kinder than real traffic, which comes in bursts. It flatters small queues most.
 
 ## 33. The main result
-- **Chosen:** start at 600 requests a second and go up by 200, 30 s at each rate, until two rates in a row fail, or
-  4,000. A rate passes if under 1% of its requests fail. The result is the highest rate that passed with every
-  lower one passing too, and p50, p95 and p99 there.
+- **Chosen:** start at 600 requests a second and go up by 200, 30 s at each rate, to 4,000 at most. A rate passes if
+  under 1% of its requests fail. One that fails is tried once more at once; if it fails again the climb stops.
+  Both tries are saved. The result is the last rate that passed, with its p50, p95 and p99. Each step starts
+  only when every earlier request has finished or timed out.
+- **Heat:** the climb puts the highest rates last, when the Mac is hottest (entry 38). So each run ends by repeating
+  1,000 a second. If its p50 is slower than the first time by more than entry 37 allows, the run is marked as
+  affected by heat.
 - **A\* and Dijkstra** each get three runs, a new server each time, order rotated. All three are reported; the
   headline is the middle one with the range. The two are also compared at the same rates, because
   percentiles at two different top rates cannot be compared.
@@ -406,14 +410,16 @@ service and search code do not change.
   the lower p99 at the highest rate both passed decides, and the overlap is stated.
 - **Alternatives:** a search that homes in on the limit, which is finer but gives each run different rates; random
   arrival times, which are more like real traffic but were not asked for.
-- **Limits:** the answer is only as fine as the 200 step. 1% of 30 s is 0.3 s, so one long pause can fail a rate.
+- **Limits:** the answer is only as fine as the 200 step. 1% of 30 s is 0.3 s, so one long pause can fail
+  a rate; the second try is for that, and it leans slightly in the service's favour.
 - **Rough ceiling:** four threads doing nothing but the searches of `results/isolated` would manage about 2,500 a
   second with A* and 1,700 with Dijkstra. Those were timed one at a time, so expect less.
 
 ## 34. Is the client the bottleneck?
 - **Chosen:** every step records the rate asked for, the rate sent, and how late requests left (p99). A step counts
-  only if at least 99% of the rate was sent and the p99 lateness is under 1 ms. If the client falls behind first,
-  the result is reported as the limit of this setup, not of the service.
+  only if at least 99% of the rate was sent and the p99 lateness is under 1 ms. If the client falls behind, the
+  step is neither a pass nor a failure of the service: the climb stops, and the result is "at least" the last
+  rate that passed, limited by the client.
 - **Against `/health`:** the same client at 1,000, 2,000 and 4,000 a second, which does no searching. It must pass at
   a rate above any `/route` result. This alone is not enough, because the searches are not then competing for the
   processor, so lateness is checked during the `/route` steps too.
@@ -422,8 +428,8 @@ service and search code do not change.
 ## 35. Fast but wrong must not pass
 - **Chosen:** before the runs, `./pfx route` answers all 1,000 pairs in a process of its own. Under load, every
   successful reply is compared: the same whole milliseconds and the same snapped points. One difference fails
-  the run.
-- **Alternative:** a sample, as first asked. Comparing them all needs no extra code.
+  the run. Replies are timed first and compared after the step, so comparing does not slow the client.
+- **Alternative:** a sample, as first asked. Comparing them all takes the same code.
 - **Why not the distance:** `pfx route` uses Dijkstra, and two routes that take equal time can differ in length.
 - **Limit:** `pfx route` shares the search loop, so this catches faults under load, not faults in the search.
   `pfx verify` covers those.
@@ -432,8 +438,8 @@ service and search code do not change.
 - **Chosen:** A* with `--queue` 4, 16 and 64, three runs each, order rotated. Two rates: the top rate found in entry
   33, and a quarter above it. For each: waiting time (p50, p95, p99), 503s and latency.
 - **Alternative:** every size at every rate. Well below the limit the queue is empty and all sizes look the same.
-- **Waiting time** comes from the service's own log (`waitMillis`), so the service is unchanged. The log goes to a
-  file under `target/`, is summarised and then deleted, because it is large.
+- **Waiting time** comes from the service's own log (`waitMillis`), so the service is unchanged. The logs,
+  about 1 GB in all, go to `data/load-logs/`, which git ignores, and stay until the results are accepted.
 - **What it decides:** whether 16 stays (entry 25). Changing it would be a separate change.
 
 ## 37. Noise first, then a regression check
@@ -455,22 +461,22 @@ service and search code do not change.
 - **Chosen:** `scripts/load_test.sh`, run in Terminal with Claude closed. Like `bench_isolated.sh`, it will not start
   on battery, in Low Power Mode, with other apps open or with uncommitted code. `DRY_RUN=1` does a tiny run into
   `target/`.
-- **It takes about 90 minutes,** and up to 2 hours if the top rates are higher than expected:
+- **It takes about 95 minutes,** and up to 2 hours if the top rates are higher than expected:
 
   | Part | Runs | Minutes |
   |---|---|---|
   | Build, expected answers, settle | | 2 |
   | Noise | 5 | 8 |
   | `/health` | 1 | 3 |
-  | A* and Dijkstra | 6 | 38 |
+  | A* and Dijkstra | 6 | 42 |
   | Queue sizes | 9 | 24 |
   | Regression check | 9 | 14 |
 
 - **Saved with each run:** commit, seed, machine, JDK, power, load average, the server's settings, and garbage
   collection pauses (count, total, longest) for server and client. The server's come from the JVM's own log.
 - **Heat:** this Mac is a MacBook Air with no fan, so long load may slow it. There is a pause of 30 to 60 s after every
-  run, the system's heat warnings are saved, and order is rotated. The regression check repeats the noise runs'
-  setup about an hour later, which shows any drift.
+  run, order is rotated, and entry 33 repeats a rate to look for it. The system's heat warnings are saved, but
+  no warning does not prove there was no slowing.
 - **Limits, to be stated with the results:** client and server share this Mac and its 4 fast cores, so the client takes
   some of what the service could use, and there is no real network. The rates describe this setup, not what the
   service would do on a server of its own.
