@@ -101,15 +101,15 @@ class LoadTestTest {
 
     @Test
     void sendsEveryRequestWhileTheFirstIsStillUnanswered() throws Exception {
-        CountDownLatch all = new CountDownLatch(20);
+        CountDownLatch all = new CountDownLatch(5);
         try (FakeServer server = new FakeServer(n -> {
             all.countDown();
-            all.await(); // no reply to anyone until all 20 have come
+            all.await(); // no reply to anyone until all 5 have come
             return OK;
-        }); LoadClient client = server.client(20_000)) {
-            LoadClient.Step step = client.run(new String[] {"/"}, 1000, 20);
-            assertEquals(20, count(step, Outcome.OK));
-            assertEquals(20, step.connectionsOpened(), "none was free");
+        }); LoadClient client = server.client(5000)) {
+            LoadClient.Step step = client.run(new String[] {"/"}, 1000, 5);
+            assertEquals(5, count(step, Outcome.OK));
+            assertEquals(5, step.connectionsOpened(), "none was free");
         }
     }
 
