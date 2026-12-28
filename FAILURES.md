@@ -127,3 +127,10 @@ Figures here come from one-off investigation runs whose output was not saved; th
 - **Noticed:** in review. Latitude 394.5682296, longitude 568.0974 gave a route and exit 0.
 - **Root cause:** The value in 1e-7 degrees was cast to `int` unchecked, and wrapped.
 - **Fix:** one converter checks the range before the cast. **Commit:** `54fe8b1`
+
+## 14. A test that passed on the Mac timed out on CI (2026-12-28)
+- **Noticed:** on CI, the test that uses up the day's 2,000 routes hit its 60 s limit. On the Mac it took under a second.
+- **Root cause:** The JDK's server reads its no-delay setting once per process. In the test process `DownloadTest` starts a plain server
+  first, so the setting was off for ours, and Linux then holds back part of each small reply. The real service sets it before
+  its only server starts, and `ServerSettingsTest` checks that in a process of its own, so visitors were not affected.
+- **Fix:** Maven turns the setting on for the whole test process. On a copy it read off before the fix and on after. **Commit:** `7b8554d`
