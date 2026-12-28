@@ -944,7 +944,7 @@ figures, not benchmarks.
 
 I did not look into why the slowest took so much longer than the rest. Cloud Run's processor will be slower than this one; by how much is unknown.
 
-**Drawing,** while zooming from the streets to the CBD: 7.9 <!-- claim: results/map-page-build.json /drawing/laptop1440x900/middleMillis --> ms of the page's own code for the middle frame at 1440 by 900. A real phone has not been measured.
+**Drawing,** in the first look (see [the dark map](#the-dark-map)), while zooming from the streets to the CBD: 7.9 <!-- claim: results/map-page-build.json /drawing/laptop1440x900/middleMillis --> ms of the page's own code for the middle frame at 1440 by 900. A real phone has not been measured.
 
 ### Do the checks still pass?
 
@@ -966,3 +966,54 @@ never goes up; a refusal the page may not read; and any other site being allowed
 **The page's own tests** were tried the same way by hand, on copies with one thing broken: pinch ignored, pinch about the wrong place, Enter doing
 nothing, up going south, "same fastest time" always said, keyboard focus lost, names allowed to overlap, the font not allowed, no second try
 when the server is starting, and roads simplified too much. All ten were caught. No result file was kept for these.
+
+## The dark map
+
+From `results/map-dark.json`, which says how each was measured. All on this Mac, with other apps open: indicative figures, not benchmarks.
+
+**Sizes** are in [DECISIONS.md](DECISIONS.md), entries 52 to 55.
+
+**Routes against the roads drawn:** across all 400 <!-- claim: results/map-dark.json /routesToRoadsDrawn/routes --> random routes on the whole map, checked every 5 m or less, the farthest any was from a drawn road is
+2.26 <!-- claim: results/map-dark.json /routesToRoadsDrawn/farthestMetres --> m. Agrim's own check of 400 other routes had found 2.3 m at most.
+
+### Drawing speed, before and after
+
+Names are now worked out as the map moves, so both pages were timed in turn, twice each, by the same script in headless Chrome. The figures are milliseconds in the page's own
+code for a frame, the worse of the two runs. A screen that redraws 60 times a second allows 16.7. The long route runs from near Gawler towards Willunga.
+
+| | Middle, before | p95 | Slowest | Middle, after | p95 | Slowest |
+|---|---|---|---|---|---|---|
+| Zooming from the whole map to the streets, computer | 6.8 <!-- claim: results/map-dark.json /drawing/laptop1440x900/zoomIn/before/middleMillis --> | 17.4 <!-- claim: results/map-dark.json /drawing/laptop1440x900/zoomIn/before/p95Millis --> | 21.7 <!-- claim: results/map-dark.json /drawing/laptop1440x900/zoomIn/before/slowestMillis --> | 1.9 <!-- claim: results/map-dark.json /drawing/laptop1440x900/zoomIn/after/middleMillis --> | 3.1 <!-- claim: results/map-dark.json /drawing/laptop1440x900/zoomIn/after/p95Millis --> | 13.4 <!-- claim: results/map-dark.json /drawing/laptop1440x900/zoomIn/after/slowestMillis --> |
+| Dragging among the streets, computer | 1 <!-- claim: results/map-dark.json /drawing/laptop1440x900/dragStreets/before/middleMillis --> | 2.3 <!-- claim: results/map-dark.json /drawing/laptop1440x900/dragStreets/before/p95Millis --> | 3.1 <!-- claim: results/map-dark.json /drawing/laptop1440x900/dragStreets/before/slowestMillis --> | 1.3 <!-- claim: results/map-dark.json /drawing/laptop1440x900/dragStreets/after/middleMillis --> | 8.3 <!-- claim: results/map-dark.json /drawing/laptop1440x900/dragStreets/after/p95Millis --> | 12.5 <!-- claim: results/map-dark.json /drawing/laptop1440x900/dragStreets/after/slowestMillis --> |
+| Dragging the whole map with a long route, computer | 2.6 <!-- claim: results/map-dark.json /drawing/laptop1440x900/dragLongRouteWholeMap/before/middleMillis --> | 2.8 <!-- claim: results/map-dark.json /drawing/laptop1440x900/dragLongRouteWholeMap/before/p95Millis --> | 3.4 <!-- claim: results/map-dark.json /drawing/laptop1440x900/dragLongRouteWholeMap/before/slowestMillis --> | 2.5 <!-- claim: results/map-dark.json /drawing/laptop1440x900/dragLongRouteWholeMap/after/middleMillis --> | 4.3 <!-- claim: results/map-dark.json /drawing/laptop1440x900/dragLongRouteWholeMap/after/p95Millis --> | 10.4 <!-- claim: results/map-dark.json /drawing/laptop1440x900/dragLongRouteWholeMap/after/slowestMillis --> |
+| Dragging the suburbs with a long route, computer | 2.1 <!-- claim: results/map-dark.json /drawing/laptop1440x900/dragLongRouteSuburbs/before/middleMillis --> | 3.5 <!-- claim: results/map-dark.json /drawing/laptop1440x900/dragLongRouteSuburbs/before/p95Millis --> | 5.2 <!-- claim: results/map-dark.json /drawing/laptop1440x900/dragLongRouteSuburbs/before/slowestMillis --> | 1.5 <!-- claim: results/map-dark.json /drawing/laptop1440x900/dragLongRouteSuburbs/after/middleMillis --> | 2.5 <!-- claim: results/map-dark.json /drawing/laptop1440x900/dragLongRouteSuburbs/after/p95Millis --> | 2.9 <!-- claim: results/map-dark.json /drawing/laptop1440x900/dragLongRouteSuburbs/after/slowestMillis --> |
+| Zooming from the whole map to the streets, phone-sized | 12.3 <!-- claim: results/map-dark.json /drawing/phoneSizedProcessorSlowed4Times/zoomIn/before/middleMillis --> | 18.3 <!-- claim: results/map-dark.json /drawing/phoneSizedProcessorSlowed4Times/zoomIn/before/p95Millis --> | 28.2 <!-- claim: results/map-dark.json /drawing/phoneSizedProcessorSlowed4Times/zoomIn/before/slowestMillis --> | 1.3 <!-- claim: results/map-dark.json /drawing/phoneSizedProcessorSlowed4Times/zoomIn/after/middleMillis --> | 4.7 <!-- claim: results/map-dark.json /drawing/phoneSizedProcessorSlowed4Times/zoomIn/after/p95Millis --> | 12.1 <!-- claim: results/map-dark.json /drawing/phoneSizedProcessorSlowed4Times/zoomIn/after/slowestMillis --> |
+| Dragging among the streets, phone-sized | 0.9 <!-- claim: results/map-dark.json /drawing/phoneSizedProcessorSlowed4Times/dragStreets/before/middleMillis --> | 1.4 <!-- claim: results/map-dark.json /drawing/phoneSizedProcessorSlowed4Times/dragStreets/before/p95Millis --> | 1.8 <!-- claim: results/map-dark.json /drawing/phoneSizedProcessorSlowed4Times/dragStreets/before/slowestMillis --> | 0.8 <!-- claim: results/map-dark.json /drawing/phoneSizedProcessorSlowed4Times/dragStreets/after/middleMillis --> | 3.2 <!-- claim: results/map-dark.json /drawing/phoneSizedProcessorSlowed4Times/dragStreets/after/p95Millis --> | 4.3 <!-- claim: results/map-dark.json /drawing/phoneSizedProcessorSlowed4Times/dragStreets/after/slowestMillis --> |
+| Dragging the whole map with a long route, phone-sized | 3.4 <!-- claim: results/map-dark.json /drawing/phoneSizedProcessorSlowed4Times/dragLongRouteWholeMap/before/middleMillis --> | 4.3 <!-- claim: results/map-dark.json /drawing/phoneSizedProcessorSlowed4Times/dragLongRouteWholeMap/before/p95Millis --> | 4.4 <!-- claim: results/map-dark.json /drawing/phoneSizedProcessorSlowed4Times/dragLongRouteWholeMap/before/slowestMillis --> | 3.7 <!-- claim: results/map-dark.json /drawing/phoneSizedProcessorSlowed4Times/dragLongRouteWholeMap/after/middleMillis --> | 6.3 <!-- claim: results/map-dark.json /drawing/phoneSizedProcessorSlowed4Times/dragLongRouteWholeMap/after/p95Millis --> | 7.3 <!-- claim: results/map-dark.json /drawing/phoneSizedProcessorSlowed4Times/dragLongRouteWholeMap/after/slowestMillis --> |
+| Dragging the suburbs with a long route, phone-sized | 1.9 <!-- claim: results/map-dark.json /drawing/phoneSizedProcessorSlowed4Times/dragLongRouteSuburbs/before/middleMillis --> | 2.4 <!-- claim: results/map-dark.json /drawing/phoneSizedProcessorSlowed4Times/dragLongRouteSuburbs/before/p95Millis --> | 3 <!-- claim: results/map-dark.json /drawing/phoneSizedProcessorSlowed4Times/dragLongRouteSuburbs/before/slowestMillis --> | 2.1 <!-- claim: results/map-dark.json /drawing/phoneSizedProcessorSlowed4Times/dragLongRouteSuburbs/after/middleMillis --> | 4.5 <!-- claim: results/map-dark.json /drawing/phoneSizedProcessorSlowed4Times/dragLongRouteSuburbs/after/p95Millis --> | 6.9 <!-- claim: results/map-dark.json /drawing/phoneSizedProcessorSlowed4Times/dragLongRouteSuburbs/after/slowestMillis --> |
+
+- **Zooming is faster.** The new page draws about 110 frames where the old drew 40, some of them only to fade names, so the middles are not quite like for like. But even its p95,
+  3.1 <!-- claim: results/map-dark.json /drawing/laptop1440x900/zoomIn/after/p95Millis --> ms on the computer screen, is under the old middle, 6.8 <!-- claim: results/map-dark.json /drawing/laptop1440x900/zoomIn/before/middleMillis -->. The likely reason is that roads are no longer wobbled or drawn twice; I did not test that.
+- **Dragging takes about as long as before** in the middle frame, at most 0.3 ms longer. Its slower frames take longer than they did, probably the ones that look for new names, ten a second.
+- **No frame of the page's own code went over the limit** in these runs. An earlier pair of runs, before Adelaide's name was kept in the CBD with a route, had one frame of 22.7 ms while zooming in. I did not
+  find out why, and its file was replaced by these.
+- **One pause is outside these frames:** the first time the zoom nears the streets, unpacking their names took up to 45 <!-- claim: results/map-dark.json /drawing/namesFileReady/worstMillis --> ms, or 71 <!-- claim: results/map-dark.json /drawing/namesFileReady/worstSlowed4TimesMillis --> with the processor slowed 4 times.
+- **The first version was clearly slower** and was fixed before this: it looked through every name in every frame, at 4.2 <!-- claim: results/map-dark.json /drawing/searchedEveryFrame/dragStreetsMiddleMillis --> ms for the middle frame among the streets.
+- **Not measured:** a real phone, and the browser's own painting. The "phone-sized" rows are this Mac with Chrome asked to slow the processor 4 times.
+
+### Do the checks still pass?
+
+`./pfx verify --out results/verify-map-dark.json`: A* against Dijkstra differ on 0 <!-- claim: results/verify-map-dark.json /mismatches --> pairs, Dijkstra against the separate one on 0 <!-- claim: results/verify-map-dark.json /plainDijkstra/mismatches -->, and 0 <!-- claim: results/verify-map-dark.json /golden/failed --> golden routes
+are off. A* examined 22,961,444 <!-- claim: results/verify-map-dark.json /work/astarNodesExamined --> nodes, the same as before: the search has not changed.
+
+**Planted bugs,** the same 28 as before in three lists run at the same time:
+
+| List | Planted | Caught | Distinct code changes |
+|---|---|---|---|
+| 1 | 10 <!-- claim: results/planted-bugs-map-dark-1.json /planted --> | 10 <!-- claim: results/planted-bugs-map-dark-1.json /caught --> | 8 <!-- claim: results/planted-bugs-map-dark-1.json /distinctCodeChanges --> |
+| 2 | 9 <!-- claim: results/planted-bugs-map-dark-2.json /planted --> | 9 <!-- claim: results/planted-bugs-map-dark-2.json /caught --> | 8 <!-- claim: results/planted-bugs-map-dark-2.json /distinctCodeChanges --> |
+| 3 | 9 <!-- claim: results/planted-bugs-map-dark-3.json /planted --> | 9 <!-- claim: results/planted-bugs-map-dark-3.json /caught --> | 8 <!-- claim: results/planted-bugs-map-dark-3.json /distinctCodeChanges --> |
+
+**The page's own tests** were tried the same way on copies, by a throwaway script, with eight bugs: town names hidden by a route; every name kept with a route; names allowed
+over the route; 30 names on a computer; a name allowed back at once; names allowed to touch; the map drawn about 4.5 m out; and the old caution. All eight were
+caught, and the same tests passed with nothing broken. No result file was kept for these.

@@ -521,7 +521,8 @@ not change.
 # The map page
 
 Entries 39 to 50 were **approved on 2026-12-28.** Agrim has chosen Melbourne, a public GitHub Release for the
-map data and a A$10 spend cap. **The first pull request, the page and the service's public mode, is built;** entry 51 says what changed on the way.
+map data and a A$10 spend cap. **The first pull request, the page and the service's public mode, is built;** entry 51 says what changed on the way. Entries 52 to 56 are
+the dark map that replaced the first look, which Agrim approved from screenshots the same day.
 The second is not: nothing is deployed and no account exists. Sizes and memory come
 from throwaway scripts (`results/map-page-design.json`); what the build measured again is in `results/map-page-build.json`. Prices were read that day from Google's own pages.
 
@@ -538,6 +539,8 @@ from throwaway scripts (`results/map-page-design.json`); what the build measured
   - a public mode (entry 45), off unless `--public <page address>` is given.
 
 ## 40. The look
+**Replaced by entry 52,** except for phones, keyboards, the credit and building it plainly.
+
 - **Proposed:** black lines on white, drawn on a canvas from our own OpenStreetMap roads. Lines wobble slightly and big roads are drawn twice,
   like a pen going over them again. The wobble depends only on the place, so nothing shimmers as the map moves.
 - **Zoom:** motorways to secondary roads first, then tertiary roads, then every street. **The route is the only colour,** a strong red.
@@ -553,7 +556,8 @@ from throwaway scripts (`results/map-page-design.json`); what the build measured
   "The smart search (A*) checked 9,468 <!-- claim: results/map-page-design.json /exampleRoute/astarNodesExamined --> junctions. The basic one (Dijkstra) checked 50,886 <!-- claim: results/map-page-design.json /exampleRoute/dijkstraNodesExamined -->. Both find the same fastest time."
   The last sentence shows only when the two replies agree to the millisecond.
 - **"Try an example"** on the first card shows Victoria Square to Mount Barker in one click, or one key.
-- **Always beside the time:** "Ignores traffic, traffic lights and turn delays, so real trips take longer."
+- **Always beside the time:** "Ignores traffic, traffic lights and turn bans, so real trips take longer and some turns may not be allowed." (This
+  first said only that real trips take longer.)
 - **Two requests a route:** A* with the path, drawn at once, then Dijkstra for its count.
 - **"Junctions"** are the graph's nodes, which include a few dead ends.
 - **Messages:**
@@ -582,6 +586,7 @@ from throwaway scripts (`results/map-page-design.json`); what the build measured
   | Small streets | straight after | 473 <!-- claim: results/map-page-build.json /mapFiles/smallStreets/bytes /1e3 --> KB | 408 <!-- claim: results/map-page-build.json /mapFiles/smallStreets/gzipBytes /1e3 --> KB |
   | Names | with them | 19 <!-- claim: results/map-page-build.json /mapFiles/names/bytes /1e3 --> KB | 7 <!-- claim: results/map-page-build.json /mapFiles/names/gzipBytes /1e3 --> KB |
 
+- **The dark map adds** water, parks and street names (entries 53 and 55). The two road files are unchanged, byte for byte.
 - **Fast on a phone because** the map appears after the first file, and the browser keeps both for the next visit.
 - **Small because** lines are joined, points that matter by less than about 1.5 m are dropped, and each point is stored as its step from the last. The
   same roads as plain GeoJSON are 18.3 <!-- claim: results/map-page-design.json /mapFiles/plainGeoJson/bytes /1e6 --> MB, or 3.6 <!-- claim: results/map-page-design.json /mapFiles/plainGeoJson/gzipBytes /1e6 --> MB compressed.
@@ -752,10 +757,12 @@ Google's prices: [Cloud Run](https://cloud.google.com/run/pricing), [data sent](
 ## 50. Left out
 - Kubernetes, Terraform, other cloud providers, a search replay, ALT landmarks, user accounts and live traffic.
 - Address search, turn-by-turn directions, and links that carry a route, which would put coordinates in an address.
-- Water and parks: our data is roads only. (Names were left out here too, and added at Agrim's request: entry 51.)
+- Water and parks: our data is roads only. (Added since, at Agrim's request: entry 53. Names were left out here too, and added: entry 51.)
 - A domain name of its own, which costs money.
 
 ## 51. What building the page changed
+Entries 52 and 54 replace the first three points: the names, how they are placed, and the font.
+
 - **More names, at Agrim's request.** All the suburbs and towns appear with the streets, then 13 streets and 9 landmarks around the CBD. Positions are
   OpenStreetMap's, from the same day as the roads. The script picks the streets and landmarks from a short list in it.
 - **Names never overlap,** nor sit under the route or its ends. Each has a few spots to try, in a fixed order; if none is free it is left out until the
@@ -773,3 +780,55 @@ Google's prices: [Cloud Run](https://cloud.google.com/run/pricing), [data sent](
 - **The page's planted bugs are not in `planted-bugs.json`,** whose tests run through Maven. The page's tests run in Node, as a step of their own in CI.
 - **On this Mac the visitor's limit can be dodged** by sending a made-up `X-Forwarded-For`, because nothing in front of the service adds the true one.
   Behind Cloud Run the last entry should be Google's; entry 45 already says to test that before the link is shared.
+
+## 52. A dark map
+- **Chosen:** a deep navy background; plain, smooth roads, brighter and wider the bigger they are; one glowing cyan route; a rounded dark card. Dark only.
+- **Why:** the pencil look was hard to read at a glance. The aim is that someone understands the page within five seconds.
+- **No curves are added to make roads look smooth,** because that would move them. Points under 0.7 of a pixel apart are passed over; it was 3, which is
+  2.8 m at the closest zoom.
+- **The glow** is wide, faint strokes under the route, not the canvas's own blur, which I expected to be slower and did not measure.
+- **Font:** Inter 4.1, under the SIL Open Font License, which is beside it. Cut to plain letters and weights 400 to 700 it is 13.8 <!-- claim: results/map-dark.json /mapFiles/font/bytes /1e3 --> KB, not 880 <!-- claim: results/map-dark.json /mapFiles/font/wholeFontBytes /1e3 -->.
+  It was made with fonttools 4.60.1:
+
+  ```bash
+  fonttools varLib.instancer InterVariable.ttf wght=400:700 opsz=14 -o small.ttf
+  pyftsubset small.ttf --unicodes=20-7E,A9,2212,2026,2019,2014,B7 --layout-features=kern --flavor=woff2 --output-file=web/inter.woff2
+  ```
+
+## 53. Water and parks
+- **Chosen:** the sea, lakes and parks of at least 10 hectares, and the River Torrens, from OpenStreetMap as of the same instant as the roads. One file in the roads'
+  own format, 78 <!-- claim: results/map-dark.json /mapFiles/waterAndParks/bytes /1e3 --> KB, or 69 <!-- claim: results/map-dark.json /mapFiles/waterAndParks/gzipBytes /1e3 --> KB compressed. The goal was under 150.
+- **The sea is worked out from the coastline,** which OpenStreetMap draws with the water on its right. It reaches far past the roads, because a wide screen
+  shows beyond them. If the coast had a gap the script would stop rather than flood the land.
+- **Less exact than the roads:** these shapes may be about 5 m out, and the coast beyond the roads about 170 m.
+- **Left out:** water that is often dry, parks closed to the public, and golf courses, except the one in the Park Lands, which would leave a hole in them.
+- The map works without this file, so failing to load it is not shown as an error.
+
+## 54. Names that stay calm
+- **What shows:** eight towns on the whole map, then main suburbs, then all suburbs and main roads, then streets, written along them. Nine landmarks near the CBD stay from
+  the first look.
+- **Main suburbs were chosen by hand.** OpenStreetMap has no population for most suburbs. Modbury is not in its data as of that date, so it has no name here.
+- **Limits:** 12 names at once on a phone and 25 on a computer, at least 13 and 14 pixels high. Bigger places win. A phone on its side counts as a phone.
+- **Calm because** a name keeps its place on the map until it no longer fits; a new one needs more room to come in than to stay; none come in during a zoom; one
+  that has gone waits a second before it may return; and they fade.
+- **Never under anything:** a name that would meet the route, its ends, the card, a button or the credit goes at once instead of fading.
+- **With a route,** the towns stay at every zoom, Adelaide too (without one, its name gives way to its streets), and so do names near its ends; the rest go, so that the route is what you see. A name right at an end stands beside it. A name elsewhere is
+  never moved aside, even Adelaide's: where the route covers its spot, it goes.
+- **Alternative:** working out one fixed layout for each zoom, as before. It could not count what is on the screen, or keep clear of the card.
+
+## 55. Street names for the whole map
+- **Chosen:** from the roads already downloaded, the script finds the straight parts of each named street and keeps the middle, slope and length of each. The page writes a
+  name only where it fits, so nothing has to bend.
+- **Two files, loaded only when the zoom nears them:** main roads, 58 <!-- claim: results/map-dark.json /mapFiles/roadNames/bytes /1e3 --> KB (48 <!-- claim: results/map-dark.json /mapFiles/roadNames/gzipBytes /1e3 --> compressed), and all other streets, 474 <!-- claim: results/map-dark.json /mapFiles/streetNames/bytes /1e3 --> KB (317 <!-- claim: results/map-dark.json /mapFiles/streetNames/gzipBytes /1e3 --> compressed).
+- **Straight means** within 2.5 m at street level. Main roads also have looser spots, within 15 m, for the suburb view, where that is under 4 pixels.
+- **Limit:** a street too short or too winding for its name at the closest zoom has none.
+- **Alternatives:** the same as JSON was 1,022 KB; bending the letters along each street needs every street's shape a second time.
+
+## 56. Proof for the dark map
+- **Routes stay on the roads drawn:** a test asks the real service for 200 routes on the small graph and fails if any part is over 3 m from a drawn road. On the whole
+  map, 400 routes were at most 2.26 <!-- claim: results/map-dark.json /routesToRoadsDrawn/farthestMetres --> m away. CI cannot run that one, as the graph is not in Git.
+- **Names are checked as drawn.** The tests record the page's own calls to write text, in every frame, at six zooms and while dragging, on a computer and on a phone both
+  ways up: how many, how big, how clear, whether any overlap or are covered, and whether any jump or flicker.
+- **They found two faults while it was being built:** a name jumping along its street during a drag, and one blinking at the edge of the screen.
+- **Names in every frame made dragging slower,** 4.2 <!-- claim: results/map-dark.json /drawing/searchedEveryFrame/dragStreetsMiddleMillis --> ms against 1.0 <!-- claim: results/map-dark.json /drawing/laptop1440x900/dragStreets/before/middleMillis --> at street level. Now only names on the screen are checked in every frame, and new ones are looked for ten times a
+  second. The figures are in [MEASUREMENTS.md](MEASUREMENTS.md), the dark map.

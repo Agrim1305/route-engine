@@ -1,31 +1,34 @@
-@font-face { font-family: "Hand"; src: url("hand.woff2") format("woff2"); } /* Architects Daughter; see hand-licence.txt */
-:root { --ink: #111; --route: #e4002b; --hand: "Hand", cursive; }
+@font-face { font-family: "Inter"; src: url("inter.woff2") format("woff2"); font-weight: 400 700; } /* see inter-licence.txt */
+:root { color-scheme: dark; --land: #0a0f1c; --panel: #111a2d; --line: #26345a; --text: #f1f5ff; --quiet: #a9b6d3; --route: #22d3ee; }
 * { box-sizing: border-box; }
-html, body { height: 100%; margin: 0; overflow: hidden; background: #fff; color: var(--ink);
-  font: 15px/1.4 system-ui, sans-serif; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: var(--land); color: var(--text);
+  font: 15px/1.45 "Inter", system-ui, sans-serif; }
 canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; outline: none; }
-canvas:focus-visible { box-shadow: inset 0 0 0 3px var(--ink); }
+canvas:focus-visible { box-shadow: inset 0 0 0 3px var(--route); }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-/* Uneven corners, so that the boxes look drawn too. */
-.card, button { background: #fff; border: 2px solid var(--ink); border-radius: 15px 9px 17px 8px / 9px 16px 8px 15px; }
-.card { position: fixed; left: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); width: 360px; padding: 12px 16px 14px; }
-.card p { margin: 0; }
-h1, .answer, .card button { -webkit-text-stroke: 0.4px; } /* a slightly heavier pen */
-h1 { margin: 0 0 4px; font: 19px/1.2 var(--hand); }
+.card, .buttons button { background: var(--panel); border: 1px solid var(--line); box-shadow: 0 8px 28px #0008; }
+.card { position: fixed; left: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); width: 360px; padding: 16px 18px 18px;
+  border-radius: 16px; }
+.card p { margin: 0; color: var(--quiet); }
+h1 { margin: 0 0 4px; font-size: 17px; line-height: 1.3; font-weight: 600; }
 #found { margin-top: 6px; }
 #found[hidden], button[hidden] { display: none; }
-.answer { font: 20px/1.2 var(--hand); }
-.answer strong { font-size: 32px; font-weight: 400; color: var(--route); }
-#distance { font: 600 18px/1.2 system-ui, sans-serif; } /* the handwriting's decimal point is too easy to miss */
-.caution { margin: 2px 0 8px !important; }
-button { min-width: 44px; min-height: 44px; font: 17px/1 var(--hand); color: var(--ink); cursor: pointer; }
-@media (hover: hover) { button:hover { background: var(--ink); color: #fff; } } /* a finger would leave it black */
-button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-#again, #example { margin-top: 10px; padding: 0 16px; }
+.card .answer { font-size: 18px; line-height: 1.2; font-weight: 600; color: var(--text); }
+.answer strong { font-size: 34px; font-weight: 700; letter-spacing: -0.02em; color: var(--route); }
+.card .caution { margin: 6px 0 8px; }
+button { min-width: 44px; min-height: 44px; border: 0; border-radius: 12px; font: 600 15px/1 "Inter", system-ui, sans-serif;
+  color: var(--text); cursor: pointer; }
+#again, #example { margin-top: 14px; padding: 0 18px; background: var(--route); color: #04202a; }
+@media (hover: hover) { /* a finger would leave it lit */
+  .buttons button:hover { background: #1c2947; }
+  .card button:hover { background: #67e3f5; }
+}
+button:focus-visible, a:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
 .buttons { position: fixed; top: calc(16px + env(safe-area-inset-top)); right: 16px; display: grid; gap: 8px; }
-.buttons button { font: 28px/1 system-ui, sans-serif; }
-footer { position: fixed; right: 0; bottom: 0; padding: 3px 8px calc(3px + env(safe-area-inset-bottom)); background: #fff; font-size: 12px; }
+.buttons button { font-size: 24px; font-weight: 500; }
+footer { position: fixed; right: 0; bottom: 0; padding: 3px 8px calc(3px + env(safe-area-inset-bottom)); font-size: 12px;
+  color: var(--quiet); background: var(--land); border-top-left-radius: 8px; }
 a { color: inherit; }
 
 /* Where Enter would pick, shown only to people using the keyboard. */
@@ -35,7 +38,7 @@ a { color: inherit; }
 canvas:focus-visible ~ #aim { display: block; }
 
 @media (max-width: 600px) {
-  .card { left: 8px; right: 8px; bottom: calc(26px + env(safe-area-inset-bottom)); width: auto; padding: 8px 14px 10px; }
+  .card { left: 8px; right: 8px; bottom: calc(26px + env(safe-area-inset-bottom)); width: auto; padding: 14px 16px 16px; }
   .card:has(#found:not([hidden])) h1 { display: none; } /* room for the map */
   .buttons { right: 8px; }
 }

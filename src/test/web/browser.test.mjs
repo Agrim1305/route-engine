@@ -73,7 +73,7 @@ const found = (more = {}) => form => [200, {millis: 1352000, seconds: 1352, mete
   nodesExamined: form.algorithm === 'astar' ? 9468 : 50886, path: [point(form.from), point(form.to)], ...more}];
 
 /** Opens the page in a tab of its own, with what it takes to use and watch it. */
-async function open(url, {width = 1200, height = 800, touch = false} = {}) {
+async function open(url, {width = 1200, height = 800, touch = false, watched = false} = {}) {
   const tab = await (await fetch(`http://${chrome}/json/new?about:blank`, {method: 'PUT'})).json();
   const socket = new WebSocket(tab.webSocketDebuggerUrl);
   await new Promise(resolve => { socket.onopen = resolve; });
@@ -140,6 +140,7 @@ async function open(url, {width = 1200, height = 800, touch = false} = {}) {
   await send('Emulation.setTouchEmulationEnabled', {enabled: touch, maxTouchPoints: 5});
   await send('Emulation.setFocusEmulationEnabled', {enabled: true});
   await send('Page.enable');
+  if (watched) await send('Page.addScriptToEvaluateOnNewDocument', {source: `(${watchNames})()`});
   await send('Page.navigate', {url});
   await page.until('Pick a start');
   await eventually(() => page.urls.some(each => each.endsWith('/names.json')), 'loaded the names');
@@ -181,11 +182,11 @@ test('two clicks give a route from the real service', async () => {
   assert.ok(from[0] - to[0] < 0.02, 'zoomed in');
   const text = await page.until('Both find the same fastest time.');
   assert.match(text, /\d+ min \d+\.\d km/);
-  assert.match(text, /Ignores traffic, traffic lights and turn delays, so real trips take longer\./);
+  assert.match(text, /Ignores traffic, traffic lights and turn bans, so real trips take longer and some turns may not be allowed\./);
   assert.deepEqual(page.asked.slice(-2).map(({algorithm, path}) => [algorithm, path]), [['astar', 'true'], ['dijkstra', 'false']]);
   assert.ok(page.urls.every(url => url.startsWith(origin) || url === `${address}/route`), `${page.urls}`);
   assert.equal(await page.run('document.cookie + localStorage.length + sessionStorage.length'), '00');
-  assert.equal(await page.run("document.fonts.check('16px Hand') && [...document.fonts].every(f => f.status === 'loaded')"), true);
+  assert.equal(await page.run("document.fonts.check('16px Inter') && [...document.fonts].every(f => f.status === 'loaded')"), true);
   assert.deepEqual(page.problems, []);
 });
 
@@ -322,4 +323,211 @@ test('gives up on a server that never answers, and leaves the map working', asyn
   await page.until('The route server is not answering. The map still works; try again later.', 32000);
   await page.run("document.getElementById('again').click()");
   await page.until('Pick a start on the map.');
+});
+
+/** Runs in the page before anything else: keeps the names written on the canvas in each frame, just as they were written. */
+function watchNames() {
+  window.frames_ = [];
+  const {fillRect, fillText} = CanvasRenderingContext2D.prototype;
+  CanvasRenderingContext2D.prototype.fillRect = function (...box) { // each frame begins by painting the land
+    window.frames_.push([]);
+    return fillRect.apply(this, box);
+  };
+  CanvasRenderingContext2D.prototype.fillText = function (text, ...at) {
+    const {a, b, e, f} = this.getTransform();
+    window.frames_.at(-1).push({text, when: document.timeline.currentTime, x: e / devicePixelRatio, y: f / devicePixelRatio, angle: Math.atan2(b, a),
+      width: this.measureText(text).width, size: parseFloat(this.font.match(/([\d.]+)px/)[1]), ink: this.fillStyle, solid: this.globalAlpha});
+    return fillText.call(this, text, ...at);
+  };
+}
+
+/** The corners of a name, letters only, and whether two such shapes meet: they do unless a side of one parts them. */
+const corners = ({x, y, angle, width, size}) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => {
+  const [along, across] = [i * width / 2, j * size / 2];
+  return [x + along * Math.cos(angle) - across * Math.sin(angle), y + along * Math.sin(angle) + across * Math.cos(angle)];
+});
+const meet = (some, others) => [some, others].every(shape => shape.every(([x, y], i) => {
+  const [nx, ny] = shape[(i + 1) % shape.length];
+  const along = points => points.map(([px, py]) => (px - x) * (ny - y) - (py - y) * (nx - x));
+  const [a, b] = [along(some), along(others)];
+  return Math.min(...a) < Math.max(...b) && Math.min(...b) < Math.max(...a);
+}));
+/** WCAG's contrast between a name's colour, #rrggbb, and the dark edge drawn round it. */
+const contrast = (ink, edge = '#0a0f1c') => {
+  const light = colour => [1, 3, 5].map(i => parseInt(colour.slice(i, i + 2), 16) / 255)
+    .map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+  return (light(ink) + 0.05) / (light(edge) + 0.05);
+};
+
+const screens = [{what: 'computer', width: 1440, height: 900, touch: false, most: 25, least: 14},
+  {what: 'phone', width: 390, height: 844, touch: true, most: 12, least: 13},
+  {what: 'phone on its side', width: 844, height: 390, touch: true, most: 12, least: 13}];
+const TOWNS = ['Adelaide', 'Gawler', 'Glenelg', 'Morphett Vale', 'Mount Barker', 'Salisbury', 'Strathalbyn', 'Willunga'];
+const frames = page => page.run('frames_.splice(0, frames_.length - 1).concat([structuredClone(frames_.at(-1))])');
+
+/** Checks every frame since the last check, and gives the names in the newest. */
+async function checkNames(page, {what, most, least}, stage, route = []) {
+  const panels = await page.run(`[...document.querySelectorAll('.card, .buttons button, footer')].map(e => e.getBoundingClientRect())
+    .map(({left, top, right, bottom}) => [[left, top], [right, top], [right, bottom], [left, bottom]])`);
+  const all = await frames(page);
+  for (const names of all) {
+    const at = `${what}, ${stage}: ${names.map(({text}) => text)}`;
+    assert.ok(names.length <= most, `${names.length} names on a ${at}`);
+    const shapes = names.map(corners);
+    names.forEach(({text, size, ink}, i) => {
+      assert.ok(size >= least, `${text} is ${size} px on a ${at}`);
+      assert.ok(contrast(ink) >= 7, `${text} is faint on a ${at}`);
+      for (let j = 0; j < i; j++) assert.ok(!meet(shapes[i], shapes[j]), `${text} overlaps ${names[j].text} on a ${at}`);
+      for (const other of [...panels, ...route]) assert.ok(!meet(shapes[i], other), `${text} is under something on a ${at}`);
+    });
+  }
+  return all;
+}
+
+const wheel = async (page, [x, y], by, steps = 8) => {
+  for (let i = 0; i < steps; i++) {
+    await page.mouse('mouseWheel', x, y, {deltaX: 0, deltaY: -Math.log(by) / steps / 0.0025, button: 'none'});
+    await sleep(25);
+  }
+};
+const settled = () => sleep(800); // new names wait for the zoom to stop, and then take a moment to come in
+
+// One at a time: on CI, tabs open together were drawn so slowly that a zoom took many seconds.
+for (const kind of screens) {
+  test(`names on a ${kind.what} are few, readable and clear at every zoom, and do not flicker`, async () => {
+    const page = await stubbed(found(), {...kind, watched: true});
+    const step = async (stage, act) => {
+      await act();
+      return checkNames(page, kind, stage);
+    };
+    let last = (await step('the whole map', settled)).at(-1);
+    const texts = names => names.map(({text}) => text);
+    assert.ok(texts(last).filter(text => text !== 'Gulf St Vincent').every(text => TOWNS.includes(text)), texts(last).join());
+    if (kind.what === 'computer') assert.deepEqual(texts(last).toSorted(), [...TOWNS, 'Gulf St Vincent'].toSorted());
+    assert.ok(!page.urls.some(url => url.endsWith('-names.bin')), 'street names are not loaded before they are needed');
+
+    const {x, y} = last.find(({text}) => text === 'Adelaide');
+    for (const [stage, by] of [['main suburbs', 2.5], ['suburbs', 2.6], ['inner suburbs', 2], ['streets', 2.8], ['closest', 4]]) {
+      once(await step(`${stage}, zooming in`, () => wheel(page, [x, y], by)), stage);
+      last = (await step(stage, settled)).at(-1);
+      assert.ok(last.length >= 3, `only ${texts(last)} at ${stage}`);
+      if (process.env.COUNTS) console.log(kind.what, stage, last.length, texts(last).join());
+    }
+    assert.ok(page.urls.some(url => url.endsWith('/street-names.bin')));
+    assert.ok(last.some(({angle}) => Math.abs(angle) > 0.01), 'names are written along the streets');
+
+    for (const [stage, out] of [['streets', 4], ['suburbs', 4]]) {
+      once(await step(`${stage}, zooming out`, () => wheel(page, [x, y], 1 / out)), stage);
+      await step(stage, settled);
+      const [cx, cy] = [kind.width / 2, kind.height / 3];
+      const moves = await step(`${stage}, dragging`, async () => {
+        await page.mouse('mousePressed', cx, cy);
+        for (let i = 1; i <= 40; i++) {
+          await page.mouse('mouseMoved', cx - i * 4, cy + i * 2, {buttons: 1});
+          await sleep(16);
+        }
+        await page.mouse('mouseReleased', cx - 160, cy + 80);
+      });
+      together(moves, stage);
+      last = (await step(stage, settled)).at(-1);
+    }
+  });
+}
+
+/** While zooming, a name that goes does not come back within a second. By the page's own clock, as CI can take seconds over a zoom. */
+function once(all, stage) {
+  const seen = new Map();
+  let before = new Set();
+  for (const names of all) {
+    const now = new Set(names.map(({text}) => text));
+    for (const {text, when} of names) {
+      const away = when - seen.get(text);
+      assert.ok(before.has(text) || !(away < 1000), `${text} flickered at ${stage}, away for ${away} ms`);
+      seen.set(text, when);
+    }
+    before = now;
+  }
+}
+
+/** While dragging, every name moves just as the map does, and none flickers. */
+function together(all, stage) {
+  let [dx, dy] = [0, 0]; // how far the map has moved
+  let before = [];
+  for (const names of all) {
+    const moves = names.flatMap(name => before.filter(({text}) => text === name.text).map(was => [name.x - was.x, name.y - was.y, name.text]));
+    for (const [x, y, text] of moves) near([x, y], moves[0].slice(0, 2), 0.01, `${text} jumped at ${stage}`);
+    if (moves.length) [dx, dy] = [dx + moves[0][0], dy + moves[0][1]];
+    before = names;
+  }
+  once(all, stage);
+  assert.ok(Math.abs(dx + 160) < 9 && Math.abs(dy - 80) < 9, `the names came along: ${dx}, ${dy}`);
+}
+
+test('with a route, names near its ends stay clear of it and the others go', async () => {
+  for (const kind of screens.slice(0, 2)) {
+    const page = await stubbed(found(), {...kind, watched: true});
+    await settled();
+    const {x, y} = (await frames(page)).at(-1).find(({text}) => text === 'Adelaide');
+    await wheel(page, [x, y], 7);
+    await settled();
+    const before = (await frames(page)).at(-1);
+    const [a, b] = [[x, y - 60], [x + 120, y + 60]];
+    await page.places(a, b);
+    await page.until('Both find the same fastest time.');
+    await sleep(1500); // the route draws itself and the names settle
+    await frames(page);
+    await page.mouse('mouseMoved', 5, 5, {button: 'none'});
+    await page.run("dispatchEvent(new Event('resize'))"); // asks for one more frame
+    await sleep(200);
+    const [nx, ny] = [-(b[1] - a[1]), b[0] - a[0]].map(v => v / Math.hypot(b[0] - a[0], b[1] - a[1]) * 3);
+    const line = [[a[0] + nx, a[1] + ny], [b[0] + nx, b[1] + ny], [b[0] - nx, b[1] - ny], [a[0] - nx, a[1] - ny]];
+    const names = (await checkNames(page, kind, 'a route', [line])).at(-1);
+    assert.ok(names.length >= 1, 'some names stay');
+    for (const name of names.filter(({text}) => !TOWNS.includes(text))) {
+      assert.ok([a, b].some(end => Math.hypot(name.x - end[0], name.y - end[1]) < 300), `${name.text} is far from both ends`);
+      const was = before.find(({text}) => text === name.text);
+      if (was && [a, b].every(end => Math.hypot(was.x - end[0], was.y - end[1]) > 40) && !name.angle && !was.angle) {
+        near([name.x, name.y], [was.x, was.y], 0.01, `${name.text} moved off its place`);
+      }
+    }
+  }
+});
+
+test('with a route, the main towns stay where they were unless they would touch it', async () => {
+  const page = await stubbed(found(), {...screens[0], watched: true});
+  await settled();
+  const before = (await frames(page)).at(-1);
+  const at = Object.fromEntries(before.map(({text, x, y}) => [text, [x, y]]));
+  const show = async (a, b) => {
+    await page.places(a, b);
+    await page.until('Both find the same fastest time.');
+    await sleep(2200); // the route draws itself, and a name that moved has had its rest
+    await frames(page);
+    await page.run("dispatchEvent(new Event('resize'))"); // asks for one more frame
+    await sleep(200);
+    return (await checkNames(page, screens[0], 'a route past towns')).at(-1);
+  };
+  const [adelaide, barker, salisbury] = [at.Adelaide, at['Mount Barker'], at.Salisbury];
+  const names = await show(adelaide, barker);
+  assert.deepEqual(names.map(({text}) => text).sort(), TOWNS, 'every town, and nothing else this far out');
+  for (const {text, x, y} of names) {
+    if (text !== 'Adelaide' && text !== 'Mount Barker') near([x, y], at[text], 0.01, `${text} moved`);
+  }
+  // Straight through Salisbury, whose name has nowhere to go, from well above it to well below.
+  const past = await show([salisbury[0], salisbury[1] - 60], [salisbury[0], salisbury[1] + 60]);
+  assert.deepEqual(past.map(({text}) => text).sort(), TOWNS.filter(text => text !== 'Salisbury'));
+
+  // Among the streets too, where Adelaide's own name otherwise gives way to theirs.
+  await page.run("document.getElementById('again').click()");
+  const held = adelaide.map(Math.floor); // the wheel turns about a whole pixel
+  await wheel(page, held, 40, 16);
+  await settled();
+  assert.ok(!(await frames(page)).at(-1).some(({text}) => text === 'Adelaide'), 'the streets are named instead');
+  const [x, y] = adelaide.map((v, i) => held[i] + (v - held[i]) * 40);
+  const beside = await show([x + 150, y - 200], [x + 250, y + 150]);
+  const city = beside.find(({text}) => text === 'Adelaide');
+  assert.ok(city, `Adelaide is named beside a route in the CBD, not only ${beside.map(({text}) => text)}`);
+  near([city.x, city.y], [x, y], 0.1, 'Adelaide is off its place');
+  const over = await show([x - 150, y], [x + 150, y]);
+  assert.ok(!over.some(({text}) => text === 'Adelaide'), 'but not under one');
 });

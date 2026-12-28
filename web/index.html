@@ -6,10 +6,11 @@
 <title>Fastest drive in Greater Adelaide</title>
 <meta name="description" content="Click two places in Greater Adelaide to see the fastest drive between them.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' http://127.0.0.1:8080; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#0a0f1c">
 <meta name="referrer" content="no-referrer">
 <meta name="route-service" content="http://127.0.0.1:8080">
 <link rel="icon" href="icon.svg">
-<link rel="preload" href="hand.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="map.css">
 <script type="module" src="map.js"></script>
 </head>
@@ -28,7 +29,7 @@
     <p id="say">Pick a start on the map.</p>
     <div id="found" hidden>
       <p class="answer"><strong id="time"></strong> <span id="distance"></span></p>
-      <p class="caution">Ignores traffic, traffic lights and turn delays, so real trips take longer.</p>
+      <p class="caution">Ignores traffic, traffic lights and turn bans, so real trips take longer and some turns may not be allowed.</p>
       <p id="work"></p>
     </div>
   </div>
