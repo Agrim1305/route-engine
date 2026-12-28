@@ -7,7 +7,7 @@ import {join} from 'node:path';
 import test from 'node:test';
 import {Names, boxes, crosses, touch} from '../../../web/names.js';
 import {BOX, inBox, readRoads, readStreets, toDegrees, toSteps} from '../../../web/roads.js';
-import {duration, distance, refusal, work} from '../../../web/messages.js';
+import {duration, distance, mayPass, refusal, tenths, verdict} from '../../../web/messages.js';
 
 const web = new URL('../../../web/', import.meta.url);
 const read = file => new Uint8Array(readFileSync(new URL(file, web)));
@@ -136,12 +136,22 @@ test('says what happened in plain words', () => {
   }
   assert.deepEqual([5, 89, 91, 3569, 3571, 7260].map(duration), ['1 min', '1 min', '2 min', '59 min', '1 h 0 min', '2 h 1 min']);
   assert.equal(distance(32461), '32.5 km');
+  assert.deepEqual([3, 10, 242].map(tenths), ['300 m', '1.0 km', '24.2 km']);
+  assert.deepEqual(['busy', 'visitor_limit', 'rate_limit', 'daily_limit', 'no_route', 'no_road_nearby'].map(mayPass), [true, true, true, false, false, false]);
+});
+
+test('says what the two searches show, and no more', () => {
   const smart = {nodesExamined: 959, millis: 240123};
-  assert.equal(work(smart), 'The smart search (A*) checked 959 junctions.');
-  assert.equal(work(smart, {nodesExamined: 2624, millis: 240123}), 'The smart search (A*) checked 959 junctions. '
-    + 'The basic one (Dijkstra) checked 2,624. Both find the same fastest time.');
-  assert.equal(work(smart, {nodesExamined: 2624, millis: 240124}), 'The smart search (A*) checked 959 junctions. '
-    + 'The basic one (Dijkstra) checked 2,624.', 'not said when it is not so');
+  const said = basic => verdict(smart, basic).replaceAll('\u00a0', ' ');
+  assert.equal(said({nodesExamined: 2624, millis: 240123}), 'Both searches found the same fastest time. A* checked 2.7 times fewer junctions.');
+  assert.equal(said({nodesExamined: 500, millis: 240123}), 'Both searches found the same fastest time. This time A* checked 1.9 times more junctions.');
+  assert.equal(said({nodesExamined: 960, millis: 240123}), 'Both searches found the same fastest time. They checked about as many junctions.');
+  assert.equal(said({nodesExamined: 2624, millis: 240124}),
+    'The two searches disagree: A* found 240.123 seconds and Dijkstra 240.124. That should not happen.', 'not said when it is not so');
+  assert.match(said(null), /could not be checked/);
+  for (const basic of [null, smart, {nodesExamined: 2624, millis: 240123}, {nodesExamined: 2, millis: 1}]) {
+    assert.ok(!verdict(smart, basic).includes('A* '), 'A* is never left alone at the end of a line');
+  }
 });
 
 test('every name can be written with the letters in the font', () => {

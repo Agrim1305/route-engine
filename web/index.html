@@ -2,40 +2,86 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fastest drive in Greater Adelaide</title>
-<meta name="description" content="Click two places in Greater Adelaide to see the fastest drive between them.">
+<meta name="description" content="A route engine for Greater Adelaide. Choose two places to see the fastest drive between them, and how two searches found it.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' http://127.0.0.1:8080; base-uri 'none'; form-action 'none'">
-<meta name="theme-color" content="#0a0f1c">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f3f4f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161a19" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="no-referrer">
 <meta name="route-service" content="http://127.0.0.1:8080">
 <link rel="icon" href="icon.svg">
-<link rel="preload" href="inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="overpass.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="map.css">
 <script type="module" src="map.js"></script>
 </head>
 <body>
-<canvas id="map" tabindex="0" role="application" aria-describedby="help"
-  aria-label="Map of Greater Adelaide's roads"></canvas>
+<canvas id="map" tabindex="0" role="application" aria-label="Map of Greater Adelaide's roads" aria-describedby="help"></canvas>
 <p id="help" class="unseen">Arrow keys move the map, plus and minus zoom, and Enter picks the place in the middle.</p>
 <div id="aim" aria-hidden="true"></div>
-<div class="buttons">
-  <button id="in" type="button" aria-label="Zoom in">+</button>
-  <button id="out" type="button" aria-label="Zoom out">&minus;</button>
-</div>
-<main class="card">
+
+<!-- The icons are Phosphor's: see phosphor-licence.txt. -->
+<main id="panel" class="glass">
+  <button id="grip" type="button" aria-label="Show more or less" aria-expanded="false" aria-controls="more"></button>
   <h1>Fastest drive in Greater Adelaide</h1>
-  <div role="status">
-    <p id="say">Pick a start on the map.</p>
-    <div id="found" hidden>
-      <p class="answer"><strong id="time"></strong> <span id="distance"></span></p>
-      <p class="caution">Ignores traffic, traffic lights and turn bans, so real trips take longer and some turns may not be allowed.</p>
-      <p id="work"></p>
+  <div class="ends">
+    <div>
+      <div class="end">
+        <i></i><label for="from">From</label>
+        <input id="from" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Suburb, street or place"
+          role="combobox" aria-expanded="false" aria-controls="list" aria-autocomplete="list">
+      </div>
+      <div class="end">
+        <i></i><label for="to">To</label>
+        <input id="to" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Suburb, street or place"
+          role="combobox" aria-expanded="false" aria-controls="list" aria-autocomplete="list">
+      </div>
     </div>
+    <button id="swap" type="button" aria-label="Swap start and end"><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M120.49,167.51a12,12,0,0,1,0,17l-32,32a12,12,0,0,1-17,0l-32-32a12,12,0,1,1,17-17L68,179V48a12,12,0,0,1,24,0V179l11.51-11.52A12,12,0,0,1,120.49,167.51Zm96-96-32-32a12,12,0,0,0-17,0l-32,32a12,12,0,0,0,17,17L164,77V208a12,12,0,0,0,24,0V77l11.51,11.52a12,12,0,0,0,17-17Z"/></svg></button>
   </div>
-  <button id="example" type="button">Try an example</button>
-  <button id="again" type="button" hidden>Start again</button>
+  <ul id="list" role="listbox" aria-label="Places" hidden></ul>
+  <p id="say" role="status">Loading the map…</p>
+  <button id="retry" type="button" hidden>Try again</button>
+  <div id="trips" hidden></div>
+  <section id="answer" aria-label="Route" hidden>
+    <p id="saved" class="note" hidden>Saved example. Change an end for a live route.</p>
+    <p class="time"><strong id="time"></strong> <span id="distance"></span></p>
+    <div id="ribbon" aria-hidden="true"></div>
+    <p id="verdict"></p>
+    <button id="follow" type="button">Follow the drive</button>
+    <p class="note">Doesn't know about traffic, lights or turn bans, so allow extra time and obey the signs.</p>
+    <div id="more">
+      <h2>Junctions checked</h2>
+      <div class="lane"><span>Smart search (A*)</span><b id="smart"></b><i id="smartBar"></i></div>
+      <div class="lane"><span>Basic search (Dijkstra)</span><b id="basic"></b><i id="basicBar"></i></div>
+      <h2>Main roads</h2>
+      <ol id="roads"></ol>
+    </div>
+  </section>
+  <nav aria-label="About this project">
+    <a href="https://github.com/Agrim1305/route-engine#load-test">How it's tested</a>
+    <a href="https://github.com/Agrim1305/route-engine">Code</a>
+  </nav>
 </main>
+
+<div id="zoom" class="glass">
+  <button id="in" type="button" aria-label="Zoom in"><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M228,128a12,12,0,0,1-12,12H140v76a12,12,0,0,1-24,0V140H40a12,12,0,0,1,0-24h76V40a12,12,0,0,1,24,0v76h76A12,12,0,0,1,228,128Z"/></svg></button>
+  <button id="out" type="button" aria-label="Zoom out"><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M228,128a12,12,0,0,1-12,12H40a12,12,0,0,1,0-24H216A12,12,0,0,1,228,128Z"/></svg></button>
+</div>
+
+<section id="drive" class="glass" aria-label="Following the route">
+  <button id="view" type="button">See the whole route</button>
+  <div id="speeds" role="group" aria-labelledby="speedsName" hidden><span id="speedsName">Playback speed</span></div>
+  <div id="road" aria-live="polite"></div>
+  <div id="left"></div>
+  <div class="keys">
+    <button id="speed" type="button" aria-expanded="false" aria-controls="speeds"></button>
+    <button id="pause" type="button" aria-label="Pause"><svg id="pauseIcon" viewBox="0 0 256 256" aria-hidden="true"><path d="M200,28H160a20,20,0,0,0-20,20V208a20,20,0,0,0,20,20h40a20,20,0,0,0,20-20V48A20,20,0,0,0,200,28Zm-4,176H164V52h32ZM96,28H56A20,20,0,0,0,36,48V208a20,20,0,0,0,20,20H96a20,20,0,0,0,20-20V48A20,20,0,0,0,96,28ZM92,204H60V52H92Z"/></svg><svg id="playIcon" viewBox="0 0 256 256" aria-hidden="true"><path d="M234.49,111.07,90.41,22.94A20,20,0,0,0,60,39.87V216.13a20,20,0,0,0,30.41,16.93l144.08-88.13a19.82,19.82,0,0,0,0-33.86ZM84,208.85V47.15L216.16,128Z"/></svg></button>
+    <button id="stop" type="button" aria-label="Stop following"><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z"/></svg></button>
+  </div>
+  <div id="bar" aria-hidden="true"><i></i></div>
+</section>
 <footer>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</footer>
 </body>
 </html>
