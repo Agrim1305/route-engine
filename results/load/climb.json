@@ -1,0 +1,155 @@
+{
+  "part": "climb",
+  "commit": "0f5434859e9e81d29946594e0985b4349f882c3f",
+  "astar": {
+    "middle": {
+      "top": 1800,
+      "stoppedBy": "failures",
+      "latencyMillis": {
+        "p50": 2.86575,
+        "p95": 7.41725,
+        "p99": 10.000945,
+        "max": 21.249583
+      },
+      "heat": {
+        "perSecond": 1000,
+        "slowerPercent": -0.1190244633638482,
+        "affected": false
+      }
+    },
+    "lowestTop": 1800,
+    "highestTop": 1800,
+    "runs": [
+      {
+        "top": 1800,
+        "stoppedBy": "failures",
+        "latencyMillis": {
+          "p50": 3.107722,
+          "p95": 8.088958,
+          "p99": 11.219458,
+          "max": 19.656487
+        },
+        "heat": {
+          "perSecond": 1000,
+          "slowerPercent": 0.3444990104815471,
+          "affected": false
+        }
+      },
+      {
+        "top": 1800,
+        "stoppedBy": "failures",
+        "latencyMillis": {
+          "p50": 2.86575,
+          "p95": 7.41725,
+          "p99": 10.000945,
+          "max": 21.249583
+        },
+        "heat": {
+          "perSecond": 1000,
+          "slowerPercent": -0.1190244633638482,
+          "affected": false
+        }
+      },
+      {
+        "top": 1800,
+        "stoppedBy": "failures",
+        "latencyMillis": {
+          "p50": 2.689167,
+          "p95": 6.54907,
+          "p99": 8.083348,
+          "max": 15.171946
+        },
+        "heat": {
+          "perSecond": 1000,
+          "slowerPercent": 0.019935347400301673,
+          "affected": false
+        }
+      }
+    ]
+  },
+  "dijkstra": {
+    "middle": {
+      "top": 1200,
+      "stoppedBy": "failures",
+      "latencyMillis": {
+        "p50": 3.188459,
+        "p95": 5.818001,
+        "p99": 6.750584,
+        "max": 10.459
+      },
+      "heat": {
+        "perSecond": 1000,
+        "slowerPercent": 5.73350579512355,
+        "affected": false
+      }
+    },
+    "lowestTop": 1200,
+    "highestTop": 1200,
+    "runs": [
+      {
+        "top": 1200,
+        "stoppedBy": "client",
+        "latencyMillis": {
+          "p50": 3.171958,
+          "p95": 5.765291,
+          "p99": 6.748542,
+          "max": 10.778292
+        },
+        "heat": {
+          "perSecond": 1000,
+          "slowerPercent": 6.675212892592253,
+          "affected": false
+        }
+      },
+      {
+        "top": 1200,
+        "stoppedBy": "failures",
+        "latencyMillis": {
+          "p50": 3.139583,
+          "p95": 5.731125,
+          "p99": 6.792333,
+          "max": 165.700417
+        },
+        "heat": {
+          "perSecond": 1000,
+          "slowerPercent": 4.876763807178364,
+          "affected": false
+        }
+      },
+      {
+        "top": 1200,
+        "stoppedBy": "failures",
+        "latencyMillis": {
+          "p50": 3.188459,
+          "p95": 5.818001,
+          "p99": 6.750584,
+          "max": 10.459
+        },
+        "heat": {
+          "perSecond": 1000,
+          "slowerPercent": 5.73350579512355,
+          "affected": false
+        }
+      }
+    ]
+  },
+  "highestRateAllPassed": {
+    "perSecond": 1200,
+    "p99ByRun": {
+      "astar": [
+        5.411126,
+        5.273875,
+        5.275792
+      ],
+      "dijkstra": [
+        6.748542,
+        6.792333,
+        6.750584
+      ]
+    }
+  },
+  "default": "astar",
+  "why": "the top rates overlap; it has the lower p99 at the highest rate all runs passed",
+  "clientManagedMoreOnHealth": true,
+  "ok": true
+}

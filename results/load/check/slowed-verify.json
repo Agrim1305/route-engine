@@ -1,0 +1,38 @@
+{
+  "run" : {
+    "command" : "pfx verify --graph /Users/Agrim/Developer/projects/route-engine/data/adelaide.graph --pairs 1000 --seed 1 --golden golden/adelaide.json --out /Users/Agrim/Developer/projects/route-engine/results/load/check/slowed-verify.json",
+    "date" : "2026-12-27T22:22:09Z",
+    "commit" : "unknown",
+    "dirty" : true,
+    "machine" : "Apple M4, 4 performance + 6 efficiency cores, 16 GiB, macOS 27.3.1",
+    "jdk" : "25.0.4.1+1-LTS Eclipse Adoptium",
+    "jvmFlags" : [ ],
+    "power" : "Now drawing from 'AC Power'",
+    "loadAverage" : "{ 1.64 2.38 3.14 }"
+  },
+  "graphSha256" : "bfe3992f6be3de3cf8bc9a19a9ce297df762b3d6ebc7988127f0b8f54b44c06f",
+  "seed" : 1,
+  "pairs" : 1000,
+  "sameEdgePairs" : 100,
+  "mismatches" : 0,
+  "plainDijkstra" : {
+    "pairs" : 150,
+    "mismatches" : 0
+  },
+  "golden" : {
+    "file" : "golden/adelaide.json",
+    "routes" : 20,
+    "failed" : 0,
+    "exact" : true,
+    "tolerancePercent" : 0.0
+  },
+  "work" : {
+    "medianFewerNodesPercent" : 23.719580960640258,
+    "totalFewerNodesPercent" : 20.09325466188433,
+    "dijkstraNodesExamined" : 39469126,
+    "astarNodesExamined" : 31538494,
+    "reopened" : 0
+  },
+  "passed" : true,
+  "failures" : [ ]
+}

@@ -1,0 +1,68 @@
+{
+  "part": "health",
+  "commit": "0f5434859e9e81d29946594e0985b4349f882c3f",
+  "top": 4000,
+  "steps": [
+    {
+      "perSecond": 1000,
+      "sentPerSecond": 999.9919986640218,
+      "lateMillis": {
+        "p50": 0.227292,
+        "p95": 0.24275,
+        "p99": 0.251583,
+        "max": 5.529292
+      },
+      "latencyMillis": {
+        "p50": 0.389542,
+        "p95": 0.409167,
+        "p99": 0.424208,
+        "max": 6.645417
+      },
+      "failedPercent": 0.0,
+      "clientCores": 0.14149123303971553,
+      "serverCores": 0.15430752261749656,
+      "verdict": "PASSED"
+    },
+    {
+      "perSecond": 2000,
+      "sentPerSecond": 1999.9915611022743,
+      "lateMillis": {
+        "p50": 0.120709,
+        "p95": 0.130917,
+        "p99": 0.141375,
+        "max": 8.863709
+      },
+      "latencyMillis": {
+        "p50": 0.279167,
+        "p95": 0.294917,
+        "p99": 0.307334,
+        "max": 10.099
+      },
+      "failedPercent": 0.0,
+      "clientCores": 0.25391965902387986,
+      "serverCores": 0.2652816800456018,
+      "verdict": "PASSED"
+    },
+    {
+      "perSecond": 4000,
+      "sentPerSecond": 3999.991866683204,
+      "lateMillis": {
+        "p50": 0.058209,
+        "p95": 0.059542,
+        "p99": 0.060667,
+        "max": 2.944125
+      },
+      "latencyMillis": {
+        "p50": 0.132,
+        "p95": 0.137209,
+        "p99": 0.140542,
+        "max": 3.219542
+      },
+      "failedPercent": 0.0,
+      "clientCores": 0.12710131768417207,
+      "serverCores": 0.11831361554899439,
+      "verdict": "PASSED"
+    }
+  ],
+  "ok": true
+}

@@ -1,0 +1,161 @@
+{
+  "part": "queue",
+  "commit": "0f5434859e9e81d29946594e0985b4349f882c3f",
+  "ok": true,
+  "rates": [
+    1800,
+    2250
+  ],
+  "sizes": {
+    "4": [
+      {
+        "perSecond": 1800,
+        "verdicts": [
+          "PASSED",
+          "PASSED",
+          "PASSED"
+        ],
+        "busyPercentByRun": [
+          0.5962962962962963,
+          0.2351851851851852,
+          0.24814814814814815
+        ],
+        "busyPercent": 0.24814814814814815,
+        "waitMillis": {
+          "p50": 0.004458,
+          "p95": 0.948417,
+          "p99": 1.767292
+        },
+        "latencyMillis": {
+          "p50": 1.804417,
+          "p95": 4.803001,
+          "p99": 5.813306
+        }
+      },
+      {
+        "perSecond": 2250,
+        "verdicts": [
+          "FAILED",
+          "FAILED",
+          "FAILED"
+        ],
+        "busyPercentByRun": [
+          11.684444444444445,
+          10.731851851851852,
+          10.644444444444444
+        ],
+        "busyPercent": 10.731851851851852,
+        "waitMillis": {
+          "p50": 0.803375,
+          "p95": 2.59975,
+          "p99": 3.408958
+        },
+        "latencyMillis": {
+          "p50": 2.837459,
+          "p95": 6.450779,
+          "p99": 7.773403
+        }
+      }
+    ],
+    "16": [
+      {
+        "perSecond": 1800,
+        "verdicts": [
+          "PASSED",
+          "PASSED",
+          "PASSED"
+        ],
+        "busyPercentByRun": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "busyPercent": 0.0,
+        "waitMillis": {
+          "p50": 0.004833,
+          "p95": 1.275125,
+          "p99": 2.397541
+        },
+        "latencyMillis": {
+          "p50": 1.879167,
+          "p95": 4.989541,
+          "p99": 6.078639
+        }
+      },
+      {
+        "perSecond": 2250,
+        "verdicts": [
+          "FAILED",
+          "FAILED",
+          "FAILED"
+        ],
+        "busyPercentByRun": [
+          10.168888888888889,
+          9.102222222222222,
+          7.817777777777778
+        ],
+        "busyPercent": 9.102222222222222,
+        "waitMillis": {
+          "p50": 6.031458,
+          "p95": 9.48825,
+          "p99": 10.64325
+        },
+        "latencyMillis": {
+          "p50": 8.137278,
+          "p95": 12.836528,
+          "p99": 14.623611
+        }
+      }
+    ],
+    "64": [
+      {
+        "perSecond": 1800,
+        "verdicts": [
+          "PASSED",
+          "PASSED",
+          "PASSED"
+        ],
+        "busyPercentByRun": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "busyPercent": 0.0,
+        "waitMillis": {
+          "p50": 0.004458,
+          "p95": 1.208875,
+          "p99": 2.45675
+        },
+        "latencyMillis": {
+          "p50": 1.847001,
+          "p95": 4.958932,
+          "p99": 6.119515
+        }
+      },
+      {
+        "perSecond": 2250,
+        "verdicts": [
+          "FAILED",
+          "FAILED",
+          "FAILED"
+        ],
+        "busyPercentByRun": [
+          9.884444444444444,
+          8.761481481481482,
+          8.202962962962962
+        ],
+        "busyPercent": 8.761481481481482,
+        "waitMillis": {
+          "p50": 29.164625,
+          "p95": 34.705917,
+          "p99": 36.440209
+        },
+        "latencyMillis": {
+          "p50": 31.438417,
+          "p95": 37.528654,
+          "p99": 39.584001
+        }
+      }
+    ]
+  }
+}
