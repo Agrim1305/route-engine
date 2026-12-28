@@ -1,11 +1,87 @@
 # route-engine
 
-Finds the fastest driving route on Greater Adelaide's roads, with a CLI (`pfx`) that builds the road
-graph, routes, checks a change before release, and answers route requests over HTTP. Status: routing,
-release checks and the HTTP service work, and the service has been load tested on one laptop. See
-[DECISIONS.md](DECISIONS.md), [MEASUREMENTS.md](MEASUREMENTS.md) and [FAILURES.md](FAILURES.md).
+route-engine finds the fastest driving route between any two points in Greater Adelaide, from the command line (`pfx`) or
+over HTTP. It is interesting for how it shows its answers are right: a fast search is checked against simpler ones, bugs
+are planted to prove the tests catch them, and measured figures are tied to saved results.
+
+**It covers all of Greater Adelaide: Gawler to Willunga, and out to Mount Barker.** The load test ran on that whole map.
+
+- **Load test:** 1,800 <!-- claim: results/load/climb.json /astar/middle/top --> requests a second on one MacBook Air with under 1% failing, and a p99 of 10.0 <!-- claim: results/load/climb.json /astar/middle/latencyMillis/p99 --> ms.
+- **Answers checked:** all 3,299,895 <!-- claim: results/load-report.json /replies/checked --> successful replies matched the answers from `pfx route`. Separately, `pfx verify`
+  checks A*'s routes against Dijkstra's.
+- **Limits:** the client shared the laptop, requests were evenly spaced and there was no real network ([details](#load-test)).
+
+```mermaid
+flowchart LR
+    osm[OpenStreetMap roads] -->|prepare_data.py| edges[Road list]
+    edges -->|pfx build-graph| file[(Graph file)]
+    file --> search[Search: A* or Dijkstra]
+    search --> http[HTTP service: pfx serve]
+    verify[pfx verify] -.->|checks the answers| search
+    load[Load test] -.->|times and checks replies| http
+```
+
+## Try it in two minutes
+
+This uses a small sample in the repo, the CBD and North Adelaide only, so there is no map to download. For all of
+Greater Adelaide, see [Build the graph](#build-the-graph). You need Java 21 or newer and Maven, on macOS or Linux; the first
+command also downloads the Java libraries.
+
+```bash
+git clone https://github.com/Agrim1305/route-engine.git
+cd route-engine
+./pfx build-graph --edges src/test/resources/fixture/cbd.edges.tsv --out target/cbd.graph
+```
+
+```text
+built target/cbd.graph: 2226 nodes, 4826 edges, 228532 bytes
+```
+
+Check the fast search against the simpler ones:
+
+```bash
+./pfx verify --graph target/cbd.graph --golden src/test/resources/fixture/golden.json
+```
+
+```text
+verify PASSED: 1000 random pairs and 100 along one edge, 0 differ; 150 checked by a separate Dijkstra, 0 differ; 6 golden routes, 0 off (to the ms: recorded on this graph file); A* examined 53% fewer nodes (median pair)
+```
+
+Start the service:
+
+```bash
+./pfx serve --graph target/cbd.graph
+```
+
+```text
+{"time":"2026-12-28T01:31:17.185255Z","level":"info","event":"start","host":"127.0.0.1","port":8080,"threads":4,"queue":16,"graph":"target/cbd.graph","graphSha256":"b42b0936c91c358c518c324bfa8f4635930070b563c92159c5079d8f4ad596d1","nodes":2226,"edges":4826}
+```
+
+In a second terminal, ask for the drive from Victoria Square to North Adelaide:
+
+```bash
+curl 'http://127.0.0.1:8080/route?from=-34.9285,138.6007&to=-34.906,138.594'
+```
+
+```json
+{"algorithm":"astar","millis":220137,"seconds":220.137,"meters":2961.209332218171,"fromSnapped":[-34.9285241,138.600704],"fromSnappedMeters":2.704498691507697,"toSnapped":[-34.9061749,138.5943764],"toSnappedMeters":39.450717311021194}
+```
+
+That is 220 seconds of driving, 3.0 km. Ctrl-C stops the service.
+
+## Three decisions worth reading
+
+- **[A straight line through the Earth](DECISIONS.md#17-as-estimate-is-the-chord)** guides the search. It never overestimates,
+  so the route stays the fastest, and it needs no trigonometry while searching.
+- **[Proving the checks work](DECISIONS.md#13-proving-the-checks-work):** `pfx planted-bugs` breaks a copy of the code on purpose, and the
+  tests must fail.
+- **[Timing from when a request was due](DECISIONS.md#32-the-client),** not when it was sent, so a slow server cannot hide its own delays.
+
+Everything else is in [DECISIONS.md](DECISIONS.md), [MEASUREMENTS.md](MEASUREMENTS.md) and [FAILURES.md](FAILURES.md).
 
 ## Build the graph
+
+This downloads the roads of all Greater Adelaide and builds the full graph.
 
 ```bash
 python3 -I scripts/prepare_data.py
@@ -63,7 +139,7 @@ came from this engine, so they detect change and do not show that a time is righ
 
 ## Load test
 
-On one MacBook Air (M4), `/route` with A* answered 1,800 <!-- claim: results/load/climb.json /astar/middle/top --> requests a second with under 1% failing, and Dijkstra
+On one MacBook Air (M4) and the full Greater Adelaide graph, `/route` with A* answered 1,800 <!-- claim: results/load/climb.json /astar/middle/top --> requests a second with under 1% failing, and Dijkstra
 1,200 <!-- claim: results/load/climb.json /dijkstra/middle/top -->. Three runs each, in steps of 200 a second:
 
 | At the top rate | A\* | Dijkstra |
@@ -103,8 +179,8 @@ was not shown. One of Dijkstra's three runs was ended by the client. Details are
 ## How this was built
 
 Developed with AI assistance (Claude Code). I set the goals, made predictions
-before the main measurements, ran the final search-time benchmarks and reviewed
-the pull requests. Tests, planted bugs and a separate reference router check the
+before the main measurements, ran the final search-time benchmarks, ran the load
+test and predicted its results, and reviewed the pull requests. Tests, planted bugs and a separate reference router check the
 results.
 
 ## Licence
