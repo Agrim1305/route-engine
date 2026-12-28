@@ -26,6 +26,9 @@ final class Serve implements Callable<Integer> {
     @Option(names = "--port", defaultValue = "8080", description = "0 picks a free port.") int port;
     @Option(names = "--threads", defaultValue = "4", description = "Searches at once.") int threads;
     @Option(names = "--queue", defaultValue = "16", description = "Requests that may wait for a search.") int queue;
+    @Option(names = "--public", paramLabel = "ORIGIN", description = "Answer only the web page at this origin, "
+            + "such as http://localhost:8000: /route by POST with limits on how often, and no /metrics.")
+    String page;
 
     @Override
     public Integer call() throws IOException, InterruptedException {
@@ -34,6 +37,10 @@ final class Serve implements Callable<Integer> {
         if ((long) threads + queue >= RouteService.CONNECTIONS) {
             throw new IllegalArgumentException("--threads and --queue together must be under "
                     + RouteService.CONNECTIONS + ", the most connections the server keeps open");
+        }
+        if (page != null && !page.matches("https?://[a-z0-9.-]+(:\\d+)?")) {
+            throw new IllegalArgumentException("--public must be an origin such as https://example.com, "
+                    + "in lower case with nothing after the host, not " + page);
         }
         InetSocketAddress address = new InetSocketAddress(host, port);
         if (address.isUnresolved()) {
@@ -55,13 +62,14 @@ final class Serve implements Callable<Integer> {
         RouteService service;
         try {
             service = new RouteService(index, Map.of("astar", SearchRouter.aStar(graph),
-                    "dijkstra", SearchRouter.dijkstra(graph)), address, threads, queue, System.out);
+                    "dijkstra", SearchRouter.dijkstra(graph)), address, threads, queue, page, System.out);
         } catch (BindException e) {
             throw new IOException("cannot listen on " + host + " port " + port + ": " + e.getMessage(), e);
         }
         ObjectNode about = Output.JSON.createObjectNode();
         about.put("graph", graphFile.toString());
         about.put("graphSha256", Output.sha256(graphFile));
+        about.put("public", page);
         about.put("nodes", graph.nodeCount());
         about.put("edges", graph.edgeCount());
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {

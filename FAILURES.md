@@ -127,3 +127,26 @@ Figures here come from one-off investigation runs whose output was not saved; th
 - **Noticed:** in review. Latitude 394.5682296, longitude 568.0974 gave a route and exit 0.
 - **Root cause:** The value in 1e-7 degrees was cast to `int` unchecked, and wrapped.
 - **Fix:** one converter checks the range before the cast. **Commit:** `54fe8b1`
+
+## 14. A test that passed on the Mac timed out on CI (2026-12-28)
+- **Noticed:** on CI, the test that uses up the day's 2,000 routes hit its 60 s limit. On the Mac it took under a second.
+- **Root cause:** The JDK's server reads its no-delay setting once per process. In the test process `DownloadTest` starts a plain server
+  first, so the setting was off for ours, and Linux then holds back part of each small reply. The real service sets it before
+  its only server starts, and `ServerSettingsTest` checks that in a process of its own, so visitors were not affected.
+- **Fix:** Maven turns the setting on for the whole test process. On a copy it read off before the fix and on after. **Commit:** `7b8554d`
+
+## 15. The page tests failed on CI, and could hang on the Mac (2026-12-28)
+- **Noticed:** two CI runs each failed one browser test, not the same one. Repeating the tests on the Mac then showed runs that passed but never ended.
+- **Root cause:** Both were in the tests. They read the page's text before the page had arrived. And Chrome had started Google's updater, which kept
+  open the pipe the tests read Chrome's messages from.
+- **Fix:** a page that has not arrived counts as saying nothing yet, and the tests close that pipe themselves. With the page made half a second
+  late, all nine browser tests failed before the fix and passed after. **Commit:** `78a2e8d`
+
+## 16. A malformed request body gave a 500 (2026-12-28)
+- **Noticed:** in review. In public mode the body `from=%` returned 500, and the log got a stack trace that quoted part of the request.
+  Trying other bad bodies then found more: one cut short or badly chunked got no reply, and a chunk length too big for
+  32 bits left no line in the log either.
+- **Root cause:** `URLDecoder` throws `IllegalArgumentException` for a broken percent code, and nothing caught it. Failures to read the body were
+  not caught either. The JDK's server also reads the rest of a request while closing it, and if that fails it drops a reply not yet sent.
+- **Fix:** both are a 400 `bad_request` with none of the request's text in the log; the reply is sent before closing; and the log line is always
+  written. Tests cover broken percent codes, 2,000 bodies of random bytes and six that cannot be read. **Commit:** `2bed314`

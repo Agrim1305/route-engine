@@ -520,9 +520,10 @@ not change.
 
 # The map page
 
-Entries 39 to 50 were **proposed on 2026-12-28 and wait for approval.** Agrim has chosen Melbourne, a public GitHub Release for the
-map data and a A$10 spend cap. Nothing is built, and no account exists. Sizes and memory come
-from throwaway scripts (`results/map-page-design.json`); the build measures them again. Prices were read that day from Google's own pages.
+Entries 39 to 50 were **approved on 2026-12-28.** Agrim has chosen Melbourne, a public GitHub Release for the
+map data and a A$10 spend cap. **The first pull request, the page and the service's public mode, is built;** entry 51 says what changed on the way.
+The second is not: nothing is deployed and no account exists. Sizes and memory come
+from throwaway scripts (`results/map-page-design.json`); what the build measured again is in `results/map-page-build.json`. Prices were read that day from Google's own pages.
 
 ## 39. Two parts, two pull requests
 - **Proposed:** GitHub Pages serves the page and the road files. Google Cloud Run runs `pfx serve` and answers route requests only.
@@ -532,15 +533,16 @@ from throwaway scripts (`results/map-page-design.json`); the build measures them
 - **The search code does not change,** nor does the graph file. The service does:
   - `/route` also returns `nodesExamined`, which today goes only to the log;
   - replies are compressed when the browser says it can read that. The middle route reply shrinks from 20,013 <!-- claim: results/map-page-design.json /routeReplies/bytes/p50 --> bytes to
-    5,943 <!-- claim: results/map-page-design.json /routeReplies/gzipBytes/p50 -->, using the JDK's own gzip. Its processor cost is measured in the build;
+    5,943 <!-- claim: results/map-page-design.json /routeReplies/gzipBytes/p50 -->, using the JDK's own gzip. Measured in the build, that takes 0.46 <!-- claim: results/map-page-build.json /compression/millis/p50 --> ms
+    for the middle reply and 2.0 <!-- claim: results/map-page-build.json /compression/millis/p95 --> ms at p95 on this Mac. Replies under 1,000 bytes are sent as they are;
   - a public mode (entry 45), off unless `--public <page address>` is given.
 
 ## 40. The look
 - **Proposed:** black lines on white, drawn on a canvas from our own OpenStreetMap roads. Lines wobble slightly and big roads are drawn twice,
   like a pen going over them again. The wobble depends only on the place, so nothing shimmers as the map moves.
 - **Zoom:** motorways to secondary roads first, then tertiary roads, then every street. **The route is the only colour,** a strong red.
-- **All of Greater Adelaide** shows at the start: Gawler to Willunga, and out to Mount Barker. About 15 place names, written by hand, help people find
-  their way.
+- **All of Greater Adelaide** shows at the start: Gawler to Willunga, and out to Mount Barker. About 15 place names, in a handwriting font, help people find
+  their way, and more appear with the streets (entry 51).
 - **Phones and keyboards:** drag, pinch and tap; or arrows to move, + and - to zoom and Enter to pick the centre. Buttons are at least 44 pixels.
 - **Credit:** "© OpenStreetMap contributors", linked to its copyright page, always in the corner.
 - **Built with** plain HTML, CSS and JavaScript in `web/`: no framework or build step.
@@ -548,7 +550,9 @@ from throwaway scripts (`results/map-page-design.json`); the build measures them
 
 ## 41. What the visitor sees
 - **Proposed:** the first click is the start, the second the end, a third starts again. A card then shows the time, the distance and, for example,
-  "A* looked at 9,468 <!-- claim: results/map-page-design.json /exampleRoute/astarNodesExamined --> junctions, Dijkstra 50,886 <!-- claim: results/map-page-design.json /exampleRoute/dijkstraNodesExamined -->".
+  "The smart search (A*) checked 9,468 <!-- claim: results/map-page-design.json /exampleRoute/astarNodesExamined --> junctions. The basic one (Dijkstra) checked 50,886 <!-- claim: results/map-page-design.json /exampleRoute/dijkstraNodesExamined -->. Both find the same fastest time."
+  The last sentence shows only when the two replies agree to the millisecond.
+- **"Try an example"** on the first card shows Victoria Square to Mount Barker in one click, or one key.
 - **Always beside the time:** "Ignores traffic, traffic lights and turn delays, so real trips take longer."
 - **Two requests a route:** A* with the path, drawn at once, then Dijkstra for its count.
 - **"Junctions"** are the graph's nodes, which include a few dead ends.
@@ -565,20 +569,26 @@ from throwaway scripts (`results/map-page-design.json`); the build measures them
   | Service's daily limit (429) | "Today's routes are used up. They come back at midnight, Adelaide time." |
   | No answer after 1 s | "Starting the server…", retrying for up to 30 s |
   | Still no answer | "The route server is not answering. The map still works; try again later." |
+  | Anything else | "Something went wrong finding that route. Try again." |
+
+- **If only the second request fails,** the route stays and the comparison is left out.
 
 ## 42. The road files
-- **Proposed:** `scripts/prepare_map.py` makes two files from the map data we have, by the rules of `prepare_data.py`. They are kept in `web/`.
+- **Proposed:** `scripts/prepare_map.py` makes the road files from the map data we have, by the rules of `prepare_data.py`. They are kept in `web/`.
 
   | File | Loads | Size | Compressed |
   |---|---|---|---|
-  | Main roads | first | 159 <!-- claim: results/map-page-design.json /mapFiles/mainRoads/bytes /1e3 --> KB | 139 <!-- claim: results/map-page-design.json /mapFiles/mainRoads/gzipBytes /1e3 --> KB |
-  | Small streets | straight after | 473 <!-- claim: results/map-page-design.json /mapFiles/smallStreets/bytes /1e3 --> KB | 408 <!-- claim: results/map-page-design.json /mapFiles/smallStreets/gzipBytes /1e3 --> KB |
+  | Main roads | first | 158 <!-- claim: results/map-page-build.json /mapFiles/mainRoads/bytes /1e3 --> KB | 139 <!-- claim: results/map-page-build.json /mapFiles/mainRoads/gzipBytes /1e3 --> KB |
+  | Small streets | straight after | 473 <!-- claim: results/map-page-build.json /mapFiles/smallStreets/bytes /1e3 --> KB | 408 <!-- claim: results/map-page-build.json /mapFiles/smallStreets/gzipBytes /1e3 --> KB |
+  | Names | with them | 19 <!-- claim: results/map-page-build.json /mapFiles/names/bytes /1e3 --> KB | 7 <!-- claim: results/map-page-build.json /mapFiles/names/gzipBytes /1e3 --> KB |
 
 - **Fast on a phone because** the map appears after the first file, and the browser keeps both for the next visit.
 - **Small because** lines are joined, points that matter by less than about 1.5 m are dropped, and each point is stored as its step from the last. The
   same roads as plain GeoJSON are 18.3 <!-- claim: results/map-page-design.json /mapFiles/plainGeoJson/bytes /1e6 --> MB, or 3.6 <!-- claim: results/map-page-design.json /mapFiles/plainGeoJson/gzipBytes /1e6 --> MB compressed.
 - **Alternative:** map tiles. At this size they would only add requests.
-- **Unknown until built:** drawing speed on a real phone, and whether Pages compresses these files. If it does not, they are sent at full size.
+- **Drawing speed:** the page's own code took 7.9 <!-- claim: results/map-page-build.json /drawing/laptop1440x900/middleMillis --> ms for the middle frame and 17 <!-- claim: results/map-page-build.json /drawing/laptop1440x900/slowestMillis --> ms for the slowest while zooming to the CBD in
+  headless Chrome on this Mac. The browser's own painting is not in that.
+- **Still unknown:** drawing speed on a real phone, and whether Pages compresses these files. If it does not, they are sent at full size.
 
 ## 43. Cloud Run in Melbourne
 - **Proposed:** Melbourne (`australia-southeast2`), 1 processor, 512 MB, no copies when idle and **at most one copy**.
@@ -742,5 +752,24 @@ Google's prices: [Cloud Run](https://cloud.google.com/run/pricing), [data sent](
 ## 50. Left out
 - Kubernetes, Terraform, other cloud providers, a search replay, ALT landmarks, user accounts and live traffic.
 - Address search, turn-by-turn directions, and links that carry a route, which would put coordinates in an address.
-- Street names, water and parks: our data is roads only.
+- Water and parks: our data is roads only. (Names were left out here too, and added at Agrim's request: entry 51.)
 - A domain name of its own, which costs money.
+
+## 51. What building the page changed
+- **More names, at Agrim's request.** All the suburbs and towns appear with the streets, then 13 streets and 9 landmarks around the CBD. Positions are
+  OpenStreetMap's, from the same day as the roads. The script picks the streets and landmarks from a short list in it.
+- **Names never overlap,** nor sit under the route or its ends. Each has a few spots to try, in a fixed order; if none is free it is left out until the
+  map is closer. A landmark's name goes on the landmark or nowhere, since a block away it would mislead.
+- **A font of our own:** Architects Daughter, under the SIL Open Font License, which is beside it. Cut to the letters needed, it is 6.7 <!-- claim: results/map-page-build.json /mapFiles/font/bytes /1e3 --> KB, not 43 <!-- claim: results/map-page-build.json /mapFiles/font/wholeFontBytes /1e3 -->.
+  Names wait for it. The distance is in the system's font, because in this one "4.1 km" is easily read as "41 km". It was made with:
+
+  ```bash
+  pyftsubset ArchitectsDaughter-Regular.ttf --unicodes=20,27,28,29,2C,2D,2E,30-39,41-5A,61-7A --flavor=woff2 --output-file=web/hand.woff2
+  ```
+
+- **Specks removed.** Bits of big road only 5 to 44 m long, joined to nothing else of their class, showed as dots on the wide map. Any such piece
+  under about 100 m is now drawn with the next class down, where it joins on.
+- **The card may not hide the route:** if an end is under it, or part of the route is off the screen, the map moves to show the whole route.
+- **The page's planted bugs are not in `planted-bugs.json`,** whose tests run through Maven. The page's tests run in Node, as a step of their own in CI.
+- **On this Mac the visitor's limit can be dodged** by sending a made-up `X-Forwarded-For`, because nothing in front of the service adds the true one.
+  Behind Cloud Run the last entry should be Google's; entry 45 already says to test that before the link is shared.

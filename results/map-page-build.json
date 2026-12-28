@@ -1,0 +1,53 @@
+{
+  "about": "Measured on 2026-12-28 on the map page as built. The drawing and compression times come from throwaway scripts.",
+  "machine": "Apple M4, 16 GiB, macOS 27.3.1, JDK 25.0.4.1; other apps open",
+  "rawTileSha256": "b69fc8960eeefc6e9c2dc7f5da612f6b8de7ff00e6327f2e6b574e4c749c15bf",
+  "namesSha256": "246322861c2694f106732a51e13070a25932c2add65898ea9b86cfb21f33deeb",
+  "mapFiles": {
+    "mainRoads": {
+      "bytes": 158420,
+      "gzipBytes": 138802
+    },
+    "smallStreets": {
+      "bytes": 473254,
+      "gzipBytes": 408391
+    },
+    "names": {
+      "bytes": 18615,
+      "gzipBytes": 6582
+    },
+    "font": {
+      "bytes": 6700,
+      "wholeFontBytes": 43352
+    }
+  },
+  "compression": {
+    "how": "1000 random pairs of road points, seed 1, path=true, 999 routes; each reply compressed 5 times after a warm-up and the middle time kept",
+    "bytes": {
+      "p50": 20089,
+      "p95": 41681,
+      "max": 63498
+    },
+    "gzipBytes": {
+      "p50": 5964,
+      "p95": 12630,
+      "max": 19002
+    },
+    "millis": {
+      "p50": 0.455,
+      "p95": 1.991,
+      "max": 27.014
+    }
+  },
+  "drawing": {
+    "how": "headless Chrome on this Mac, time in the page's own code for one frame while zooming from the streets to the CBD; painting by the browser is not included",
+    "laptop1440x900": {
+      "middleMillis": 7.9,
+      "slowestMillis": 17.3
+    },
+    "phoneSizedProcessorSlowed4Times": {
+      "middleMillis": 5.0,
+      "slowestMillis": 6.1
+    }
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "run" : {
+    "command" : "pfx planted-bugs --bugs /private/tmp/claude-502/s/072885176949/scratchpad/bugs1.json --out results/planted-bugs-map-1.json",
+    "date" : "2026-12-28T03:09:37Z",
+    "commit" : "5cf8be05bdb78febbb23394331f9d22d1f7e996b",
+    "dirty" : false,
+    "machine" : "Apple M4, 4 performance + 6 efficiency cores, 16 GiB, macOS 27.3.1",
+    "jdk" : "25.0.4.1+1-LTS Eclipse Adoptium",
+    "jvmFlags" : [ ],
+    "power" : "Now drawing from 'Battery Power'",
+    "loadAverage" : "{ 3.77 4.29 3.75 }"
+  },
+  "bugs" : [ {
+    "name" : "A* estimate can exceed the true time",
+    "file" : "src/main/java/routeengine/route/SearchRouter.java",
+    "test" : "RouterTest",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "RouterTest.matchesAPlainDijkstraBetweenAnyTwoPointsOfTheCbdExtract:106->assertMatchesPlainDijkstra:152 cbd plain 3299->7486 ==> expected: <196779> but was: <197271>"
+  }, {
+    "name" : "verify: A* estimate can exceed the true time",
+    "file" : "src/main/java/routeengine/route/SearchRouter.java",
+    "test" : "VerifyTest#passesOnTheFixtureWithItsGoldenRoutes",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "VerifyTest.passesOnTheFixtureWithItsGoldenRoutes:47 mismatches=90 plainDijkstraDiffers=0 goldenRoutesOff=0 ==> expected: <0> but was: <1>"
+  }, {
+    "name" : "merged edge forgets the middle segments",
+    "file" : "src/main/java/routeengine/graph/GraphBuilder.java",
+    "test" : "GraphBuilderTest",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "GraphBuilderTest.mergedAndUnmergedGraphsAgreeOnRandomNetworks:118 seed 0 0->1 ==> expected: <45122> but was: <77>"
+  }, {
+    "name" : "a quoted node count in MEASUREMENTS.md is wrong",
+    "file" : "MEASUREMENTS.md",
+    "test" : "ClaimsTest",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "ClaimsTest.everyFigureInTheDocsMatchesItsSavedResult:22 expected: <[]> but was: <[MEASUREMENTS.md:49: says 72,000 but results/graph-stats.json /graphs/merged/nodes gives 72219]>"
+  }, {
+    "name" : "snapping takes the first point found, not the nearest",
+    "file" : "src/main/java/routeengine/route/Snapper.java",
+    "test" : "SnapperTest",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "SnapperTest.agreesWithCheckingEveryPoint:30 spread 400000 ==> expected: <192.02807640438385> but was: <240.69845302665038>"
+  }, {
+    "name" : "searches running at once share one cost array",
+    "file" : "src/main/java/routeengine/route/SearchRouter.java",
+    "test" : "ConcurrentSearchTest",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "ConcurrentSearchTest.manySearchesAtOnceOnOneRouterGiveTheSequentialAnswers:63 » Execution java.lang.OutOfMemoryError: Java heap space"
+  }, {
+    "name" : "the log has the coordinates asked for",
+    "file" : "src/main/java/routeengine/service/RouteService.java",
+    "test" : "RouteServiceTest#logsOneJsonLineARequestAndNeverACoordinate",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "RouteServiceTest.logsOneJsonLineARequestAndNeverACoordinate:225 {\"time\":\"2026-12-28T03:11:00.361268Z\",\"level\":\"info\",\"event\":\"request\",\"request\":1,\"path\":\"/route\",\"algorithm\":\"astar\",\"asked\":\"-34.9285,138.6007\",\"waitMillis\":1.833917,\"searchMillis\":2.514292,\"nodesExamined\":616,\"status\":200,\"millis\":17.969084} ==> expected: <false> but was: <true>"
+  }, {
+    "name" : "load test: wrong answers are not counted",
+    "file" : "src/main/java/routeengine/cli/LoadTest.java",
+    "test" : "LoadTestTest#loadsTheRealServiceAndRefusesAWrongAnswer",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "LoadTestTest.loadsTheRealServiceAndRefusesAWrongAnswer:262 expected: <1> but was: <0>"
+  }, {
+    "name" : "public mode: a visitor can choose their own address",
+    "file" : "src/main/java/routeengine/service/Limits.java",
+    "test" : "PublicModeTest#aVisitorGetsTenRequestsAtOnceThenOneASecond",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "PublicModeTest.aVisitorGetsTenRequestsAtOnceThenOneASecond:107->assertRefused:319 {\"algorithm\":\"astar\",\"millis\":220137,\"seconds\":220.137,\"meters\":2961.209332218171,\"nodesExamined\":616,\"fromSnapped\":[-34.9285241,138.600704],\"fromSnappedMeters\":2.704498691507697,\"toSnapped\":[-34.9061749,138.5943764],\"toSnappedMeters\":39.450717311021194}"
+  }, {
+    "name" : "public mode: any other site may ask for routes",
+    "file" : "src/main/java/routeengine/service/RouteService.java",
+    "test" : "PublicModeTest#refusesWhatThePageWouldNotSendInWordsThePageMayRead",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "PublicModeTest.refusesWhatThePageWouldNotSendInWordsThePageMayRead:88->assertRefused:319 {\"algorithm\":\"astar\",\"millis\":220137,\"seconds\":220.137,\"meters\":2961.209332218171,\"nodesExamined\":616,\"fromSnapped\":[-34.9285241,138.600704],\"fromSnappedMeters\":2.704498691507697,\"toSnapped\":[-34.9061749,138.5943764],\"toSnappedMeters\":39.450717311021194}"
+  } ],
+  "planted" : 10,
+  "distinctCodeChanges" : 8,
+  "caught" : 10
+}

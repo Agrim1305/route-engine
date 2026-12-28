@@ -33,7 +33,7 @@ class ServerSettingsTest {
     /** Run in the fresh JVM. */
     public static void main(String[] args) throws Exception {
         new RouteService(new RoadIndex(TestGraphs.deadEnd()), Map.of(),
-                new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 1, 1, System.out);
+                new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 1, 1, null, System.out);
         System.out.println("nodelay " + inUse("noDelay") + ", connections " + inUse("getMaxConnections")
                 + ", request " + inUse("getMaxReqTime") + " s, reply " + inUse("getMaxRspTime") + " s");
         System.exit(0);

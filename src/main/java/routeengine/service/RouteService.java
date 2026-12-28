@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.io.PrintWriter;
@@ -14,7 +15,9 @@ import java.net.InetSocketAddress;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.time.InstantSource;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -30,6 +33,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.LongAdder;
 import java.util.regex.Pattern;
+import java.util.zip.GZIPOutputStream;
 import routeengine.graph.Geo;
 import routeengine.route.Place;
 import routeengine.route.RoadIndex;
@@ -39,10 +43,15 @@ import routeengine.route.Snapper;
 /**
  * Answers GET /route, /health and /metrics. Snapping and searching run on a small pool with a limited
  * queue; everything else runs on the HTTP threads, so a full pool cannot hold up /health.
+ *
+ * <p>In public mode it serves one web page and nobody else's: /route is a POST with the coordinates in
+ * its body, where a host's request log does not keep them, /metrics is closed, and {@link Limits} apply.
  */
 public final class RouteService {
     /** Open connections allowed. Past this the JDK's server closes new ones without a reply. */
     public static final int CONNECTIONS = 200;
+    private static final int BODY_BYTES = 1024; // the most a public request may send
+    private static final int GZIP_BYTES = 1000; // smaller replies fit in one packet as they are
     private static final int CLIENT_SECONDS = 10; // to send a request, and again to be answered
     private static final String DEFAULT_ALGORITHM = "astar";
     private static final Set<String> PARAMETERS = Set.of("from", "to", "algorithm", "path");
@@ -52,6 +61,8 @@ public final class RouteService {
     private final RoadIndex index;
     private final Map<String, Router> routers;
     private final PrintStream log;
+    private final String page; // in public mode, the only origin that may ask; otherwise null
+    private final Limits limits; // in public mode
     private final HttpServer server;
     private final ThreadPoolExecutor searchPool;
     private final ExecutorService httpThreads = Executors.newCachedThreadPool();
@@ -79,12 +90,22 @@ public final class RouteService {
     private record Found(Optional<Place> from, Optional<Place> to, Optional<Router.Route> route,
                          long waitNanos, long searchNanos) {}
 
-    /** Takes the port but answers nothing until {@link #start}. {@code routers} are by algorithm name. */
+    /**
+     * Takes the port but answers nothing until {@link #start}. {@code routers} are by algorithm name.
+     * {@code page} is the origin of the page to serve in public mode, or null.
+     */
     public RouteService(RoadIndex index, Map<String, Router> routers, InetSocketAddress address,
-                        int threads, int queue, PrintStream log) throws IOException {
+                        int threads, int queue, String page, PrintStream log) throws IOException {
+        this(index, routers, address, threads, queue, page, InstantSource.system(), log);
+    }
+
+    RouteService(RoadIndex index, Map<String, Router> routers, InetSocketAddress address,
+                 int threads, int queue, String page, InstantSource clock, PrintStream log) throws IOException {
         this.index = index;
         this.routers = routers;
+        this.page = page;
         this.log = log;
+        this.limits = new Limits(clock);
         this.searchPool = new ThreadPoolExecutor(threads, threads, 0, TimeUnit.SECONDS,
                 new ArrayBlockingQueue<>(queue));
         // The JDK reads these once, when the first server in the JVM is created.
@@ -134,6 +155,10 @@ public final class RouteService {
         // Only known addresses are named: others are endless, and could have coordinates in them.
         String known = Set.of("/route", "/health", "/metrics").contains(path) ? path : "other";
         ObjectNode line = event("info", "request").put("request", number).put("path", known);
+        if (page != null) { // on errors too, or the page could not tell "busy" from "broken"
+            exchange.getResponseHeaders().set("Access-Control-Allow-Origin", page);
+            exchange.getResponseHeaders().set("Access-Control-Expose-Headers", "Retry-After");
+        }
         Reply reply;
         try {
             reply = answer(exchange, known, line);
@@ -150,40 +175,97 @@ public final class RouteService {
                 labels -> new LongAdder()).increment();
         try (exchange) {
             exchange.getResponseHeaders().set("Content-Type", reply.type);
+            if (reply.body.length >= GZIP_BYTES) {
+                exchange.getResponseHeaders().set("Vary", "Accept-Encoding");
+                if (readsGzip(exchange.getRequestHeaders().get("Accept-Encoding"))) {
+                    exchange.getResponseHeaders().set("Content-Encoding", "gzip");
+                    reply = new Reply(reply.status, reply.type, gzip(reply.body));
+                }
+            }
             if (exchange.getRequestMethod().equals("HEAD")) {
                 exchange.sendResponseHeaders(reply.status, -1); // a reply to HEAD has no body
             } else {
                 exchange.sendResponseHeaders(reply.status, reply.body.length);
                 exchange.getResponseBody().write(reply.body);
+                exchange.getResponseBody().flush(); // closing reads the rest of the request, and if that fails sends nothing
             }
         } catch (IOException e) {
             line.put("sent", false); // the client left, or took too long
+        } finally { // closing can throw more than that after a broken body; the JDK then drops the connection
+            line.put("status", reply.status).put("millis", (System.nanoTime() - started) / 1e6);
+            write(line);
         }
-        line.put("status", reply.status).put("millis", (System.nanoTime() - started) / 1e6);
-        write(line);
     }
 
     private Reply answer(HttpExchange exchange, String path, ObjectNode line) throws Exception {
-        if (path.equals("other")) {
-            throw new Refusal(404, "not_found", "no such address; there are /route, /health and /metrics");
+        boolean open = page == null;
+        if (path.equals("other") || path.equals("/metrics") && !open) {
+            throw new Refusal(404, "not_found", "no such address; there are /route"
+                    + (open ? ", /health and /metrics" : " and /health"));
         }
-        if (!exchange.getRequestMethod().equals("GET")) {
-            exchange.getResponseHeaders().set("Allow", "GET");
-            throw new Refusal(405, "method_not_allowed", "only GET is supported");
+        String method = path.equals("/route") && !open ? "POST" : "GET";
+        if (!exchange.getRequestMethod().equals(method)) {
+            exchange.getResponseHeaders().set("Allow", method);
+            throw new Refusal(405, "method_not_allowed", "only " + method + " is supported");
         }
         return switch (path) {
             case "/health" -> health();
             case "/metrics" -> metrics();
-            default -> route(exchange, line);
+            default -> route(exchange, open ? exchange.getRequestURI().getRawQuery() : publicBody(exchange), line);
         };
+    }
+
+    /** What our page asked, in the form of a query. */
+    private String publicBody(HttpExchange exchange) throws Refusal {
+        if (!page.equals(exchange.getRequestHeaders().getFirst("Origin"))) {
+            throw new Refusal(403, "wrong_origin", "only the map page may ask for routes");
+        }
+        List<String> forwarded = exchange.getRequestHeaders().get("X-Forwarded-For");
+        within(limits.visitor(Limits.visitorOf(forwarded == null ? null : forwarded.get(forwarded.size() - 1),
+                exchange.getRemoteAddress().getAddress())), exchange);
+        if (exchange.getRequestURI().getRawQuery() != null) {
+            throw badRequest("send the coordinates in the body, not in the address");
+        }
+        byte[] body;
+        try {
+            body = exchange.getRequestBody().readNBytes(BODY_BYTES + 1);
+        } catch (IOException | RuntimeException e) { // cut short, too slow or badly chunked; the JDK throws both
+            throw badRequest("the body could not be read");
+        }
+        if (body.length > BODY_BYTES) {
+            throw new Refusal(413, "too_large", "the request is over " + BODY_BYTES + " bytes");
+        }
+        return new String(body, StandardCharsets.UTF_8);
+    }
+
+    /** Refuses a request that is over one of the limits. */
+    private static void within(Limits.Over over, HttpExchange exchange) throws Refusal {
+        if (over != null) {
+            exchange.getResponseHeaders().set("Retry-After", String.valueOf(over.retrySeconds()));
+            throw new Refusal(429, over.code(), over.message());
+        }
+    }
+
+    /** Whether Accept-Encoding names gzip, other than to refuse it with q=0. */
+    static boolean readsGzip(List<String> acceptEncoding) {
+        return acceptEncoding != null && Pattern.compile("(^|,)\\s*gzip\\s*(;\\s*q=(?!0(\\.0*)?\\s*(,|$))[^,]*)?(,|$)",
+                Pattern.CASE_INSENSITIVE).matcher(String.join(",", acceptEncoding)).find();
+    }
+
+    private static byte[] gzip(byte[] body) throws IOException {
+        ByteArrayOutputStream packed = new ByteArrayOutputStream(body.length / 2);
+        try (GZIPOutputStream out = new GZIPOutputStream(packed)) {
+            out.write(body);
+        }
+        return packed.toByteArray();
     }
 
     private static Reply health() {
         return json(200, JSON.createObjectNode().put("status", "ok"));
     }
 
-    private Reply route(HttpExchange exchange, ObjectNode line) throws Exception {
-        Map<String, String> asked = parameters(exchange.getRequestURI().getRawQuery());
+    private Reply route(HttpExchange exchange, String query, ObjectNode line) throws Exception {
+        Map<String, String> asked = parameters(query);
         int[] from = coordinate(asked, "from");
         int[] to = coordinate(asked, "to");
         String algorithm = asked.getOrDefault("algorithm", DEFAULT_ALGORITHM);
@@ -196,6 +278,9 @@ public final class RouteService {
             throw badRequest("path must be true or false");
         }
         line.put("algorithm", algorithm);
+        if (page != null) {
+            within(limits.search(), exchange);
+        }
 
         Found found = search(router, from, to, exchange);
         line.put("waitMillis", found.waitNanos / 1e6).put("searchMillis", found.searchNanos / 1e6);
@@ -210,6 +295,7 @@ public final class RouteService {
         body.put("millis", route.millis());
         body.put("seconds", route.millis() / 1e3);
         body.put("meters", route.meters());
+        body.put("nodesExamined", route.work().expanded());
         addPoint(body.putArray("fromSnapped"), start.latE7(), start.lonE7());
         body.put("fromSnappedMeters", start.metersAway());
         addPoint(body.putArray("toSnapped"), end.latE7(), end.lonE7());
@@ -243,6 +329,7 @@ public final class RouteService {
                 }
             });
         } catch (RejectedExecutionException full) {
+            limits.notSearched();
             exchange.getResponseHeaders().set("Retry-After", "1");
             throw new Refusal(503, "busy", "too many requests are waiting; try again shortly");
         }
@@ -259,16 +346,24 @@ public final class RouteService {
         Map<String, String> found = new HashMap<>();
         for (String part : query == null || query.isEmpty() ? new String[0] : query.split("&", -1)) {
             String[] pair = part.split("=", 2);
-            String name = URLDecoder.decode(pair[0], StandardCharsets.UTF_8);
+            String name = decoded(pair[0]);
             if (!PARAMETERS.contains(name)) {
                 throw badRequest("unknown parameter; there are from, to, algorithm and path");
             }
-            String value = pair.length < 2 ? "" : URLDecoder.decode(pair[1], StandardCharsets.UTF_8);
+            String value = pair.length < 2 ? "" : decoded(pair[1]);
             if (found.put(name, value) != null) {
                 throw badRequest(name + " is given more than once");
             }
         }
         return found;
+    }
+
+    private static String decoded(String text) throws Refusal {
+        try {
+            return URLDecoder.decode(text, StandardCharsets.UTF_8);
+        } catch (IllegalArgumentException e) { // its message quotes the request, so it is not passed on
+            throw badRequest("a % must be followed by two hexadecimal digits");
+        }
     }
 
     /** A "latitude,longitude" parameter in 1e-7 degrees. */

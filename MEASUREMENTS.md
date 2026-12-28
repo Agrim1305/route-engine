@@ -930,3 +930,39 @@ has not changed.
 The four new ones are in the load test: latency counted from when a request was sent; each request waiting for
 the reply before it; wrong answers not counted; and a regression check that does not need the slowed build to
 fail.
+
+## The map page
+
+Sizes, compression and drawing are in `results/map-page-build.json`, which says how each was measured. All on this Mac, with other apps open: indicative
+figures, not benchmarks.
+
+| What | Middle | p95 | Largest |
+|---|---|---|---|
+| Route reply with its path | 20,089 <!-- claim: results/map-page-build.json /compression/bytes/p50 --> bytes | 41,681 <!-- claim: results/map-page-build.json /compression/bytes/p95 --> | 63,498 <!-- claim: results/map-page-build.json /compression/bytes/max --> |
+| The same, compressed | 5,964 <!-- claim: results/map-page-build.json /compression/gzipBytes/p50 --> bytes | 12,630 <!-- claim: results/map-page-build.json /compression/gzipBytes/p95 --> | 19,002 <!-- claim: results/map-page-build.json /compression/gzipBytes/max --> |
+| Time to compress it | 0.46 <!-- claim: results/map-page-build.json /compression/millis/p50 --> ms | 2.0 <!-- claim: results/map-page-build.json /compression/millis/p95 --> ms | 27 <!-- claim: results/map-page-build.json /compression/millis/max --> ms |
+
+I did not look into why the slowest took so much longer than the rest. Cloud Run's processor will be slower than this one; by how much is unknown.
+
+**Drawing,** while zooming from the streets to the CBD: 7.9 <!-- claim: results/map-page-build.json /drawing/laptop1440x900/middleMillis --> ms of the page's own code for the middle frame at 1440 by 900. A real phone has not been measured.
+
+### Do the checks still pass?
+
+`./pfx verify --out results/verify-map.json`: A* against Dijkstra differ on 0 <!-- claim: results/verify-map.json /mismatches --> pairs, Dijkstra against the separate one on
+0 <!-- claim: results/verify-map.json /plainDijkstra/mismatches -->, and 0 <!-- claim: results/verify-map.json /golden/failed --> golden routes are off. A* examined 22,961,444 <!-- claim: results/verify-map.json /work/astarNodesExamined --> nodes, as before: the search has not
+changed.
+
+**Planted bugs,** in three lists run at the same time as in step 4: 28 planted, 28 caught.
+
+| List | Planted | Caught | Distinct code changes |
+|---|---|---|---|
+| 1 | 10 <!-- claim: results/planted-bugs-map-1.json /planted --> | 10 <!-- claim: results/planted-bugs-map-1.json /caught --> | 8 <!-- claim: results/planted-bugs-map-1.json /distinctCodeChanges --> |
+| 2 | 9 <!-- claim: results/planted-bugs-map-2.json /planted --> | 9 <!-- claim: results/planted-bugs-map-2.json /caught --> | 8 <!-- claim: results/planted-bugs-map-2.json /distinctCodeChanges --> |
+| 3 | 9 <!-- claim: results/planted-bugs-map-3.json /planted --> | 9 <!-- claim: results/planted-bugs-map-3.json /caught --> | 8 <!-- claim: results/planted-bugs-map-3.json /distinctCodeChanges --> |
+
+The six new ones: a coordinate in the log; one limit shared by all visitors; a visitor choosing their own address with a forged header; a daily count that
+never goes up; a refusal the page may not read; and any other site being allowed to ask.
+
+**The page's own tests** were tried the same way by hand, on copies with one thing broken: pinch ignored, pinch about the wrong place, Enter doing
+nothing, up going south, "same fastest time" always said, keyboard focus lost, names allowed to overlap, the font not allowed, no second try
+when the server is starting, and roads simplified too much. All ten were caught. No result file was kept for these.
