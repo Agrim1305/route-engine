@@ -12,7 +12,7 @@ are planted to prove the tests catch them, and measured figures are tied to save
 - **Limits:** the client shared the laptop, requests were evenly spaced and there was no real network ([details](#load-test)).
 
 ```mermaid
-flowchart LR
+flowchart TB
     osm[OpenStreetMap roads] -->|prepare_data.py| edges[Road list]
     edges -->|pfx build-graph| file[(Graph file)]
     file --> search[Search: A* or Dijkstra]
