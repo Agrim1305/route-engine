@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
@@ -26,6 +27,7 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -219,8 +221,32 @@ class RouteServiceTest {
         assertEquals("other", requests.get(3).at("/path").asText());
         assertEquals(3, logged("start").get(0).at("/threads").asInt());
         assertEquals(7, logged("start").get(0).at("/queue").asInt());
-        String all = log.toString(StandardCharsets.UTF_8);
-        assertFalse(all.contains("34.9") || all.contains("138.") || all.contains("938."), all);
+        for (JsonNode line : lines()) {
+            assertFalse(hasACoordinate(line), line.toString());
+        }
+    }
+
+    @Test
+    void tellsACoordinateInTheLogFromAClockTime() throws Exception {
+        assertFalse(hasACoordinate(JSON.readTree("{\"time\":\"2026-12-28T02:31:34.932589732Z\",\"millis\":138.6007}")));
+        for (String field : List.of("\"asked\":\"from=-34.9285,138.6007\"", "\"lat\":-34.9285", "\"lon\":138.6007",
+                "\"latE7\":-349285000", "\"time\":\"-34.9285\"", "\"millis\":\"138.6007\"")) {
+            assertTrue(hasACoordinate(JSON.readTree("{" + field + "}")), field);
+        }
+    }
+
+    /** Whether a log line has part of an Adelaide coordinate anywhere but in a real clock time or duration. */
+    private static boolean hasACoordinate(JsonNode line) {
+        ObjectNode rest = line.deepCopy();
+        if (rest.path("time").asText().matches("\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(\\.\\d+)?Z")) {
+            rest.remove("time");
+        }
+        for (String duration : List.of("millis", "waitMillis", "searchMillis")) {
+            if (rest.path(duration).isNumber()) {
+                rest.remove(duration);
+            }
+        }
+        return Pattern.compile("34\\.9|[19]38\\.|349\\d{6}|138\\d{7}").matcher(rest.toString()).find();
     }
 
     @Test
