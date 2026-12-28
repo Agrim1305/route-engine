@@ -63,7 +63,7 @@ came from this engine, so they detect change and do not show that a time is righ
 
 ## Load test
 
-On one MacBook Air (M4), `/route` with A* answered 1,800 <!-- claim: results/load/climb.json /astar/middle/top --> requests a second with under 1% refused, and Dijkstra
+On one MacBook Air (M4), `/route` with A* answered 1,800 <!-- claim: results/load/climb.json /astar/middle/top --> requests a second with under 1% failing, and Dijkstra
 1,200 <!-- claim: results/load/climb.json /dijkstra/middle/top -->. Three runs each, in steps of 200 a second:
 
 | At the top rate | A\* | Dijkstra |

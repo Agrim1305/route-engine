@@ -304,7 +304,7 @@ Entries 23 to 31 were chosen on 2026-12-25, before the service was built. The co
   highest rate all six runs passed, A*'s p99 was 5.28 <!-- claim: results/load-report.json /passedByAllRuns/1200/astar/p99/middle --> ms and Dijkstra's 6.75 <!-- claim: results/load-report.json /passedByAllRuns/1200/dijkstra/p99/middle -->. A* also reached 1,800 <!-- claim: results/load/climb.json /astar/lowestTop --> a second in every run and Dijkstra
   1,200 <!-- claim: results/load/climb.json /dijkstra/highestTop -->, but the client ended one Dijkstra run, so by the rule the top rates could not decide.
 - **When Dijkstra would be right:** if the promise were about the slowest 1% only, and the service never went above 1,000 requests a
-  second. There its p99 was lower, by 0.1 to 0.2 ms.
+  second. There its p99 was slightly lower: 5.16 <!-- claim: results/load-report.json /passedByAllRuns/1000/dijkstra/p99/middle --> against 5.31 <!-- claim: results/load-report.json /passedByAllRuns/1000/astar/p99/middle --> ms at 1,000.
 - **Cost:** A* keeps 24 bytes a node, once, shared by all threads.
 
 ## 27. What `/route` returns

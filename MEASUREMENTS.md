@@ -758,7 +758,8 @@ noise runs will be.
 
 ### Result
 
-`scripts/load_test.sh`, run once by Agrim on 28 December 2026 in Terminal, with only Finder open besides, on mains power.
+`scripts/load_test.sh`, run by Agrim on 28 December 2026 in Terminal, with only Finder open besides, on mains power: the `health`
+part first, then the rest.
 Every run is in `results/load/`; none was repeated or left out. `results/load-report.json` holds the middles and totals
 worked out from them (`python3 -I scripts/summarise_load.py report`). Three runs each, 30 s at each rate.
 
@@ -783,8 +784,8 @@ search threads were full.
 | 1,200 | 1.63 <!-- claim: results/load-report.json /passedByAllRuns/1200/astar/p50/middle --> | 3.17 <!-- claim: results/load-report.json /passedByAllRuns/1200/dijkstra/p50/middle --> | 4.38 <!-- claim: results/load-report.json /passedByAllRuns/1200/astar/p95/middle --> | 5.77 <!-- claim: results/load-report.json /passedByAllRuns/1200/dijkstra/p95/middle --> | 5.28 <!-- claim: results/load-report.json /passedByAllRuns/1200/astar/p99/middle --> | 6.75 <!-- claim: results/load-report.json /passedByAllRuns/1200/dijkstra/p99/middle --> | **A\*** |
 
 - **A\*'s p50 and p95 are lower at every shared rate. Its p99 goes from worse to better between 1,000 and 1,200 a second.** Up to
-  1,000, Dijkstra's p99 is 0.1 to 0.2 ms lower, as `query-bench` found with no HTTP. At 1,200 Dijkstra's
-  requests start to queue and its p99 is about 1.5 ms higher. In each case every run agrees.
+  1,000, Dijkstra's p99 is slightly lower, as `query-bench` found with no HTTP. At 1,200 Dijkstra's
+  requests start to queue and its p99 is clearly higher. In each case every run agrees.
 - **Why:** at 1,000 a second a route costs the server 1.64 <!-- claim: results/load-report.json /passedByAllRuns/1000/astar/serverCpuMillisPerReply/middle --> ms of processor time with A* and 2.41 <!-- claim: results/load-report.json /passedByAllRuns/1000/dijkstra/serverCpuMillisPerReply/middle --> ms with Dijkstra.
 - At 1,400 a second A* still passed, with a p99 of 5.25 <!-- claim: results/load-report.json /passedByAllRuns/1400/astar/p99/middle --> ms, and Dijkstra failed.
 
@@ -825,18 +826,18 @@ A*, medians of three runs. Waiting time is for a search thread, from the service
 | 64 | 2,250 | 8.8 <!-- claim: results/load/queue.json /sizes/64/1/busyPercent --> (8.2 <!-- claim: results/load/queue.json /sizes/64/1/busyPercentByRun/2 --> to 9.9 <!-- claim: results/load/queue.json /sizes/64/1/busyPercentByRun/0 -->) | 29.2 <!-- claim: results/load/queue.json /sizes/64/1/waitMillis/p50 --> | 34.7 <!-- claim: results/load/queue.json /sizes/64/1/waitMillis/p95 --> | 36.4 <!-- claim: results/load/queue.json /sizes/64/1/waitMillis/p99 --> | 39.6 <!-- claim: results/load/queue.json /sizes/64/1/latencyMillis/p99 --> |
 
 **16 stays.**
-- **64 buys nothing measurable.** Past the limit the queue is full whatever its size. The ranges of 503s overlap, and each
-  request waits about 25 ms longer.
+- **64 buys nothing measurable.** Past the limit the queue is full whatever its size. The ranges of 503s overlap, and the
+  waits are several times longer.
 - **4 refuses requests that 16 has room for:** some in every run at 1,800, where 16 and 64 refused none in these runs, and more at 2,250. Its waits
-  are shorter, about 7 ms at p95, so 4 would suit a service that prefers a quick refusal.
+  at 2,250 are shorter, so 4 would suit a service that prefers a quick refusal.
 - Even spacing flatters small queues, so bursts would count further against 4. Only these three sizes were tried.
 
 ### Garbage collection
 
 At 1,800 a second in the climb, A*'s server was paused for 0.50 <!-- claim: results/load-report.json /passedByAllRuns/1800/astar/gcPausedPercent/middle -->% of the time (middle of three runs). The longest pause was 0.49 <!-- claim: results/load/climb/astar-1.json /steps/6/serverGc/longestMillis --> ms,
-while the p99 was 10.0 <!-- claim: results/load/climb.json /astar/middle/latencyMillis/p99 --> ms. **On this evidence, reusing search memory is not worth it:** ending every pause would give back about half
-a percent, and pauses do not explain the slow requests. The log does not show what it costs to allocate and clear the
-arrays, or to collect outside pauses, so profiling (step 6) could still change this.
+while the p99 was 10.0 <!-- claim: results/load/climb.json /astar/middle/latencyMillis/p99 --> ms. **On this evidence, reusing search memory is not worth it:** ending every pause would give back about that
+much, and pauses do not explain the slow requests. These figures count pauses only, not
+collection done alongside the searches or the cost of allocating and clearing the arrays, so profiling (step 6) could still change this.
 
 ### Were the answers right?
 
@@ -857,7 +858,7 @@ Five identical runs at 1,000 a second, then three builds in turn:
 The check worked: the same commit passed and the slowed one failed. The slowed one examines 31,538,494 <!-- claim: results/load/check/slowed-verify.json /work/astarNodesExamined --> nodes in
 `pfx verify` against 22,961,444 <!-- claim: results/verify-step5.json /work/astarNodesExamined -->, 37% more, with 0 <!-- claim: results/load/check/slowed-verify.json /mismatches --> wrong answers.
 
-- **What it would miss: anything up to about 25% on p50 and 16% on p95.** A change has to exceed one of those to be caught, so this
+- **What it would miss: anything up to 24.8 <!-- claim: results/load/noise.json /p50/allowedPercent -->% on p50 and 15.7 <!-- claim: results/load/noise.json /p95/allowedPercent -->% on p95.** A change has to exceed one of those to be caught, so this
   check finds large mistakes, not small ones.
 - **Noise run 5 widened it.** Its p50 was 0.18 <!-- claim: results/load-report.json /lastNoiseRun/p50/slowerMillis --> ms above the middle of the other four, and 0.13 <!-- claim: results/load-report.json /lastNoiseRun/p50/laterMillis --> ms of that is the client waking later; at p95,
   0.17 <!-- claim: results/load-report.json /lastNoiseRun/p95/laterMillis --> of 0.28 <!-- claim: results/load-report.json /lastNoiseRun/p95/slowerMillis --> ms. The other four were only 3.1 <!-- claim: results/load-report.json /lastNoiseRun/p50/gapPercentOfTheOthers -->% and 3.6 <!-- claim: results/load-report.json /lastNoiseRun/p95/gapPercentOfTheOthers -->% apart. The run stays in and the rule stays as written.
@@ -879,7 +880,7 @@ No, except in that one step. Against `/health` it passed at all three rates, wit
   was 6.7 <!-- claim: results/load/climb.json /dijkstra/runs/0/heat/slowerPercent -->%, 4.9 <!-- claim: results/load/climb.json /dijkstra/runs/1/heat/slowerPercent -->% and 5.7 <!-- claim: results/load/climb.json /dijkstra/runs/2/heat/slowerPercent -->% slower, which is inside the wide allowance, so no run was marked. The repeat is also a lighter
   load, which may let the Mac recover. macOS gave no heat warning.
 - **A stall can still refuse connections.** In Dijkstra run 2 at 1,200 a second one request took 166 <!-- claim: results/load/climb/dijkstra-2.json /steps/3/latencyMillis/max --> ms, 183 <!-- claim: results/load/climb/dijkstra-2.json /steps/3/connectionsOpened --> connections were opened and 5 <!-- claim: results/load/climb/dijkstra-2.json /steps/3/failures/couldNotConnect -->
-  could not connect. The client was on time and no pause for garbage collection was over 1.4 ms; the server's log, which is not saved here, has a gap of about 0.18 s. None were
+  could not connect. The client was on time, and the server's longest pause for garbage collection in that step was 1.34 <!-- claim: results/load/climb/dijkstra-2.json /steps/3/serverGc/longestMillis --> ms, so what stalled is not known. None were
   closed without a reply, so this points to the queue of 50 for new connections and not the cap of 200. It did not change
   a result, and the service is unchanged.
 - **30 s at a rate** is short, and the 200 step is coarse.
@@ -887,7 +888,7 @@ No, except in that one step. Against `/health` it passed at all three rates, wit
 ### What was surprising
 
 1. **Dijkstra did better than expected,** and has the lower p99 until the service gets busy.
-2. **The same rate gave a p99 of 6 or 10 ms** in the queue runs and in the climb, a bigger difference than between the three runs.
+2. **The same rate gave a p99 of 6.1 <!-- claim: results/load-report.json /topRateWithQueue16/p99/middle --> or 10.0 <!-- claim: results/load-report.json /passedByAllRuns/1800/astar/p99/middle --> ms** in the queue runs and in the climb, a bigger difference than between the three runs.
 3. **The check is blunter than the planted slowdown suggested:** 37% more nodes made p95 only just slow enough to fail.
 
 ### Before the real run: could the client keep to its schedule?
