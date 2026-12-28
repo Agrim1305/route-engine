@@ -33,6 +33,7 @@ before(async () => {
     const ended = new Promise(resolve => program.on('exit', resolve));
     program.kill();
     await ended;
+    program.stderr.destroy(); // Chrome may have started its updater, which would hold this open and keep us here
     rmSync(profile, {recursive: true, force: true, maxRetries: 5, retryDelay: 200});
   });
   for await (const line of createInterface({input: program.stderr})) {
@@ -98,7 +99,7 @@ async function open(url, {width = 1200, height = 800, touch = false} = {}) {
     assert.ok(!exceptionDetails, exceptionDetails?.exception?.description);
     return result.value;
   };
-  page.text = () => page.run("document.querySelector('main').innerText");
+  page.text = () => page.run("document.querySelector('main')?.innerText ?? ''"); // nothing yet while the page arrives
   page.until = async (wanted, ms = 8000) => {
     const deadline = performance.now() + ms;
     let text;
