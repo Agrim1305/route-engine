@@ -5,12 +5,14 @@
   part NAME FOLDER COMMIT    write FOLDER/NAME.json from FOLDER/NAME/*.json; exit 1 if the check did not work
   state NAME FOLDER COMMIT   print missing, ok or bad
   queue-rates FOLDER         print the two rates to try queue sizes at
+  report FOLDER COMMIT OUT.json   middles, ranges and totals across the finished runs, for MEASUREMENTS.md
 """
 import json
 import pathlib
 import re
 import statistics
 import sys
+from datetime import datetime
 
 PAUSE = re.compile(r"\[([^]]+)\].*\bPause\b.* ([\d.]+)ms$")
 
@@ -205,6 +207,53 @@ def check(folder, commit):
     return {"millisByRun": times, "same": same, "slowed": slowed, "ok": slowed["tooSlow"] and not same["tooSlow"]}
 
 
+def spread(values):
+    return {"middle": statistics.median(values), "lowest": min(values), "highest": max(values)}
+
+
+def seconds(step):
+    # Python before 3.11 cannot read the Z.
+    started, ended = (datetime.fromisoformat(utc(step[key])) for key in ("started", "ended"))
+    return (ended - started).total_seconds()
+
+
+def across(steps):
+    result = {p: spread([step["latencyMillis"][p] for step in steps]) for p in ("p50", "p95", "p99")}
+    return result | {
+        "serverCpuMillisPerReply": spread([1000 * step["serverCores"] * seconds(step) / step["ok"] for step in steps]),
+        "gcPausedPercent": spread([step["serverGc"]["totalMillis"] / 10 / seconds(step) for step in steps])}
+
+
+def report(folder, commit):
+    climbs = {name: runs(folder, "climb", name, commit) for name in ("astar", "dijkstra")}
+    rates = {}
+    for name, found in climbs.items():
+        for rate in sorted({step["perSecond"] for step in found[0]["steps"]}):
+            if all(steps := [passed_at(run, rate) for run in found]):
+                rates.setdefault(str(rate), {})[name] = across(steps)
+    top = needed(folder, "climb", commit)["astar"]["middle"]["top"]
+    queue16 = runs(folder, "queue", "queue16", commit)
+    noisy = [only_step(run) for run in runs(folder, "noise", "astar", commit)]
+    last = {}
+    for p in ("p50", "p95"):
+        others = [step["latencyMillis"][p] for step in noisy[:-1]]
+        middle = statistics.median(others)
+        last[p] = {"slowerMillis": noisy[-1]["latencyMillis"][p] - middle,
+                   "laterMillis": noisy[-1]["lateMillis"][p] - statistics.median(s["lateMillis"][p] for s in noisy[:-1]),
+                   "gapPercentOfTheOthers": 100 * (max(others) - min(others)) / middle}
+    # /health replies carry no route, so they are not counted as checked.
+    routes = (climbs["astar"] + climbs["dijkstra"] + runs(folder, "noise", "astar", commit)
+              + [run for size in (4, 16, 64) for run in runs(folder, "queue", f"queue{size}", commit)]
+              + [run for build in ("base", "same", "slowed") for run in runs(folder, "check", build, commit)])
+    steps = [step for run in routes for step in run["steps"]]
+    return {"passedByAllRuns": rates,
+            "repeated": {name: across([run["steps"][-1] for run in found]) for name, found in climbs.items()},
+            "topRateWithQueue16": across([run["steps"][[s["perSecond"] for s in run["steps"]].index(top)] for run in queue16]),
+            "lastNoiseRun": last,
+            "replies": {"runs": len(routes), "checked": sum(step["ok"] for step in steps),
+                        "wrong": sum(step["wrongAnswers"] for step in steps)}}
+
+
 PARTS = {"noise": noise, "health": health, "climb": climb, "queue": queue, "check": check}
 
 
@@ -214,6 +263,9 @@ def main():
         add_logs(*map(pathlib.Path, rest))
     elif command == "queue-rates":
         print(",".join(map(str, queue_rates(json.loads((pathlib.Path(rest[0]) / "climb.json").read_text())))))
+    elif command == "report":
+        folder, commit, out = pathlib.Path(rest[0]), rest[1], pathlib.Path(rest[2])
+        out.write_text(json.dumps({"commit": commit} | report(folder, commit), indent=2) + "\n")
     else:
         part, folder, commit = rest[0], pathlib.Path(rest[1]), rest[2]
         if command == "state":

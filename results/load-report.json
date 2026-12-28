@@ -1,0 +1,416 @@
+{
+  "commit": "0f5434859e9e81d29946594e0985b4349f882c3f",
+  "passedByAllRuns": {
+    "600": {
+      "astar": {
+        "p50": {
+          "middle": 1.878584,
+          "lowest": 1.874625,
+          "highest": 1.887709
+        },
+        "p95": {
+          "middle": 4.592251,
+          "lowest": 4.577333,
+          "highest": 4.661834
+        },
+        "p99": {
+          "middle": 5.462709,
+          "lowest": 5.46025,
+          "highest": 5.568667
+        },
+        "serverCpuMillisPerReply": {
+          "middle": 1.639407759794758,
+          "lowest": 1.6360477539567284,
+          "highest": 1.6660594898381913
+        },
+        "gcPausedPercent": {
+          "middle": 0.14984525895857395,
+          "lowest": 0.14984329022495751,
+          "highest": 0.1524629604660765
+        }
+      },
+      "dijkstra": {
+        "p50": {
+          "middle": 2.945209,
+          "lowest": 2.943667,
+          "highest": 2.961542
+        },
+        "p95": {
+          "middle": 5.108958,
+          "lowest": 5.099668,
+          "highest": 5.149501
+        },
+        "p99": {
+          "middle": 5.356958,
+          "lowest": 5.349751,
+          "highest": 5.390042
+        },
+        "serverCpuMillisPerReply": {
+          "middle": 2.413569880077267,
+          "lowest": 2.412457568372718,
+          "highest": 2.4274547562184683
+        },
+        "gcPausedPercent": {
+          "middle": 0.15304289098813975,
+          "lowest": 0.15158592189893516,
+          "highest": 0.1531900081815498
+        }
+      }
+    },
+    "800": {
+      "astar": {
+        "p50": {
+          "middle": 1.7515,
+          "lowest": 1.737458,
+          "highest": 1.770875
+        },
+        "p95": {
+          "middle": 4.483833,
+          "lowest": 4.454375,
+          "highest": 4.590625
+        },
+        "p99": {
+          "middle": 5.396833,
+          "lowest": 5.364167,
+          "highest": 5.500959
+        },
+        "serverCpuMillisPerReply": {
+          "middle": 1.642103296639268,
+          "lowest": 1.6320947008822775,
+          "highest": 1.6758630954359917
+        },
+        "gcPausedPercent": {
+          "middle": 0.1933585156409664,
+          "lowest": 0.19189513908182929,
+          "highest": 0.1987779000635128
+        }
+      },
+      "dijkstra": {
+        "p50": {
+          "middle": 2.802541,
+          "lowest": 2.798,
+          "highest": 2.810167
+        },
+        "p95": {
+          "middle": 4.974958,
+          "lowest": 4.962458,
+          "highest": 5.0085
+        },
+        "p99": {
+          "middle": 5.231875,
+          "lowest": 5.2095,
+          "highest": 5.26325
+        },
+        "serverCpuMillisPerReply": {
+          "middle": 2.4056588257171687,
+          "lowest": 2.4006579293155217,
+          "highest": 2.42273532546764
+        },
+        "gcPausedPercent": {
+          "middle": 0.20155396722749017,
+          "lowest": 0.19857506515275805,
+          "highest": 0.20243350662343376
+        }
+      }
+    },
+    "1000": {
+      "astar": {
+        "p50": {
+          "middle": 1.681167,
+          "lowest": 1.675416,
+          "highest": 1.705375
+        },
+        "p95": {
+          "middle": 4.420667,
+          "lowest": 4.401208,
+          "highest": 4.516833
+        },
+        "p99": {
+          "middle": 5.314917,
+          "lowest": 5.286125,
+          "highest": 5.45475
+        },
+        "serverCpuMillisPerReply": {
+          "middle": 1.6440933768723098,
+          "lowest": 1.6391004309714097,
+          "highest": 1.682086973763724
+        },
+        "gcPausedPercent": {
+          "middle": 0.24067448026893065,
+          "lowest": 0.23948691427907742,
+          "highest": 0.24130633193652176
+        }
+      },
+      "dijkstra": {
+        "p50": {
+          "middle": 2.740875,
+          "lowest": 2.73025,
+          "highest": 2.749208
+        },
+        "p95": {
+          "middle": 4.9125,
+          "lowest": 4.9085,
+          "highest": 4.93475
+        },
+        "p99": {
+          "middle": 5.16025,
+          "lowest": 5.154166,
+          "highest": 5.17925
+        },
+        "serverCpuMillisPerReply": {
+          "middle": 2.414294250072459,
+          "lowest": 2.4136340334811837,
+          "highest": 2.4242861344381947
+        },
+        "gcPausedPercent": {
+          "middle": 0.25138686233526614,
+          "lowest": 0.24611375486363693,
+          "highest": 0.2535381108603794
+        }
+      }
+    },
+    "1200": {
+      "astar": {
+        "p50": {
+          "middle": 1.628251,
+          "lowest": 1.625501,
+          "highest": 1.661084
+        },
+        "p95": {
+          "middle": 4.381001,
+          "lowest": 4.371751,
+          "highest": 4.491084
+        },
+        "p99": {
+          "middle": 5.275792,
+          "lowest": 5.273875,
+          "highest": 5.411126
+        },
+        "serverCpuMillisPerReply": {
+          "middle": 1.6534798650403286,
+          "lowest": 1.6490388495541273,
+          "highest": 1.6887721022708728
+        },
+        "gcPausedPercent": {
+          "middle": 0.28910493879913013,
+          "lowest": 0.2889412215312985,
+          "highest": 0.2891609521368158
+        }
+      },
+      "dijkstra": {
+        "p50": {
+          "middle": 3.171958,
+          "lowest": 3.139583,
+          "highest": 3.188459
+        },
+        "p95": {
+          "middle": 5.765291,
+          "lowest": 5.731125,
+          "highest": 5.818001
+        },
+        "p99": {
+          "middle": 6.750584,
+          "lowest": 6.748542,
+          "highest": 6.792333
+        },
+        "serverCpuMillisPerReply": {
+          "middle": 2.7069159422176736,
+          "lowest": 2.694262841136305,
+          "highest": 2.7193661436905017
+        },
+        "gcPausedPercent": {
+          "middle": 0.3193444031575171,
+          "lowest": 0.30831126926125113,
+          "highest": 0.3408484370189494
+        }
+      }
+    },
+    "1400": {
+      "astar": {
+        "p50": {
+          "middle": 1.602006,
+          "lowest": 1.598583,
+          "highest": 1.645864
+        },
+        "p95": {
+          "middle": 4.36622,
+          "lowest": 4.362822,
+          "highest": 4.483608
+        },
+        "p99": {
+          "middle": 5.250465,
+          "lowest": 5.2485,
+          "highest": 5.388031
+        },
+        "serverCpuMillisPerReply": {
+          "middle": 1.6542401261772393,
+          "lowest": 1.651149147081904,
+          "highest": 1.6947191827038548
+        },
+        "gcPausedPercent": {
+          "middle": 0.34017093538694615,
+          "lowest": 0.33987702896461147,
+          "highest": 0.3415652516935998
+        }
+      }
+    },
+    "1600": {
+      "astar": {
+        "p50": {
+          "middle": 1.788042,
+          "lowest": 1.775959,
+          "highest": 1.867958
+        },
+        "p95": {
+          "middle": 4.915625,
+          "lowest": 4.885084,
+          "highest": 5.206708
+        },
+        "p99": {
+          "middle": 5.885958,
+          "lowest": 5.827292,
+          "highest": 6.735083
+        },
+        "serverCpuMillisPerReply": {
+          "middle": 1.7936169846358634,
+          "lowest": 1.784622502621712,
+          "highest": 1.8506471184674598
+        },
+        "gcPausedPercent": {
+          "middle": 0.4009786604590797,
+          "lowest": 0.39703910001050147,
+          "highest": 0.42273020062193484
+        }
+      }
+    },
+    "1800": {
+      "astar": {
+        "p50": {
+          "middle": 2.86575,
+          "lowest": 2.689167,
+          "highest": 3.107722
+        },
+        "p95": {
+          "middle": 7.41725,
+          "lowest": 6.54907,
+          "highest": 8.088958
+        },
+        "p99": {
+          "middle": 10.000945,
+          "lowest": 8.083348,
+          "highest": 11.219458
+        },
+        "serverCpuMillisPerReply": {
+          "middle": 2.0387379392737586,
+          "lowest": 2.0092627028257772,
+          "highest": 2.0764508694574455
+        },
+        "gcPausedPercent": {
+          "middle": 0.4958021474087995,
+          "lowest": 0.48634490960316,
+          "highest": 0.5052974083571339
+        }
+      }
+    }
+  },
+  "repeated": {
+    "astar": {
+      "p50": {
+        "middle": 1.679166,
+        "lowest": 1.67575,
+        "highest": 1.71125
+      },
+      "p95": {
+        "middle": 4.416291,
+        "lowest": 4.403459,
+        "highest": 4.535792
+      },
+      "p99": {
+        "middle": 5.295542,
+        "lowest": 5.294041,
+        "highest": 5.472584
+      },
+      "serverCpuMillisPerReply": {
+        "middle": 1.6447692185849874,
+        "lowest": 1.6424376852564362,
+        "highest": 1.6951345831977853
+      },
+      "gcPausedPercent": {
+        "middle": 0.26785138669248987,
+        "lowest": 0.2589682171553517,
+        "highest": 0.2789227792900153
+      }
+    },
+    "dijkstra": {
+      "p50": {
+        "middle": 2.906834,
+        "lowest": 2.874541,
+        "highest": 2.9125
+      },
+      "p95": {
+        "middle": 5.2335,
+        "lowest": 5.168041,
+        "highest": 5.2575
+      },
+      "p99": {
+        "middle": 5.701417,
+        "lowest": 5.587583,
+        "highest": 5.73275
+      },
+      "serverCpuMillisPerReply": {
+        "middle": 2.5670503173075283,
+        "lowest": 2.5360087856252016,
+        "highest": 2.5727083631975525
+      },
+      "gcPausedPercent": {
+        "middle": 0.26383676263043704,
+        "lowest": 0.25617059115636753,
+        "highest": 0.2699777990860768
+      }
+    }
+  },
+  "topRateWithQueue16": {
+    "p50": {
+      "middle": 1.879167,
+      "lowest": 1.793625,
+      "highest": 1.988209
+    },
+    "p95": {
+      "middle": 4.989541,
+      "lowest": 4.781168,
+      "highest": 5.278084
+    },
+    "p99": {
+      "middle": 6.078639,
+      "lowest": 5.799473,
+      "highest": 6.532542
+    },
+    "serverCpuMillisPerReply": {
+      "middle": 1.762445839680646,
+      "lowest": 1.722783326423198,
+      "highest": 1.8144680293080997
+    },
+    "gcPausedPercent": {
+      "middle": 0.4512565203947079,
+      "lowest": 0.44666238792881574,
+      "highest": 0.4581908586896058
+    }
+  },
+  "lastNoiseRun": {
+    "p50": {
+      "slowerMillis": 0.1791665,
+      "laterMillis": 0.132125,
+      "gapPercentOfTheOthers": 3.1007547156438777
+    },
+    "p95": {
+      "slowerMillis": 0.28402049999999956,
+      "laterMillis": 0.1699585,
+      "gapPercentOfTheOthers": 3.5786381610393994
+    }
+  },
+  "replies": {
+    "runs": 29,
+    "checked": 3299895,
+    "wrong": 0
+  }
+}

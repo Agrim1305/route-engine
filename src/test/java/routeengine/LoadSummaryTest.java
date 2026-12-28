@@ -11,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -216,5 +217,43 @@ class LoadSummaryTest {
         assertEquals(3, one.at("/steps/0/waitMillis/p99").asDouble());
         assertEquals(0, one.at("/steps/1/clientGc/pauses").asInt());
         assertEquals(7, one.at("/steps/1/waitMillis/p50").asDouble());
+    }
+
+    /** The figures in the docs come from these summaries, so they must still follow from the saved runs. */
+    @Test
+    void theSavedSummariesFollowFromTheSavedRuns() throws Exception {
+        Path saved = Path.of("results/load");
+        try (Stream<Path> files = Files.walk(saved)) {
+            for (Path file : files.filter(Files::isRegularFile).toList()) {
+                Path copy = dir.resolve("saved").resolve(saved.relativize(file));
+                Files.createDirectories(copy.getParent());
+                Files.copy(file, copy);
+            }
+        }
+        ObjectMapper json = new ObjectMapper();
+        String copies = dir.resolve("saved").toString();
+        String commit = json.readTree(saved.resolve("climb.json").toFile()).at("/commit").asText();
+        for (String part : new String[] {"noise", "health", "climb", "queue", "check"}) {
+            Run run = python("part", part, copies, commit);
+            assertEquals(0, run.exit, run.output);
+            assertEquals(Files.readString(saved.resolve(part + ".json")), Files.readString(Path.of(copies, part + ".json")));
+        }
+        Path report = dir.resolve("report.json");
+        Run run = python("report", copies, commit, report.toString());
+        assertEquals(0, run.exit, run.output);
+        assertEquals(Files.readString(Path.of("results/load-report.json")), Files.readString(report));
+
+        // Counted here a second way.
+        long checked = 0;
+        for (String part : new String[] {"noise", "climb", "queue", "check"}) {
+            try (Stream<Path> files = Files.list(saved.resolve(part))) {
+                for (Path file : files.filter(f -> f.toString().matches(".*-\\d\\.json")).toList()) {
+                    for (JsonNode step : json.readTree(file.toFile()).at("/steps")) {
+                        checked += step.at("/ok").asLong();
+                    }
+                }
+            }
+        }
+        assertEquals(checked, json.readTree(report.toFile()).at("/replies/checked").asLong());
     }
 }
