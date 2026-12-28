@@ -141,3 +141,12 @@ Figures here come from one-off investigation runs whose output was not saved; th
   open the pipe the tests read Chrome's messages from.
 - **Fix:** a page that has not arrived counts as saying nothing yet, and the tests close that pipe themselves. With the page made half a second
   late, all nine browser tests failed before the fix and passed after. **Commit:** `78a2e8d`
+
+## 16. A malformed request body gave a 500 (2026-12-28)
+- **Noticed:** in review. In public mode the body `from=%` returned 500, and the log got a stack trace that quoted part of the request.
+  Trying other bad bodies then found more: one cut short or badly chunked got no reply, and a chunk length too big for
+  32 bits left no line in the log either.
+- **Root cause:** `URLDecoder` throws `IllegalArgumentException` for a broken percent code, and nothing caught it. Failures to read the body were
+  not caught either. The JDK's server also reads the rest of a request while closing it, and if that fails it drops a reply not yet sent.
+- **Fix:** both are a 400 `bad_request` with none of the request's text in the log; the reply is sent before closing; and the log line is always
+  written. Tests cover broken percent codes, 2,000 bodies of random bytes and six that cannot be read. **Commit:** `2bed314`
