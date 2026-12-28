@@ -998,3 +998,19 @@ code for a frame, the worse of the two runs. A screen that redraws 60 times a se
 - **The first version was clearly slower** and was fixed before this: it looked through every name in every frame, at 4.2 <!-- claim: results/map-dark.json /drawing/searchedEveryFrame/dragStreetsMiddleMillis --> ms for the middle frame among the streets.
 - **Not measured:** a real phone, and the browser's own painting. The "phone-sized" rows are this Mac with Chrome asked to slow the processor 4 times.
 
+### Do the checks still pass?
+
+`./pfx verify --out results/verify-map-dark.json`: A* against Dijkstra differ on 0 <!-- claim: results/verify-map-dark.json /mismatches --> pairs, Dijkstra against the separate one on 0 <!-- claim: results/verify-map-dark.json /plainDijkstra/mismatches -->, and 0 <!-- claim: results/verify-map-dark.json /golden/failed --> golden routes
+are off. A* examined 22,961,444 <!-- claim: results/verify-map-dark.json /work/astarNodesExamined --> nodes, the same as before: the search has not changed.
+
+**Planted bugs,** the same 28 as before in three lists run at the same time:
+
+| List | Planted | Caught | Distinct code changes |
+|---|---|---|---|
+| 1 | 10 <!-- claim: results/planted-bugs-map-dark-1.json /planted --> | 10 <!-- claim: results/planted-bugs-map-dark-1.json /caught --> | 8 <!-- claim: results/planted-bugs-map-dark-1.json /distinctCodeChanges --> |
+| 2 | 9 <!-- claim: results/planted-bugs-map-dark-2.json /planted --> | 9 <!-- claim: results/planted-bugs-map-dark-2.json /caught --> | 8 <!-- claim: results/planted-bugs-map-dark-2.json /distinctCodeChanges --> |
+| 3 | 9 <!-- claim: results/planted-bugs-map-dark-3.json /planted --> | 9 <!-- claim: results/planted-bugs-map-dark-3.json /caught --> | 8 <!-- claim: results/planted-bugs-map-dark-3.json /distinctCodeChanges --> |
+
+**The page's own tests** were tried the same way on copies, by a throwaway script, with eight bugs: town names hidden by a route; every name kept with a route; names allowed
+over the route; 30 names on a computer; a name allowed back at once; names allowed to touch; the map drawn about 4.5 m out; and the old caution. All eight were
+caught, and the same tests passed with nothing broken. No result file was kept for these.
