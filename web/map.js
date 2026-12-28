@@ -1,24 +1,43 @@
-import {readRoads, sketched, toSteps, toDegrees, inBox, layOut, lineFinder, BOX} from './roads.js';
+import {readRoads, readStreets, boxed, toSteps, toDegrees, inBox, BOX, STEPS} from './roads.js';
+import {Names, crosses} from './names.js';
 import {refusal, duration, distance, work, OUTSIDE, STARTING, SILENT} from './messages.js';
 
 const SERVICE = document.querySelector('meta[name="route-service"]').content;
 const EAST = Math.cos(34.93 * Math.PI / 180); // a step east is this much shorter than a step north
+const METRE = STEPS / 111200; // steps
 const CLOSEST = 1.2; // pixels to a step
-const RED = '#e4002b';
 
-// From the largest roads to the smallest. `from` is the zoom, in pixels to a step, a class appears at.
+const LAND = '#0a0f1c';
+const SEA = '#0e1c33';
+const LAKE = '#1a3a61';
+const PARK = '#0e2222';
+const CYAN = '#22d3ee';
+
+// From the largest roads to the smallest. `from` is the zoom, in pixels to a step, a class appears at, `width` is
+// its pixels at CITY and `grow` how fast it widens with the zoom.
+const CITY = 0.06;
 const PENS = [
-  {ink: '#111', width: 2.4, from: 0},     // motorway, trunk
-  {ink: '#111', width: 1.8, from: 0},     // primary
-  {ink: '#222', width: 1.3, from: 0},     // secondary
-  {ink: '#555', width: 0.9, from: 0.015}, // tertiary
-  {ink: '#777', width: 0.6, from: 0.04},  // everything else
+  {ink: '#86a9f2', width: 3.6, grow: 0.36, from: 0},     // motorway, trunk
+  {ink: '#7297e4', width: 3.0, grow: 0.4, from: 0},     // primary
+  {ink: '#4a69ab', width: 2.0, grow: 0.52, from: 0},     // secondary
+  {ink: '#34497a', width: 1.4, grow: 0.62, from: 0.012}, // tertiary
+  {ink: '#24345a', width: 0.8, grow: 0.7, from: 0.035},  // everything else
 ];
 
-const HAND = '"Hand", cursive';
-const STREETS_FROM = 0.15; // the zoom that streets and landmarks are named at
-const SUBURBS_FROM = 0.04;
-const COAST = [-34.98, 138.5]; // the sea's name is written west of here
+// The zooms that names appear at. Places are named first, then main roads, then streets.
+const MAIN_SUBURBS_FROM = 0.0135;
+const SUBURBS_FROM = 0.045;
+const LANDMARKS_FROM = 0.12;
+const STREETS_FROM = 0.25;
+const NAME = { // sizes are for a phone and a computer
+  town: {size: [14, 17], weight: 600, ink: '#f4f7ff'},
+  sea: {size: [13, 15], weight: 500, ink: '#86a3d8'},
+  mainSuburb: {size: [13, 15], weight: 600, ink: '#dde6fb'},
+  landmark: {size: [13, 14], weight: 600, ink: '#8fdcc4'},
+  suburb: {size: [13, 14], weight: 500, ink: '#b9c6e4'},
+  road: {size: [13, 14], weight: 500, ink: '#d3def7'},
+};
+const SEA_NAME = {phone: [-34.93, 138.455], computer: [-34.93, 138.27]};
 const EXAMPLE = [[-34.92852, 138.6007], [-35.06661, 138.85882]]; // Victoria Square to Mount Barker
 const PATIENCE = 30000; // ms to wait for the service, which may have to start first
 
@@ -30,10 +49,14 @@ const view = {x: 0, y: 0, zoom: 0}; // the place in the middle, in steps, and th
 let width, height, farthest;
 let classes = [];
 let picked = [];    // the start and then the end, in steps
-let route = null;   // the line found
+let route = null;   // the line found, in steps
 let drawn = 0;      // how much of it the pen has drawn, from 0 to 1
-let names = null;   // names.json, once it and the handwriting have loaded
-let written = {};   // where the names go, and what that was worked out for
+let labels = [];    // every name there is so far, the most important first
+let shapes = null;  // the sea, lakes, the River Torrens and parks
+let zoomed = 0;     // when the zoom last changed
+let before = 0;     // when the last frame was drawn
+let searched = 0;   // when new names were last looked for
+const names = new Names();
 let asked = 0;      // counts questions, so that a late answer to an old one is dropped
 let waiting = false;
 
@@ -41,157 +64,206 @@ const across = x => (x - view.x) * view.zoom * EAST + width / 2;
 const down = y => height / 2 - (y - view.y) * view.zoom;
 const placeAt = (px, py) => [(px - width / 2) / (view.zoom * EAST) + view.x, (height / 2 - py) / view.zoom + view.y];
 
-/** Adds a line to the current path, straying from it by up to half of `stray` pixels. */
-function trace({points, stray}, wobble, end = points.length) {
-  let px, py, from = 0;
+/** Adds a line to the current path. Points nearer than the eye can tell are passed over. */
+function trace({points}, end = points.length) {
+  let px, py;
   for (let i = 0; i < end; i += 2) {
     const x = across(points[i]), y = down(points[i + 1]);
     if (i === 0) {
-      pen.moveTo(x + stray[0] * wobble, y + stray[1] * wobble);
-    } else if (i + 2 < end && Math.abs(x - px) + Math.abs(y - py) < 3) {
-      continue; // too short to see
+      pen.moveTo(x, y);
+    } else if (i + 2 < end && Math.abs(x - px) + Math.abs(y - py) < 0.7) {
+      continue;
     } else {
-      pen.quadraticCurveTo((px + x) / 2 + stray[from + 1] * wobble, (py + y) / 2 + stray[i] * wobble,
-        x + stray[i] * wobble, y + stray[i + 1] * wobble);
+      pen.lineTo(x, y);
     }
     px = x;
     py = y;
-    from = i;
   }
 }
 
-function draw() {
+function draw(now) {
   waiting = false;
   pen.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
-  pen.fillStyle = '#fff';
+  pen.fillStyle = LAND;
   pen.fillRect(0, 0, width, height);
   pen.lineCap = pen.lineJoin = 'round';
-  const [west, south] = placeAt(-5, height + 5);
-  const [east, north] = placeAt(width + 5, -5);
-  const grow = Math.min(2.6, Math.max(0.55, (view.zoom / 0.02) ** 0.45));
-  for (let c = classes.length - 1; c >= 0; c--) {
-    const {ink, width: thick, from} = PENS[c];
-    if (view.zoom < from) continue;
-    const seen = classes[c].filter(l => l.east > west && l.west < east && l.north > south && l.south < north);
+  const [west, south] = placeAt(-15, height + 15);
+  const [east, north] = placeAt(width + 15, -15);
+  const seen = lines => lines.filter(l => l.east > west && l.west < east && l.north > south && l.south < north);
+  const stroke = (lines, ink, thick) => {
     pen.strokeStyle = ink;
-    pen.lineWidth = thick * grow;
-    for (const wobble of c < 3 ? [1.4, 3] : [1.6]) { // big roads are gone over twice
+    pen.lineWidth = thick;
+    pen.beginPath();
+    for (const line of seen(lines)) trace(line);
+    pen.stroke();
+  };
+  if (shapes) {
+    const [sea, lakes, river, parks] = shapes;
+    for (const [each, ink] of [[parks, PARK], [sea, SEA], [lakes, LAKE]]) {
+      pen.fillStyle = ink;
       pen.beginPath();
-      for (const line of seen) trace(line, wobble * Math.min(1, grow));
-      pen.stroke();
-      pen.lineWidth = thick * grow * 0.6;
+      for (const shape of seen(each)) trace(shape);
+      pen.fill();
     }
+    stroke(river, LAKE, Math.max(1.5, 20 * METRE * view.zoom));
   }
+  for (let c = classes.length - 1; c >= 0; c--) {
+    const {ink, width: thick, grow, from} = PENS[c];
+    if (view.zoom < from) continue;
+    pen.globalAlpha = from ? Math.min(1, 0.3 + (view.zoom / from - 1) * 1.4) : 1; // it comes in gently
+    stroke(classes[c], ink, thick * (view.zoom / CITY) ** grow);
+  }
+  pen.globalAlpha = 1;
   if (route) {
     const end = Math.max(2, 2 * Math.round(drawn * route.points.length / 2));
-    for (const [ink, thick, wobble] of small() ? [['#fff', 6.5, 1], [RED, 3.2, 1], [RED, 1.6, 2.4]]
-      : [['#fff', 10, 1], [RED, 5, 1.4], [RED, 2.5, 3.5]]) {
+    for (const [ink, thick] of [['#22d3ee1c', 22], ['#22d3ee30', 15], [CYAN, 6.5], ['#e2fbff', 2]]) {
       pen.strokeStyle = ink;
-      pen.lineWidth = thick;
+      pen.lineWidth = small() ? thick * 0.85 : thick;
       pen.beginPath();
-      trace(route, wobble, end);
+      trace(route, end);
       pen.stroke();
     }
   }
-  writeNames();
   picked.forEach(([x, y], i) => ring(across(x), down(y), i));
+  writeNames(now);
 }
 
-const small = () => width < 600;
-const ringSize = () => (small() ? 5.5 : 8);
+const small = () => Math.min(width, height) < 600; // a phone, whichever way up
+const ringSize = () => (small() ? 6.5 : 8);
 
-/**
- * The names for this zoom, in pixels from the map's south-west corner, clear of each other, the route
- * and its ends. They do not depend on where the view is, so they stay put as the map is dragged.
- */
-function layNames() {
-  const key = [view.zoom, small(), route && asked, picked].join();
-  if (written.key === key) return written.labels;
-  const pixels = (lat, lon) => {
-    const [x, y] = toSteps(lat, lon);
-    return [x * view.zoom * EAST, -y * view.zoom];
-  };
-  const label = (text, size, ink, spots, angle = 0) => {
-    pen.font = `${size}px ${HAND}`;
-    return {text, size, ink, spots, angle, width: pen.measureText(text).width + 8, height: size + 4};
-  };
-  const place = ([text, lat, lon], size, ink, near = 6) => { // over the place, or failing that beside it
-    const [x, y] = pixels(lat, lon);
-    const made = label(text, size, ink, []);
-    const aside = made.width / 2 + 10;
-    made.spots = [[x, y - 14], [x, y + 16], [x + aside, y], [x - aside, y], [x, y - 32], [x, y + 34]].slice(0, near);
-    return made;
-  };
-  const street = ([text, ...ends]) => { // along it, at whichever part is free: the middle last, as squares are there
-    let [[ax, ay], [bx, by]] = [pixels(ends[0], ends[1]), pixels(ends[2], ends[3])];
-    if (bx < ax) [ax, ay, bx, by] = [bx, by, ax, ay];
-    const made = label(text, small() ? 13 : 15, '#111', [], Math.atan2(by - ay, bx - ax));
-    const half = made.width / 2 / Math.hypot(bx - ax, by - ay); // it must not run on past the street's end
-    made.spots = [0.3, 0.7, 0.25, 0.75, 0.2, 0.8, 0.5].filter(part => part >= half && 1 - part >= half)
-      .map(part => [ax + (bx - ax) * part, ay + (by - ay) * part]);
-    return made;
-  };
-  const streets = view.zoom >= STREETS_FROM;
-  const labels = names.towns.filter(([name, , , from]) => view.zoom >= from && !(streets && name === 'Adelaide')).map(town => place(town, small() ? 15 : 18, '#111'));
-  if (streets) { // a landmark's name goes on the landmark or nowhere: a block away it would mislead
-    const [square, ...others] = names.landmarks.map(landmark => place(landmark, small() ? 13 : 16, '#111', 2));
-    labels.unshift(square, ...names.streets.map(street), ...others);
+/** The names of places, or of streets, as labels for Names. */
+const label = (style, tier, from, until, text, more) => ({text, kind: 'place', style, tier, from, until, ...more});
+function placeLabels({towns, mainSuburbs, landmarks, suburbs}) {
+  const places = (rows, ...how) => rows.map(([text, lat, lon]) => label(...how, text, {place: toSteps(lat, lon)}));
+  return [
+    ...places(towns.filter(([name]) => name !== 'Adelaide'), 'town', 0, 0, Infinity),
+    ...places(towns.filter(([name]) => name === 'Adelaide'), 'town', 0, 0, STREETS_FROM), // then its streets are named
+    label('sea', 1, 0, SUBURBS_FROM, 'Gulf St Vincent', {place: [...toSteps(...SEA_NAME.phone), ...toSteps(...SEA_NAME.computer)]}),
+    ...places(mainSuburbs, 'mainSuburb', 2, MAIN_SUBURBS_FROM, Infinity),
+    ...places(landmarks, 'landmark', 3, LANDMARKS_FROM, Infinity),
+    ...places(suburbs, 'suburb', 4, SUBURBS_FROM, Infinity),
+  ];
+}
+const streetLabels = (streets, tier, from, until = Infinity) => streets.flatMap(({text, rank, spots}) =>
+  spots.map(spot => label('road', tier + rank, from, until, text, {kind: 'road', spot, place: [spot.x, spot.y]})));
+/** Main roads have spots for the suburb view, ranked from 3, and others that follow the road closely enough for the streets. */
+const mainRoadLabels = roads => [
+  ...streetLabels(roads.filter(({rank}) => rank > 2), 2, SUBURBS_FROM, STREETS_FROM),
+  ...streetLabels(roads.filter(({rank}) => rank < 3), 5, STREETS_FROM),
+];
+function addLabels(more) {
+  const room = each => each.spot?.room ?? 0;
+  for (const each of more) Object.assign(each, boxed(each.place)); // so that a label far from the screen costs nothing
+  labels = [...labels, ...more].sort((a, b) => a.tier - b.tier || room(b) - room(a));
+  redraw();
+}
+
+/** The most names of each kind at once, 12 in all on a phone and 25 on a computer. */
+function quota() {
+  if (view.zoom < SUBURBS_FROM) return {place: small() ? 12 : 25, road: 0};
+  if (view.zoom < STREETS_FROM) return small() ? {place: 7, road: 5} : {place: 15, road: 10};
+  return small() ? {place: 3, road: 9} : {place: 6, road: 19};
+}
+
+const ruler = document.createElement('canvas').getContext('2d'); // so that its font is seldom changed, which is slow
+let ruled = '';
+function measured(each) {
+  const {size, weight} = NAME[each.style];
+  const pixels = size[small() ? 0 : 1];
+  if (each.pixels !== pixels) {
+    each.pixels = pixels;
+    each.font = `${weight} ${pixels}px Inter, system-ui, sans-serif`;
+    if (ruled !== each.font) ruler.font = ruled = each.font;
+    each.width = ruler.measureText(each.text).width;
+    each.height = pixels * 1.15;
   }
-  if (view.zoom >= SUBURBS_FROM) labels.push(...names.suburbs.map(suburb => place(suburb, small() ? 13 : 15, '#333')));
+  return each;
+}
 
+/** Where a label may go on the screen now. With a route, only the main towns and names near its ends may stay. */
+function spotsOf(each) {
+  const near = (x, y) => !route || picked.some(([ex, ey]) => Math.hypot(across(ex) - x, down(ey) - y) < (small() ? 110 : 190));
+  const screen = ([x, y]) => [across(x), down(y)];
+  if (each.spot) {
+    const [x, y] = screen(each.place);
+    const {width: w, height: h} = measured(each);
+    const room = each.spot.room * METRE * view.zoom;
+    return [{x, y, angle: each.spot.angle, width: w, height: h, fits: w < room && near(x, y), roomy: w + 16 < room}];
+  }
+  const {width: w, height: h, style} = measured(each);
+  if (style === 'sea') {
+    const [x, y] = screen(small() ? each.place.slice(0, 2) : each.place.slice(2));
+    return [{x, y, angle: small() ? -Math.PI / 2 : 0, width: w, height: h, fits: !route, roomy: true}];
+  }
+  const [x, y] = screen(each.place);
+  const aside = w / 2 + ringSize() + 17, above = h / 2 + ringSize() + 17;
+  // Only a name right at an end may stand beside it: moved from anywhere else it would mislead.
+  const atEnd = picked.some(([ex, ey]) => Math.hypot(across(ex) - x, down(ey) - y) < 30);
+  const spots = [[0, 0], ...(atEnd ? [[aside, 0], [-aside, 0], [0, above], [0, -above]] : [])];
+  return spots.map(([dx, dy]) => ({x: x + dx, y: y + dy, angle: 0, width: w, height: h, fits: style === 'town' || near(x, y), roomy: true}));
+}
+
+function writeNames(now) {
+  const boxes = [...document.querySelectorAll('.card, .buttons button, footer')].map(each => {
+    const {left, top, right, bottom} = each.getBoundingClientRect();
+    return [left, top, right, bottom];
+  });
+  for (const [x, y] of picked) {
+    const r = ringSize() + 3;
+    boxes.push([across(x) - r, down(y) - r, across(x) + r, down(y) + r]);
+  }
   const line = [];
   for (let i = 0; route && i < route.points.length; i += 2) {
-    line.push([route.points[i] * view.zoom * EAST, -route.points[i + 1] * view.zoom]);
+    const x = across(route.points[i]), y = down(route.points[i + 1]);
+    const last = line.at(-1);
+    if (!last || i + 2 === route.points.length || Math.abs(x - last[0]) + Math.abs(y - last[1]) > 1) line.push([x, y]);
   }
-  const onRoute = lineFinder(line);
-  const ends = picked.map(([x, y]) => [x * view.zoom * EAST, -y * view.zoom]);
-  const edge = ringSize() + 3;
-  written = {key, labels: layOut(labels, ([left, top, right, bottom]) => onRoute([left - 3, top - 3, right + 3, bottom + 3])
-    || ends.some(([x, y]) => x + edge > left && x - edge < right && y + edge > top && y - edge < bottom))};
-  return written.labels;
-}
-
-function write({text, size, ink, angle}, x, y) {
-  pen.save();
-  pen.translate(x, y);
-  pen.rotate(angle);
-  pen.font = `${size}px ${HAND}`;
+  const most = quota();
+  // Names on the screen are checked in every frame. New ones, among tens of thousands, are looked for ten times a second.
+  const settled = now - zoomed > 150;
+  const search = settled && now - searched > 100;
+  if (search) searched = now;
+  const apart = kind => Math.sqrt(width * height / most[kind]);
+  const [west, south] = placeAt(-200, height + 200);
+  const [east, north] = placeAt(width + 200, -200);
+  const near = search ? labels.filter(l => l.from <= view.zoom && l.east > west && l.west < east && l.north > south && l.south < north) : [];
+  const more = names.update(near, {
+    now, zoom: view.zoom, width, height, quota: most, spots: spotsOf, settled: search,
+    gap: tier => (tier >= 4 ? 0.5 * apart(tier === 4 ? 'place' : 'road') : 0),
+    hit: (some, margin) => some.some(([l, t, r, b]) => boxes.some(box =>
+      l - margin < box[2] && r + margin > box[0] && t - margin < box[3] && b + margin > box[1])) || crosses(line, some, margin + 5),
+  }, calm.matches ? Infinity : Math.min(34, now - before));
+  before = now;
   pen.textAlign = 'center';
   pen.textBaseline = 'middle';
-  pen.strokeStyle = '#fff';
+  pen.strokeStyle = LAND;
   pen.lineWidth = 5;
-  pen.strokeText(text, 0, 0);
-  pen.strokeStyle = pen.fillStyle = ink;
-  pen.lineWidth = 0.5; // a slightly heavier pen
-  pen.strokeText(text, 0, 0);
-  pen.fillText(text, 0, 0);
-  pen.restore();
-}
-
-function writeNames() {
-  if (!names) return;
-  const [left, bottom] = [across(0), down(0)];
-  for (const label of layNames()) {
-    const [x, y] = [label.x + left, label.y + bottom];
-    if (x > -200 && x < width + 200 && y > -200 && y < height + 200) write(label, x, y);
+  for (const {label: each, x, y, angle, solid} of names.shown.values()) {
+    pen.save();
+    pen.globalAlpha = solid;
+    pen.translate(x, y);
+    pen.rotate(angle);
+    pen.font = each.font;
+    pen.fillStyle = NAME[each.style].ink;
+    pen.strokeText(each.text, 0, 0);
+    pen.fillText(each.text, 0, 0);
+    pen.restore();
   }
-  const [x, y] = toSteps(...COAST);
-  const sea = {text: 'Gulf St Vincent', size: small() ? 17 : 30, ink: '#767676', angle: small() ? -Math.PI / 2 : 0};
-  write(sea, across(x) - (small() ? 22 : 190), down(y)); // up the coast on a phone, which shows little sea
+  if (more || settled && !search) redraw();
 }
 
 function ring(x, y, i) {
   pen.beginPath();
   pen.arc(x, y, ringSize(), 0, 7);
-  pen.fillStyle = '#fff';
+  pen.fillStyle = LAND;
   pen.fill();
-  pen.strokeStyle = RED;
-  pen.lineWidth = ringSize() / 2;
+  pen.strokeStyle = CYAN;
+  pen.lineWidth = ringSize() / 2.2;
   pen.stroke();
   if (i === 1) { // the end has a dot in it
     pen.beginPath();
-    pen.arc(x, y, ringSize() * 0.4, 0, 7);
-    pen.fillStyle = RED;
+    pen.arc(x, y, ringSize() * 0.38, 0, 7);
+    pen.fillStyle = CYAN;
     pen.fill();
   }
 }
@@ -201,6 +273,33 @@ function redraw() {
     waiting = true;
     requestAnimationFrame(draw);
   }
+}
+
+/** Gets a file the first time the zoom calls for it, and tries again later if that fails. */
+const fetched = new Set();
+async function need(file, use) {
+  if (fetched.has(file)) return;
+  fetched.add(file);
+  try {
+    use(await load(file));
+  } catch (error) { // the map is still useful without it
+    console.error(error);
+    setTimeout(() => fetched.delete(file), 10000);
+  }
+}
+
+async function load(file) {
+  const reply = await fetch(file);
+  if (!reply.ok) throw new Error(`${file}: ${reply.status}`);
+  return new Uint8Array(await reply.arrayBuffer());
+}
+
+/** What follows any change of zoom: new names wait for it to stop. */
+function rezoomed() {
+  zoomed = performance.now();
+  setTimeout(redraw, 170);
+  if (view.zoom > SUBURBS_FROM * 0.7) need('road-names.bin', bytes => addLabels(mainRoadLabels(readStreets(bytes))));
+  if (view.zoom > STREETS_FROM * 0.7) need('street-names.bin', bytes => addLabels(streetLabels(readStreets(bytes), 8, STREETS_FROM)));
 }
 
 function resize() {
@@ -226,6 +325,7 @@ function fit({west, south, east, north}, {left, right, bottom}, edge = 0) {
   view.zoom = Math.min(CLOSEST, (right - left - 2 * edge) / ((east - west) * EAST), (bottom - 2 * edge) / (north - south));
   view.x = (west + east) / 2 - (left + right - width) / 2 / (view.zoom * EAST);
   view.y = (south + north) / 2 + (bottom - height) / 2 / view.zoom;
+  rezoomed();
   redraw();
 }
 
@@ -254,6 +354,7 @@ function zoom(by, px = width / 2, py = height / 2) {
   const [nx, ny] = placeAt(px, py);
   view.x += x - nx;
   view.y += y - ny;
+  rezoomed();
   move(0, 0);
 }
 
@@ -326,7 +427,7 @@ async function find() {
     clearTimeout(slow);
   }
   if (!smart) return;
-  route = sketched(Float64Array.from(smart.path.flatMap(([lat, lon]) => toSteps(lat, lon))));
+  route = boxed(Float64Array.from(smart.path.flatMap(([lat, lon]) => toSteps(lat, lon))));
   picked = [smart.path[0], smart.path.at(-1)].map(place => toSteps(...place));
   $('time').textContent = duration(smart.seconds);
   $('distance').textContent = distance(smart.meters);
@@ -351,7 +452,7 @@ function example() {
   find();
 }
 
-/** Draws the route from start to end, as a pen would. */
+/** Draws the route from start to end. */
 function reveal() {
   const line = route;
   const begun = performance.now();
@@ -421,17 +522,17 @@ $('again').addEventListener('click', () => {
 addEventListener('resize', resize);
 resize();
 
-Promise.all([fetch('names.json').then(reply => reply.json()), document.fonts.load('16px Hand').catch(console.error)])
-  .then(([loaded]) => {
-    names = loaded;
-    redraw();
-  }).catch(console.error); // the map is still useful without its names
+document.fonts.load('600 16px Inter').catch(console.error).then(() => load('names.json')) // a name is measured in its own font
+  .then(bytes => addLabels(placeLabels(JSON.parse(new TextDecoder().decode(bytes))))).catch(console.error);
+
+load('water-parks.bin').then(bytes => {
+  shapes = readRoads(bytes);
+  redraw();
+}).catch(console.error);
 
 try {
   for (const file of ['roads-main.bin', 'roads-small.bin']) { // the map shows after the first
-    const reply = await fetch(file);
-    if (!reply.ok) throw new Error(`${file}: ${reply.status}`);
-    classes = classes.concat(readRoads(new Uint8Array(await reply.arrayBuffer())));
+    classes = classes.concat(readRoads(await load(file)));
     redraw();
   }
 } catch (error) {
