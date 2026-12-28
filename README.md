@@ -7,7 +7,8 @@ are planted to prove the tests catch them, and measured figures are tied to save
 **It covers all of Greater Adelaide: Gawler to Willunga, and out to Mount Barker.** The load test ran on that whole map.
 
 - **Load test:** 1,800 <!-- claim: results/load/climb.json /astar/middle/top --> requests a second on one MacBook Air with under 1% failing, and a p99 of 10.0 <!-- claim: results/load/climb.json /astar/middle/latencyMillis/p99 --> ms.
-- **Right under load:** 3,299,895 <!-- claim: results/load-report.json /replies/checked --> replies checked, 0 <!-- claim: results/load-report.json /replies/wrong --> wrong.
+- **Answers checked:** all 3,299,895 <!-- claim: results/load-report.json /replies/checked --> successful replies matched the answers from `pfx route`. Separately, `pfx verify`
+  checks A*'s routes against Dijkstra's.
 - **Limits:** the client shared the laptop, requests were evenly spaced and there was no real network ([details](#load-test)).
 
 ```mermaid
