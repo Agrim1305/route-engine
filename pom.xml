@@ -46,6 +46,10 @@
         <configuration>
           <!-- A test stuck in a loop fails the build instead of running until someone notices. -->
           <forkedProcessTimeoutInSeconds>600</forkedProcessTimeoutInSeconds>
+          <systemPropertyVariables>
+            <!-- The JDK reads this once, at the first server any test starts, and that may not be ours. -->
+            <sun.net.httpserver.nodelay>true</sun.net.httpserver.nodelay>
+          </systemPropertyVariables>
         </configuration>
       </plugin>
       <plugin>
