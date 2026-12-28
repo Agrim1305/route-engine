@@ -39,10 +39,14 @@ import routeengine.route.Snapper;
 /**
  * Answers GET /route, /health and /metrics. Snapping and searching run on a small pool with a limited
  * queue; everything else runs on the HTTP threads, so a full pool cannot hold up /health.
+ *
+ * <p>In public mode it serves one web page and nobody else's: /route is a POST with the coordinates in
+ * its body, where a host's request log does not keep them, and /metrics is closed.
  */
 public final class RouteService {
     /** Open connections allowed. Past this the JDK's server closes new ones without a reply. */
     public static final int CONNECTIONS = 200;
+    private static final int BODY_BYTES = 1024; // the most a public request may send
     private static final int CLIENT_SECONDS = 10; // to send a request, and again to be answered
     private static final String DEFAULT_ALGORITHM = "astar";
     private static final Set<String> PARAMETERS = Set.of("from", "to", "algorithm", "path");
@@ -52,6 +56,7 @@ public final class RouteService {
     private final RoadIndex index;
     private final Map<String, Router> routers;
     private final PrintStream log;
+    private final String page; // in public mode, the only origin that may ask; otherwise null
     private final HttpServer server;
     private final ThreadPoolExecutor searchPool;
     private final ExecutorService httpThreads = Executors.newCachedThreadPool();
@@ -79,11 +84,15 @@ public final class RouteService {
     private record Found(Optional<Place> from, Optional<Place> to, Optional<Router.Route> route,
                          long waitNanos, long searchNanos) {}
 
-    /** Takes the port but answers nothing until {@link #start}. {@code routers} are by algorithm name. */
+    /**
+     * Takes the port but answers nothing until {@link #start}. {@code routers} are by algorithm name.
+     * {@code page} is the origin of the page to serve in public mode, or null.
+     */
     public RouteService(RoadIndex index, Map<String, Router> routers, InetSocketAddress address,
-                        int threads, int queue, PrintStream log) throws IOException {
+                        int threads, int queue, String page, PrintStream log) throws IOException {
         this.index = index;
         this.routers = routers;
+        this.page = page;
         this.log = log;
         this.searchPool = new ThreadPoolExecutor(threads, threads, 0, TimeUnit.SECONDS,
                 new ArrayBlockingQueue<>(queue));
@@ -134,6 +143,10 @@ public final class RouteService {
         // Only known addresses are named: others are endless, and could have coordinates in them.
         String known = Set.of("/route", "/health", "/metrics").contains(path) ? path : "other";
         ObjectNode line = event("info", "request").put("request", number).put("path", known);
+        if (page != null) { // on errors too, or the page could not tell "busy" from "broken"
+            exchange.getResponseHeaders().set("Access-Control-Allow-Origin", page);
+            exchange.getResponseHeaders().set("Access-Control-Expose-Headers", "Retry-After");
+        }
         Reply reply;
         try {
             reply = answer(exchange, known, line);
@@ -164,26 +177,44 @@ public final class RouteService {
     }
 
     private Reply answer(HttpExchange exchange, String path, ObjectNode line) throws Exception {
-        if (path.equals("other")) {
-            throw new Refusal(404, "not_found", "no such address; there are /route, /health and /metrics");
+        boolean open = page == null;
+        if (path.equals("other") || path.equals("/metrics") && !open) {
+            throw new Refusal(404, "not_found", "no such address; there are /route"
+                    + (open ? ", /health and /metrics" : " and /health"));
         }
-        if (!exchange.getRequestMethod().equals("GET")) {
-            exchange.getResponseHeaders().set("Allow", "GET");
-            throw new Refusal(405, "method_not_allowed", "only GET is supported");
+        String method = path.equals("/route") && !open ? "POST" : "GET";
+        if (!exchange.getRequestMethod().equals(method)) {
+            exchange.getResponseHeaders().set("Allow", method);
+            throw new Refusal(405, "method_not_allowed", "only " + method + " is supported");
         }
         return switch (path) {
             case "/health" -> health();
             case "/metrics" -> metrics();
-            default -> route(exchange, line);
+            default -> route(exchange, open ? exchange.getRequestURI().getRawQuery() : publicBody(exchange), line);
         };
+    }
+
+    /** What our page asked, in the form of a query. */
+    private String publicBody(HttpExchange exchange) throws IOException, Refusal {
+        if (!page.equals(exchange.getRequestHeaders().getFirst("Origin"))) {
+            throw new Refusal(403, "wrong_origin", "only the map page may ask for routes");
+        }
+        if (exchange.getRequestURI().getRawQuery() != null) {
+            throw badRequest("send the coordinates in the body, not in the address");
+        }
+        byte[] body = exchange.getRequestBody().readNBytes(BODY_BYTES + 1);
+        if (body.length > BODY_BYTES) {
+            throw new Refusal(413, "too_large", "the request is over " + BODY_BYTES + " bytes");
+        }
+        return new String(body, StandardCharsets.UTF_8);
     }
 
     private static Reply health() {
         return json(200, JSON.createObjectNode().put("status", "ok"));
     }
 
-    private Reply route(HttpExchange exchange, ObjectNode line) throws Exception {
-        Map<String, String> asked = parameters(exchange.getRequestURI().getRawQuery());
+    private Reply route(HttpExchange exchange, String query, ObjectNode line) throws Exception {
+        Map<String, String> asked = parameters(query);
         int[] from = coordinate(asked, "from");
         int[] to = coordinate(asked, "to");
         String algorithm = asked.getOrDefault("algorithm", DEFAULT_ALGORITHM);
@@ -210,6 +241,7 @@ public final class RouteService {
         body.put("millis", route.millis());
         body.put("seconds", route.millis() / 1e3);
         body.put("meters", route.meters());
+        body.put("nodesExamined", route.work().expanded());
         addPoint(body.putArray("fromSnapped"), start.latE7(), start.lonE7());
         body.put("fromSnappedMeters", start.metersAway());
         addPoint(body.putArray("toSnapped"), end.latE7(), end.lonE7());

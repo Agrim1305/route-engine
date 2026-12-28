@@ -286,7 +286,7 @@ class LoadTestTest {
 
     private static int load(Graph graph, Router router, String[] options, String... more) throws Exception {
         RouteService service = new RouteService(new RoadIndex(graph), Map.of("astar", router),
-                new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 4, 16,
+                new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 4, 16, null,
                 new PrintStream(OutputStream.nullOutputStream()));
         ObjectNode about = Output.JSON.createObjectNode();
         service.start(about);

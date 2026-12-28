@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fastest drive in Greater Adelaide</title>
+<meta name="description" content="Click two places in Greater Adelaide to see the fastest drive between them.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' http://127.0.0.1:8080; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="route-service" content="http://127.0.0.1:8080">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="map.css">
+<script type="module" src="map.js"></script>
+</head>
+<body>
+<canvas id="map" tabindex="0" role="application" aria-describedby="help"
+  aria-label="Map of Greater Adelaide's roads"></canvas>
+<p id="help" class="unseen">Arrow keys move the map, plus and minus zoom, and Enter picks the place in the middle.</p>
+<div id="aim" aria-hidden="true"></div>
+<div class="buttons">
+  <button id="in" type="button" aria-label="Zoom in">+</button>
+  <button id="out" type="button" aria-label="Zoom out">&minus;</button>
+</div>
+<main class="card">
+  <h1>Fastest drive in Greater Adelaide</h1>
+  <div role="status">
+    <p id="say">Pick a start on the map.</p>
+    <div id="found" hidden>
+      <p class="answer"><strong id="time"></strong> <span id="distance"></span></p>
+      <p class="caution">Ignores traffic, traffic lights and turn delays, so real trips take longer.</p>
+      <p id="work"></p>
+    </div>
+  </div>
+  <button id="again" type="button" hidden>Start again</button>
+</main>
+<footer>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</footer>
+</body>
+</html>

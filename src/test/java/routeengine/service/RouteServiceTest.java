@@ -297,7 +297,7 @@ class RouteServiceTest {
     private void start(Graph graph, Router aStar, int threads, int queue) throws IOException {
         service = new RouteService(new RoadIndex(graph),
                 Map.of("astar", aStar, "dijkstra", SearchRouter.dijkstra(graph)),
-                new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), threads, queue,
+                new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), threads, queue, null,
                 new PrintStream(log, true, StandardCharsets.UTF_8));
         service.start(JSON.createObjectNode());
     }
