@@ -1,0 +1,80 @@
+{
+  "run" : {
+    "command" : "pfx planted-bugs --bugs /private/tmp/claude-502/s/072885176949/scratchpad/bugs2.json --out results/planted-bugs-map-2.json",
+    "date" : "2026-12-28T03:09:37Z",
+    "commit" : "5cf8be05bdb78febbb23394331f9d22d1f7e996b",
+    "dirty" : false,
+    "machine" : "Apple M4, 4 performance + 6 efficiency cores, 16 GiB, macOS 27.3.1",
+    "jdk" : "25.0.4.1+1-LTS Eclipse Adoptium",
+    "jvmFlags" : [ ],
+    "power" : "Now drawing from 'Battery Power'",
+    "loadAverage" : "{ 3.77 4.29 3.75 }"
+  },
+  "bugs" : [ {
+    "name" : "a mid-road start ignores the part already driven",
+    "file" : "src/main/java/routeengine/route/SearchRouter.java",
+    "test" : "RouterTest",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "RouterTest.goesTheLongWayRoundAOneWayLoop:53->assertPasses:195->assertFollowsRoads:188 path ==> expected: <41844> but was: <58938>"
+  }, {
+    "name" : "verify: a mid-road start ignores the part already driven",
+    "file" : "src/main/java/routeengine/route/SearchRouter.java",
+    "test" : "VerifyTest#passesOnTheFixtureWithItsGoldenRoutes",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "VerifyTest.passesOnTheFixtureWithItsGoldenRoutes:47 mismatches=0 plainDijkstraDiffers=12 goldenRoutesOff=6 ==> expected: <0> but was: <1>"
+  }, {
+    "name" : "merges through any node with two roads in and two out",
+    "file" : "src/main/java/routeengine/graph/GraphBuilder.java",
+    "test" : "GraphBuilderTest",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "GraphBuilderTest.mergedAndUnmergedGraphsAgreeOnRandomNetworks:118 seed 1 0->3 ==> expected: <150161> but was: <280337>"
+  }, {
+    "name" : "the chord estimate is one per cent too long",
+    "file" : "src/main/java/routeengine/graph/Geo.java",
+    "test" : "RouterTest#theChordEstimateNeverExceedsAnyEdgesTravelTime",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "RouterTest.theChordEstimateNeverExceedsAnyEdgesTravelTime:118 the chord estimate exceeds an edge's cost: Margin[smallestMillis=-5, edgesAtSmallest=2, edges=16815] ==> expected: <true> but was: <false>"
+  }, {
+    "name" : "verify: every road costs a second more in the loop both routers share",
+    "file" : "src/main/java/routeengine/route/SearchRouter.java",
+    "test" : "VerifyTest#passesOnTheFixtureWithItsGoldenRoutes",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "VerifyTest.passesOnTheFixtureWithItsGoldenRoutes:47 mismatches=0 plainDijkstraDiffers=15 goldenRoutesOff=6 ==> expected: <0> but was: <1>"
+  }, {
+    "name" : "/health waits for the search pool",
+    "file" : "src/main/java/routeengine/service/RouteService.java",
+    "test" : "RouteServiceTest#healthAndMetricsAnswerWhileThePoolIsFull",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "RouteServiceTest.healthAndMetricsAnswerWhileThePoolIsFull:180->ok:365 {\"error\":{\"code\":\"internal\",\"message\":\"something went wrong; it is logged as request 24\"}}"
+  }, {
+    "name" : "load test: latency counted from when a request was sent, not due",
+    "file" : "src/main/java/routeengine/cli/LoadClient.java",
+    "test" : "LoadTestTest#latencyCountsFromWhenTheRequestWasDue",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "LoadTestTest.latencyCountsFromWhenTheRequestWasDue:124 the delay is part of the latency ==> expected: <true> but was: <false>"
+  }, {
+    "name" : "load test: the slowed build failing is not required",
+    "file" : "scripts/summarise_load.py",
+    "test" : "LoadSummaryTest#theCheckWorksOnlyIfTheSameCommitPassesAndTheSlowedOneFails",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "LoadSummaryTest.theCheckWorksOnlyIfTheSameCommitPassesAndTheSlowedOneFails:106 expected: <1> but was: <0>"
+  }, {
+    "name" : "public mode: the daily count never goes up",
+    "file" : "src/main/java/routeengine/service/Limits.java",
+    "test" : "PublicModeTest#theDaysRoutesRunOutAndComeBackAtMidnightInAdelaide",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "PublicModeTest.theDaysRoutesRunOutAndComeBackAtMidnightInAdelaide:147->assertRefused:319 {\"algorithm\":\"astar\",\"millis\":220137,\"seconds\":220.137,\"meters\":2961.209332218171,\"nodesExamined\":616,\"fromSnapped\":[-34.9285241,138.600704],\"fromSnappedMeters\":2.704498691507697,\"toSnapped\":[-34.9061749,138.5943764],\"toSnappedMeters\":39.450717311021194}"
+  } ],
+  "planted" : 9,
+  "distinctCodeChanges" : 8,
+  "caught" : 9
+}
