@@ -13,8 +13,8 @@ are planted to prove the tests catch them, and measured figures are tied to save
 ```mermaid
 flowchart LR
     osm[OpenStreetMap roads] -->|prepare_data.py| edges[Road list]
-    edges -->|pfx build-graph| graph[(Graph file)]
-    graph --> search[Search: A* or Dijkstra]
+    edges -->|pfx build-graph| file[(Graph file)]
+    file --> search[Search: A* or Dijkstra]
     search --> http[HTTP service: pfx serve]
     verify[pfx verify] -.->|checks the answers| search
     load[Load test] -.->|times and checks replies| http
