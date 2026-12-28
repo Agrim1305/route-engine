@@ -126,13 +126,18 @@ def choose(astar, dijkstra, shared):
         return "astar", "its lowest top rate is above Dijkstra's highest"
     if above(dijkstra, astar):
         return "dijkstra", "its lowest top rate is above A*'s highest"
+    tops = [[run["top"] for run in runs] for runs in (astar, dijkstra)]
+    apart = min(tops[0]) > max(tops[1]) or min(tops[1]) > max(tops[0])
+    # Apart and still here: above() refused, because failures did not end every run of the lower one.
+    first = ("the client ended a run with a lower top rate, so the top rates do not decide" if apart
+             else "the top rates overlap")
     if not shared:
-        return "astar", "the top rates overlap and no rate passed in every run: undecided, so the default stays"
+        return "astar", f"{first}; no rate passed in every run: undecided, so the default stays"
     middle = {name: statistics.median(p99s) for name, p99s in shared["p99ByRun"].items()}
     spread = max(max(p99s) - min(p99s) for p99s in shared["p99ByRun"].values())
     if abs(middle["astar"] - middle["dijkstra"]) <= spread:
-        return "astar", "the top rates overlap and the p99s differ by no more than the runs do: a tie, so the default stays"
-    return min(middle, key=middle.get), "the top rates overlap; it has the lower p99 at the highest rate all runs passed"
+        return "astar", f"{first}; the p99s differ by no more than the runs do: a tie, so the default stays"
+    return min(middle, key=middle.get), f"{first}; it has the lower p99 at the highest rate all runs passed"
 
 
 def climb(folder, commit):

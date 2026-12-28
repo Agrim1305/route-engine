@@ -149,7 +149,7 @@
     }
   },
   "default": "astar",
-  "why": "the top rates overlap; it has the lower p99 at the highest rate all runs passed",
+  "why": "the client ended a run with a lower top rate, so the top rates do not decide; it has the lower p99 at the highest rate all runs passed",
   "clientManagedMoreOnHealth": true,
   "ok": true
 }

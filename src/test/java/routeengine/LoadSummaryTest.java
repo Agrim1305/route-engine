@@ -155,6 +155,18 @@ class LoadSummaryTest {
         assertDefault("astar", "lower p99");
     }
 
+    /** What happened in the real run: the top rates were apart, but the client had ended one of the lower runs. */
+    @Test
+    void neverSaysTheTopRatesOverlapWhenTheyDoNot() throws Exception {
+        climbs("astar", "failures", new int[] {1800, 1800, 1800}, 1, 1, 1);
+        climbs("dijkstra", "client", new int[] {1200, 1200, 1200}, 2, 2, 2);
+        assertDefault("astar", "the client ended a run with a lower top rate, so the top rates do not decide; it has the lower p99");
+        climbs("dijkstra", "client", new int[] {1200, 1200, 1200}, 1, 1, 1);
+        assertDefault("astar", "the client ended a run with a lower top rate, so the top rates do not decide; the p99s differ by no more");
+        climbs("dijkstra", "client", new int[] {1800, 1800, 1800}, 2, 2, 2);
+        assertDefault("astar", "the top rates overlap; it has the lower p99");
+    }
+
     private void assertDefault(String name, String why) throws Exception {
         JsonNode climb = part("climb");
         assertEquals(name, climb.at("/default").asText());
