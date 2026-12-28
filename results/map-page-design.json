@@ -1,0 +1,209 @@
+{
+  "about": "Measured with throwaway scripts on 2026-12-28 to choose the map page's design. The build replaces them with code in the repo and measures again.",
+  "machine": "Apple M4, 16 GiB, macOS 27.3.1, JDK 25.0.4.1; other apps open",
+  "commit": "1763316",
+  "rawTileSha256": "b69fc8960eeefc6e9c2dc7f5da612f6b8de7ff00e6327f2e6b574e4c749c15bf",
+  "mapFiles": {
+    "simplifiedToMetersAbout": 1.5,
+    "mainRoads": {
+      "bytes": 158548,
+      "gzipBytes": 138880
+    },
+    "smallStreets": {
+      "bytes": 473275,
+      "gzipBytes": 408378
+    },
+    "bothBytes": 631823,
+    "bothGzipBytes": 547270,
+    "plainGeoJson": {
+      "bytes": 18270179,
+      "gzipBytes": 3645749
+    },
+    "mapLibreGl6_23_1GzipBytes": 270339
+  },
+  "serviceMemory": {
+    "how": "serial collector, one processor, 1600 requests from 4 connections, half a megabyte a thread stack",
+    "runs": [
+      {
+        "heapMaxMb": 64,
+        "threads": 1,
+        "residentMb": 161,
+        "jvmCommittedKb": 137014,
+        "outOfMemory": 0
+      },
+      {
+        "heapMaxMb": 96,
+        "threads": 1,
+        "residentMb": 115,
+        "jvmCommittedKb": 161020,
+        "outOfMemory": 0
+      },
+      {
+        "heapMaxMb": 128,
+        "threads": 2,
+        "residentMb": 183,
+        "jvmCommittedKb": 199448,
+        "outOfMemory": 0
+      },
+      {
+        "heapMaxMb": 256,
+        "threads": 2,
+        "residentMb": 212,
+        "jvmCommittedKb": 326805,
+        "outOfMemory": 0
+      }
+    ],
+    "slowestStartSeconds": 0.45
+  },
+  "exampleRoute": {
+    "from": [
+      -34.92852,
+      138.6007
+    ],
+    "to": [
+      -35.06661,
+      138.85882
+    ],
+    "astarNodesExamined": 9468,
+    "dijkstraNodesExamined": 50886
+  },
+  "routeReplies": {
+    "how": "1000 random pairs of road points, seed 1, path=true; 998 routes, 2 replies of no road or no route",
+    "bytes": {
+      "p50": 20013,
+      "p95": 43218,
+      "max": 70028
+    },
+    "gzipBytes": {
+      "p50": 5943,
+      "p95": 13057,
+      "max": 20741
+    }
+  },
+  "logLineBytes": 220,
+  "image": {
+    "javaBaseCompressedBytes": 76696468,
+    "base": "eclipse-temurin:21-jre-alpine, amd64, from Docker Hub",
+    "jarBytes": 2944593,
+    "graphBytes": 9533188
+  },
+  "costs": {
+    "about": "Calculated, not billed. Before tax, Melbourne, prices read 2026-12-28. Corrected the same day: the first version left out the size of route replies.",
+    "audPerUsd": 1.534,
+    "audSource": "Reserve Bank of Australia, 24 December 2026: 1 AUD = 0.6519 USD",
+    "usd": {
+      "vcpuSecond": 3.36e-05,
+      "gibSecond": 3.5e-06,
+      "millionRequests": 0.4,
+      "gibSentToAustralia": 0.19,
+      "gibLogsPast50": 0.5,
+      "gibImagesAMonthPastHalf": 0.1,
+      "freeTierCpuCredit": 4.32,
+      "freeTierMemoryCredit": 0.9,
+      "gibSentToAustraliaPast1024": 0.18
+    },
+    "assumed": {
+      "routesAVisit": 5,
+      "requestsARoute": 2,
+      "secondsARequest": 1,
+      "startsAVisit": 1,
+      "secondsAStart": 20,
+      "vcpusWhileStarting": 2,
+      "gibMemory": 0.5,
+      "bytesOfHeadersOrRefusalAReply": 1000,
+      "routeReplyBytes": 20013,
+      "routeReplyGzipBytes": 5943,
+      "longestReplyGzipBytes": 20741,
+      "logLineBytes": 220,
+      "daysAMonth": 31
+    },
+    "aud": {
+      "visits1000": {
+        "afterFreeTier": 0.01,
+        "beforeFreeTier": 2.67
+      },
+      "visits5000": {
+        "afterFreeTier": 6.31,
+        "beforeFreeTier": 13.37
+      },
+      "visits1000Uncompressed": {
+        "afterFreeTier": 0.03,
+        "beforeFreeTier": 2.69
+      },
+      "visits5000Uncompressed": {
+        "afterFreeTier": 6.41,
+        "beforeFreeTier": 13.47
+      },
+      "noCapAt100RequestsASecond": {
+        "asFirstDesigned": {
+          "processorAndMemory": 137.23,
+          "requests": 163.12,
+          "dataSent": 1463.0,
+          "logs": 3.74,
+          "total": 1767.09
+        },
+        "withCompressionAndLimits": {
+          "processorAndMemory": 137.23,
+          "requests": 163.12,
+          "dataSent": 72.8,
+          "logs": 3.74,
+          "total": 376.89
+        },
+        "withDailyCountAlwaysLost": {
+          "processorAndMemory": 137.23,
+          "requests": 163.12,
+          "dataSent": 94.31,
+          "logs": 3.74,
+          "total": 398.4
+        }
+      },
+      "everyDayFull": {
+        "routes": 3.47,
+        "starts": 6.3,
+        "listPrice": 9.76,
+        "afterFree": 2.77
+      },
+      "visitsWhenCapReached": {
+        "visits": 3738,
+        "afterFreeTier": 3.05
+      },
+      "capOf10TriggersLateAndDataNotCounted": {
+        "about": "Free tier ignored, the longest replies, the daily count never holding, 5 routes a second served and the rest refused",
+        "at100ASecondHourLate": {
+          "rate": 100,
+          "hoursToCap": 24.0,
+          "dataByThen": 4.78,
+          "lateHours": 1,
+          "lateCost": 0.62,
+          "total": 15.4
+        },
+        "at100ASecondDayLate": {
+          "rate": 100,
+          "hoursToCap": 24.0,
+          "dataByThen": 4.78,
+          "lateHours": 24,
+          "lateCost": 14.76,
+          "total": 29.55
+        },
+        "at1000ASecondHourLate": {
+          "rate": 1000,
+          "hoursToCap": 4.2,
+          "dataByThen": 4.49,
+          "lateHours": 1,
+          "lateCost": 3.48,
+          "total": 17.97
+        },
+        "at1000ASecondDayLate": {
+          "rate": 1000,
+          "hoursToCap": 4.2,
+          "dataByThen": 4.49,
+          "lateHours": 24,
+          "lateCost": 83.58,
+          "total": 98.07
+        },
+        "dataIf5LongestRepliesASecondAllMonth": 79.03
+      },
+      "cloudLoadTest": 0.15
+    }
+  }
+}

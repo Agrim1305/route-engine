@@ -517,3 +517,230 @@ not change.
   some of what the service could use, and there is no real network. The rates describe this setup, not what the
   service would do on a server of its own.
 - **Alternative:** a second machine for the client, which would remove that limit but needs one, and a good network.
+
+# The map page
+
+Entries 39 to 50 were **proposed on 2026-12-28 and wait for approval.** Agrim has chosen Melbourne, a public GitHub Release for the
+map data and a A$10 spend cap. Nothing is built, and no account exists. Sizes and memory come
+from throwaway scripts (`results/map-page-design.json`); the build measures them again. Prices were read that day from Google's own pages.
+
+## 39. Two parts, two pull requests
+- **Proposed:** GitHub Pages serves the page and the road files. Google Cloud Run runs `pfx serve` and answers route requests only.
+- **Why apart:** the map draws at once, even while the service is starting, and drawing it costs the service nothing.
+- **First pull request:** the page, the road files and the service's public mode, all working on this Mac.
+- **Second pull request:** the image, the deploy script, monitoring and going live.
+- **The search code does not change,** nor does the graph file. The service does:
+  - `/route` also returns `nodesExamined`, which today goes only to the log;
+  - replies are compressed when the browser says it can read that. The middle route reply shrinks from 20,013 <!-- claim: results/map-page-design.json /routeReplies/bytes/p50 --> bytes to
+    5,943 <!-- claim: results/map-page-design.json /routeReplies/gzipBytes/p50 -->, using the JDK's own gzip. Its processor cost is measured in the build;
+  - a public mode (entry 45), off unless `--public <page address>` is given.
+
+## 40. The look
+- **Proposed:** black lines on white, drawn on a canvas from our own OpenStreetMap roads. Lines wobble slightly and big roads are drawn twice,
+  like a pen going over them again. The wobble depends only on the place, so nothing shimmers as the map moves.
+- **Zoom:** motorways to secondary roads first, then tertiary roads, then every street. **The route is the only colour,** a strong red.
+- **All of Greater Adelaide** shows at the start: Gawler to Willunga, and out to Mount Barker. About 15 place names, written by hand, help people find
+  their way.
+- **Phones and keyboards:** drag, pinch and tap; or arrows to move, + and - to zoom and Enter to pick the centre. Buttons are at least 44 pixels.
+- **Credit:** "© OpenStreetMap contributors", linked to its copyright page, always in the corner.
+- **Built with** plain HTML, CSS and JavaScript in `web/`: no framework or build step.
+- **Alternative:** the MapLibre library, 270 <!-- claim: results/map-page-design.json /mapFiles/mapLibreGl6_23_1GzipBytes /1e3 --> KB compressed before any map, which draws clean lines rather than sketched ones.
+
+## 41. What the visitor sees
+- **Proposed:** the first click is the start, the second the end, a third starts again. A card then shows the time, the distance and, for example,
+  "A* looked at 9,468 <!-- claim: results/map-page-design.json /exampleRoute/astarNodesExamined --> junctions, Dijkstra 50,886 <!-- claim: results/map-page-design.json /exampleRoute/dijkstraNodesExamined -->".
+- **Always beside the time:** "Ignores traffic, traffic lights and turn delays, so real trips take longer."
+- **Two requests a route:** A* with the path, drawn at once, then Dijkstra for its count.
+- **"Junctions"** are the graph's nodes, which include a few dead ends.
+- **Messages:**
+
+  | When | Message |
+  |---|---|
+  | Point outside the map | "That is outside the map. Pick a point in Greater Adelaide." |
+  | No road within 1 km | "No road near that point. Try closer to a street." |
+  | No route | "There is no way to drive between those two points." |
+  | Service full (503) | "Busy right now. Try again in a moment." |
+  | Visitor's limit (429) | "That was a lot of routes. Try again in a few seconds." |
+  | Service's rate limit (429) | "The map is popular right now. Try again in a few seconds." |
+  | Service's daily limit (429) | "Today's routes are used up. They come back at midnight, Adelaide time." |
+  | No answer after 1 s | "Starting the server…", retrying for up to 30 s |
+  | Still no answer | "The route server is not answering. The map still works; try again later." |
+
+## 42. The road files
+- **Proposed:** `scripts/prepare_map.py` makes two files from the map data we have, by the rules of `prepare_data.py`. They are kept in `web/`.
+
+  | File | Loads | Size | Compressed |
+  |---|---|---|---|
+  | Main roads | first | 159 <!-- claim: results/map-page-design.json /mapFiles/mainRoads/bytes /1e3 --> KB | 139 <!-- claim: results/map-page-design.json /mapFiles/mainRoads/gzipBytes /1e3 --> KB |
+  | Small streets | straight after | 473 <!-- claim: results/map-page-design.json /mapFiles/smallStreets/bytes /1e3 --> KB | 408 <!-- claim: results/map-page-design.json /mapFiles/smallStreets/gzipBytes /1e3 --> KB |
+
+- **Fast on a phone because** the map appears after the first file, and the browser keeps both for the next visit.
+- **Small because** lines are joined, points that matter by less than about 1.5 m are dropped, and each point is stored as its step from the last. The
+  same roads as plain GeoJSON are 18.3 <!-- claim: results/map-page-design.json /mapFiles/plainGeoJson/bytes /1e6 --> MB, or 3.6 <!-- claim: results/map-page-design.json /mapFiles/plainGeoJson/gzipBytes /1e6 --> MB compressed.
+- **Alternative:** map tiles. At this size they would only add requests.
+- **Unknown until built:** drawing speed on a real phone, and whether Pages compresses these files. If it does not, they are sent at full size.
+
+## 43. Cloud Run in Melbourne
+- **Proposed:** Melbourne (`australia-southeast2`), 1 processor, 512 MB, no copies when idle and **at most one copy**.
+- **Why Melbourne:** Sydney costs the same. Melbourne is about 650 km from Adelaide in a straight line and Sydney 1,160, and Google lists its
+  electricity as [cleaner](https://cloud.google.com/sustainability/region-carbon) (416 against 468 g of CO2 a kWh). The difference in delay is not measured.
+- **Memory:** the service used 115 <!-- claim: results/map-page-design.json /serviceMemory/runs/1/residentMb --> to 212 <!-- claim: results/map-page-design.json /serviceMemory/runs/3/residentMb --> MB on this Mac with heaps of 64 to 256 MB, and never ran out. Linux is not measured yet; the first
+  build of the image does that.
+- **One copy** makes the visitor limit in entry 45 exact and holds processor cost down. Google says the maximum can be
+  [exceeded briefly](https://docs.cloud.google.com/run/docs/configuring/max-instances).
+- **One search thread, and a queue of 16.** The laptop's 4 threads and 16 places were tested on a machine with many processors, not on one.
+  - **One thread,** because a search is all processor work: with one processor, more threads would only take turns and each hold its own memory.
+  - **Sixteen places,** to match the 16 requests the whole service lets through at once (entry 45), so a burst within the limit is not refused as busy.
+    That holds while a search takes under a fifth of a second, since 5 more may arrive each second.
+  - **Not tested yet.** Search time on Cloud Run's processor is unknown. The cloud load test tries 1 and 2 threads, and the choice is revisited if 2 is better.
+- **Requests at once:** Cloud Run is allowed 80, more than our search and queue hold, so that visitors get our own busy message and not
+  Google's.
+
+## 44. The image and the map data
+- **Proposed:** a small Java 21 image (Temurin on Alpine, fixed by its digest), running as a user with no privileges, holding the program and
+  `adelaide.graph`. The base is 77 <!-- claim: results/map-page-design.json /image/javaBaseCompressedBytes /1e6 --> MB compressed, the graph 9.5 <!-- claim: results/map-page-design.json /image/graphBytes /1e6 --> MB.
+- **How the build gets the graph:** `data/` is not in Git, so the graph and its road list are attached to a **GitHub Release**. The build downloads the graph and
+  stops unless its SHA-256 matches the one kept in Git. The image build checks it again.
+- **Alternatives:** the graph in Git, which keeps every old copy for ever; downloading from OpenStreetMap in each build, which is slow, depends on
+  a volunteer service and could change the graph unseen.
+- **What the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/) asks,** as I read it and not as legal advice:
+  - credit OpenStreetMap wherever the map or routes are shown (4.3);
+  - keep databases made from it, here the graph and road files, under the ODbL with a notice beside them (4.2, 4.4);
+  - offer those databases to people who use the map (4.6). The Release does this, and the page links to it.
+
+## 45. Safety
+- **HTTPS:** both hosts provide it, and Cloud Run sends plain HTTP on to it.
+- **Coordinates are sent in the body of a POST,** in the same form as today's query. In public mode a GET to `/route` is refused.
+- **No coordinates in any log:**
+  - Google writes a [request log](https://docs.cloud.google.com/run/docs/logging) with each full address, but its fields do not include the body;
+  - that log is also excluded before the first deploy, in case someone types coordinates into an address. This drops visitors' network addresses too;
+  - our own log already leaves them out, and tests keep it so.
+- **Limit per visitor:** 10 requests at once, then 1 a second, which is 5 routes and then one every 2 seconds. Past it, 429 with `Retry-After`.
+  - Behind Cloud Run every connection comes from Google, so the visitor's address is read from the last entry of `X-Forwarded-For`. Earlier entries
+    can be forged. I found no Google page that promises this order for Cloud Run, so **a forged header is tested before the link is shared.**
+  - IPv6 counts by /64 block. At most 10,000 addresses are held, in memory only.
+- **Limits for the whole service,** checked after the visitor's own, so one visitor's refused requests do not use them up:
+  - **Rate:** 16 requests at once, then 5 a second. That is 2 or 3 new routes a second, far above the busiest day allowed below, and it holds the
+    data sent down when many addresses attack together.
+  - **Daily:** 2,000 requests, which is 1,000 routes, starting again at midnight in Adelaide. Only requests that reach a search count.
+  - **Why 1,000:** if every day were full and the service also started afresh every 15 minutes, a month would come to A$9.76 <!-- claim: results/map-page-design.json /costs/aud/everyDayFull/listPrice --> at list price, just under the
+    A$10 cap, and A$2.77 <!-- claim: results/map-page-design.json /costs/aud/everyDayFull/afterFree --> after the free tier. That is about 6,000 visits a month of 5 routes each,
+    though if every visit needed a fresh start the cap would act first (entry 46).
+  - **After a restart the daily count is zero again,** because it is kept in memory. Google may stop an idle copy within 15 minutes, so this will happen often.
+    The daily limit is therefore a guide, not a guarantee. The rate limit still holds, and the spend cap is behind both.
+  - **Alternative:** keep the count in a database. That adds a service, a cost and a way to fail, to protect a limit the cap already backs up.
+- **Only our page:** requests from any other `Origin` get 403, and only our page may read replies. That permission goes on errors too, or the page could not tell "busy"
+  from "broken".
+- **What this does not stop:**
+  - a program, unlike a browser, can claim to be our page;
+  - many addresses together get past the limit per visitor, and people sharing one address share a limit;
+  - one determined visitor, at 1 request a second, can use up the day's routes for everyone in about 33 minutes;
+  - every limit starts afresh when the service restarts;
+  - every site under the same `github.io` address counts as our page;
+  - a large attack can take routes offline. The map itself would stay up.
+- **Kept:** every check, limit and message the service has now. Bodies over 1 KB are refused, and `/metrics` is closed in public mode.
+- **The page** loads nothing from other sites and has no cookies or analytics.
+
+## 46. What it costs
+All in Australian dollars a month, before tax, after the 90-day trial, at the Reserve Bank's rate for 24 December (US$1 = A$1.534 <!-- claim: results/map-page-design.json /costs/audPerUsd -->).
+Google's prices: [Cloud Run](https://cloud.google.com/run/pricing), [data sent](https://cloud.google.com/vpc/network-pricing),
+[images](https://cloud.google.com/artifact-registry/pricing) and [logs and monitoring](https://cloud.google.com/products/observability/pricing).
+
+| | US price | Normal: 1,000 visits | Worst, before the changes | Worst, after them |
+|---|---|---|---|---|
+| Processor and memory | $0.0000336 a processor-second, $0.0000035 a GiB-second | 0, inside the free tier | 137 <!-- claim: results/map-page-design.json /costs/aud/noCapAt100RequestsASecond/asFirstDesigned/processorAndMemory --> | 137 <!-- claim: results/map-page-design.json /costs/aud/noCapAt100RequestsASecond/withCompressionAndLimits/processorAndMemory --> |
+| Requests | $0.40 a million after 2 million | 0 | 163 <!-- claim: results/map-page-design.json /costs/aud/noCapAt100RequestsASecond/asFirstDesigned/requests --> | 163 <!-- claim: results/map-page-design.json /costs/aud/noCapAt100RequestsASecond/withCompressionAndLimits/requests --> |
+| Data sent to Australia | $0.19 a GiB, none free; $0.18 past 1,024 | 0.01 <!-- claim: results/map-page-design.json /costs/aud/visits1000/afterFreeTier --> | 1,463 <!-- claim: results/map-page-design.json /costs/aud/noCapAt100RequestsASecond/asFirstDesigned/dataSent --> | 73 <!-- claim: results/map-page-design.json /costs/aud/noCapAt100RequestsASecond/withCompressionAndLimits/dataSent --> |
+| Logs | $0.50 a GiB after 50 | 0 | 4 <!-- claim: results/map-page-design.json /costs/aud/noCapAt100RequestsASecond/asFirstDesigned/logs --> | 4 <!-- claim: results/map-page-design.json /costs/aud/noCapAt100RequestsASecond/withCompressionAndLimits/logs --> |
+| Images | about $0.10 a GiB after 0.5 | 0, keeping five | 0 | 0 |
+| **Total** |  | **0.01 <!-- claim: results/map-page-design.json /costs/aud/visits1000/afterFreeTier -->** | **1,767 <!-- claim: results/map-page-design.json /costs/aud/noCapAt100RequestsASecond/asFirstDesigned/total -->** | **377 <!-- claim: results/map-page-design.json /costs/aud/noCapAt100RequestsASecond/withCompressionAndLimits/total -->** |
+
+- **Correction:** the first version of this table gave a worst case of A$377 before any of these changes, because it counted 1,000 bytes a reply and left out
+  the route itself. With the middle route reply of 20,013 bytes plus 1,000 for headers, it was A$1,767.
+- **The worst case, with no spend cap,** is 100 requests a second for 31 days from many addresses, keeping one copy busy.
+  - *Before* means every reply is a full uncompressed route. *After* means 2,000 compressed routes a day, and a 1,000-byte refusal for the rest.
+  - If restarts kept clearing the daily count, *after* would be A$398 <!-- claim: results/map-page-design.json /costs/aud/noCapAt100RequestsASecond/withDailyCountAlwaysLost/total -->.
+  - **Our limits cut the data, not the rest.** Google charges for a request we refuse, and for the processor while we refuse it. **Requests have no ceiling of their own,**
+    so a bigger attack costs more. Only the spend cap stops that.
+- **Normal use is an assumption:** 5 routes a visit. To be safe it charges a full second for each request and a 20-second start for every visit;
+  neither is measured. The 1,000 bytes of headers are assumed too. Without the free tier it would be A$2.67 <!-- claim: results/map-page-design.json /costs/aud/visits1000/beforeFreeTier -->.
+- **The budget alert does not stop spending.** It sends emails at 50%, 90% and 100% of A$5.
+- **A spend cap does:** Google now offers a [monthly cap for Cloud Run](https://docs.cloud.google.com/billing/docs/how-to/budgets-spend-caps) that pauses it. Chosen: **A$10.**
+  - It counts list prices and ignores the free tier. On the assumptions above, routes would pause after about 3,700 visits in a month, when the real bill was near
+    A$3.05 <!-- claim: results/map-page-design.json /costs/aud/visitsWhenCapReached/afterFreeTier -->. So the cap also keeps normal use under the A$5 goal.
+  - Without the cap, 5,000 visits would cost A$6.31 <!-- claim: results/map-page-design.json /costs/aud/visits5000/afterFreeTier -->.
+- **The most Agrim could owe if the cap is late and data sent does not count.** Google says the cap is not instant and that anything over is billed, but not how late it can
+  be or whether data counts. These figures assume the longest replies, the daily count never holding, and no free tier:
+
+  | Attack | Cap acts 1 hour late | Cap acts 24 hours late |
+  |---|---|---|
+  | 100 requests a second | A$15 <!-- claim: results/map-page-design.json /costs/aud/capOf10TriggersLateAndDataNotCounted/at100ASecondHourLate/total --> | A$30 <!-- claim: results/map-page-design.json /costs/aud/capOf10TriggersLateAndDataNotCounted/at100ASecondDayLate/total --> |
+  | 1,000 requests a second | A$18 <!-- claim: results/map-page-design.json /costs/aud/capOf10TriggersLateAndDataNotCounted/at1000ASecondHourLate/total --> | A$98 <!-- claim: results/map-page-design.json /costs/aud/capOf10TriggersLateAndDataNotCounted/at1000ASecondDayLate/total --> |
+
+  - **So plan for about A$100 at the very worst.** It is not a guarantee: a faster attack or a longer delay costs more, and whether one copy can even
+    answer 1,000 a second is unknown.
+  - A slow attack is no better. Five of the longest replies a second all month would send A$79 <!-- claim: results/map-page-design.json /costs/aud/capOf10TriggersLateAndDataNotCounted/dataIf5LongestRepliesASecondAllMonth --> of data that the cap might not see.
+    That is why the budget alert at A$5 matters: it counts the whole project, and the switch-off command below ends it.
+- **Spend caps on a trial account: unknown.** Google's pages on [spend caps](https://docs.cloud.google.com/billing/docs/how-to/budgets-spend-caps), the
+  [trial](https://docs.cloud.google.com/free/docs/free-cloud-features) and its [questions](https://cloud.google.com/signup-faqs) do not say. So **before the link is shared**, Agrim sets the cap and sees its status read "Configured".
+  Then a small cap is set on the separate load-test copy's own project, to see it pause and how late it acts. If the trial refuses a cap, the link waits
+  until the account is a paid one with the cap set. During the trial Google does not bill, so the risk begins with the paid account.
+- **The trial:** US$300 for [90 days](https://docs.cloud.google.com/free/docs/free-cloud-features). Unless the account is upgraded to a paid one, everything stops when it ends.
+- **Alerts** are free for now; Google plans to charge from September 2027 at the earliest.
+- **Switching off:** one command stops all route requests. The map stays up and says the server is not answering. The stored images stay, inside the free tier.
+
+  ```bash
+  gcloud run services update route-engine --region australia-southeast2 --scaling=0
+  ```
+
+## 47. Releasing
+- **Proposed:** `scripts/deploy.sh`, run by GitHub Actions on `main` only after the tests pass. It:
+  1. builds the image and checks the graph;
+  2. deploys it as a new version that gets no visitors;
+  3. asks that version for the 20 golden routes, one a second to stay inside the limits, and checks a refused origin;
+  4. sends visitors to it, then removes its test address, because the switch-off command does not cover versions with one.
+- **If a check fails,** the old version keeps running. If the service has been switched off, the script stops and does not turn it back on.
+- **No long-lived keys:** GitHub proves who it is for each run through
+  [Workload Identity Federation](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines), accepted only from this repository's `main` branch. The deploying
+  account can only deploy and store images; the service's own account has no permissions.
+- **Rolling back:**
+
+  ```bash
+  gcloud run services update-traffic route-engine --region australia-southeast2 --to-revisions=<earlier version>=100
+  ```
+
+- **Testing the rollback:** deploy two good versions, roll back while asking for a route every second, and record how long the change takes and any failures. Then
+  give the script a version with a wrong graph and see it refused.
+- **By hand, once, by Agrim:** the Google account and card, the budget, the cap, and the link between GitHub and Google.
+
+## 48. Watching it
+- **Proposed:** one dashboard from Google's own free measurements: requests a second, errors by type, p99 time and copies running.
+- **One alert:** an email when more than 10 replies in 5 minutes are server errors (5xx). That covers both a broken service and one that is too busy.
+- **Limit:** with the request log excluded, a problem is traced through our own log lines only.
+
+## 49. Proof
+- **Service tests:** POST gives the same answers as GET did; public mode refuses GET, other origins, large bodies and `/metrics`; every error can be read by the page; the
+  visitor limit, with a clock the test controls and forged headers; no coordinate or network address in the log after any kind of request.
+- **Tests for the service's limits,** with the same clock: the 17th request at once is refused and one more is let in a fifth of a second later; request 2,001 of a day
+  is refused and the first after midnight in Adelaide is not; a visitor over their own limit does not use up the service's; bad requests do not count towards the day; `/health` always
+  answers; and a new service starts from zero, as entry 45 says.
+- **Compression tests:** the unpacked reply equals the plain one, and a client that does not ask gets it plain.
+- **Planted bugs:** one limit shared by all visitors, **a daily count that never goes up,** a coordinate in the log, and an error reply the page may not read.
+- **Page tests:** reading the road files, zoom and messages, with Node's own test runner. One run in headless Chrome, with page and service on different
+  addresses as they will be live: two clicks give a route, and each error gives its message. By hand: a phone, a slow connection, keyboard only.
+- **Deployment tests:** a wrong graph checksum stops the build; the image is not running as root; once live, HTTP moves to HTTPS, a forged header does not dodge the
+  limit, a marked coordinate is searched for in every Google log and not found, the switch-off command works, and the alert arrives.
+- **The wait after idling:** Google keeps an idle copy for up to 15 minutes. So: wait until it reports none running, time one route from Adelaide, and
+  repeat 10 times. Every time is reported, beside the same request to a running copy.
+- **One small cloud load test:** 5, 10, 20 and 40 requests a second for a minute each, 3 runs for each algorithm, with one search thread. That is 27,000 requests, about
+  A$0.15 <!-- claim: results/map-page-design.json /costs/aud/cloudLoadTest --> before the free tier. The same again with 2 threads doubles it.
+  - It runs against a separate copy of the service, in a project of its own, that needs a Google sign-in and has the visitor and service limits raised. It is deleted afterwards.
+  - Results are saved and reported apart from the laptop's, since they include the network from Adelaide.
+  - **Agrim's predictions are asked for and committed first.**
+- **Existing checks stay:** all tests, planted bugs and `pfx verify`.
+
+## 50. Left out
+- Kubernetes, Terraform, other cloud providers, a search replay, ALT landmarks, user accounts and live traffic.
+- Address search, turn-by-turn directions, and links that carry a route, which would put coordinates in an address.
+- Street names, water and parks: our data is roads only.
+- A domain name of its own, which costs money.
