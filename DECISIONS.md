@@ -847,7 +847,7 @@ Replaces entry 52.
 - **Changed from the prototype:** text and map names are darker or lighter where they were hard to read, the sheet's handle is big enough for a finger, and a phone on its side counts as a phone.
 - **Font:** Overpass, 40 <!-- claim: results/map-redesign.json /download/after/each/overpass.woff2/bytes /1e3 --> KB, under the SIL Open Font License, as it came with the design. Icons: Phosphor, written into the page. Both licences are in `web/`.
 - **Movement** uses the page's own code. The GSAP library would add 28 <!-- claim: results/map-redesign.json /download/gsapNotUsed/gzipBytes /1e3 --> KB compressed and replace about 15 lines. With reduced motion on, the map and panel jump.
-- **Cost:** opening the page now takes 853 <!-- claim: results/map-redesign.json /download/after/atStart /1e3 --> KB, not 744 <!-- claim: results/map-redesign.json /download/before/atStart /1e3 -->. More than half of the extra is the main roads' names, which the example's closer view needs at once.
+- **Cost:** opening the page now takes 795 <!-- claim: results/map-redesign.json /download/after/atStart /1e3 --> KB, not 744 <!-- claim: results/map-redesign.json /download/before/atStart /1e3 -->. Most of the extra is the font, the page's own code and the saved example.
 
 ## 58. A saved example first
 - **Chosen:** the page opens on Victoria Square to Mount Barker, from `web/example.json`, labelled "Saved example". It asks the service for nothing. If the file does not load, four trips to try are
@@ -862,7 +862,7 @@ Replaces entry 52.
 - **Search** covers the suburbs, streets and nine landmarks in the files the page already had. **What is typed never leaves the browser.** One or two wrong letters are forgiven. A street found near many suburbs is listed once for each.
 - **"Near Glenelg", not "Glenelg":** we have only the middle of each suburb, not its borders.
 - **"No match" says why:** house numbers, most shops and some small streets are not included. The streets missing are those too short or winding for a name (entry 55).
-- **The other street names,** 474 <!-- claim: results/map-redesign.json /download/streetNamesLater/bytes /1e3 --> KB, load on the first search, live route or close zoom.
+- **The other street names,** 474 <!-- claim: results/map-redesign.json /download/namesLater/streetNamesBytes /1e3 --> KB, and the main roads' names, 58 <!-- claim: results/map-redesign.json /download/namesLater/roadNamesBytes /1e3 --> KB, load on the first search or live route, or as someone zooms in, not at the start.
 - **Roads of a live route** are worked out from the route line and the name files, so `/route` did not change. A road is named only if it is within 9 m, going the same way, and 5 m closer than any other. Otherwise the page says "Other roads, or not sure", and the
   total still adds up.
 - **One change was tried and kept:** a gap of any length inside one road now gets its name, if no other named road was near anywhere in the gap. Over 1 km it used to stay blank. On 150 new routes the blank share fell from

@@ -615,14 +615,17 @@ const goesOn = async (page, what, act) => {
 const pins = page => page.run('({...pins_})');
 
 test('the saved example shows at once without asking the service, and a change of an end asks it', async () => {
-  const page = await stubbed(found(), {example: true});
+  const page = await stubbed(found(), {...screens[0], example: true});
   const text = await page.text();
   for (const wanted of ['Saved example', '32.5 km', SAME, '24.2 km', 'South Eastern Freeway', 'Follow the drive', "How it's tested", 'Code']) {
     assert.ok(text.includes(wanted), `${wanted} is not in ${text}`);
   }
   assert.deepEqual(await page.ends(), ['Victoria Square', 'Mount Barker']);
   assert.equal(page.asked.length, 0);
-  assert.ok(!page.urls.some(url => url.endsWith('street-names.bin')), 'nor are the street names loaded');
+  await sleep(1200); // the map has flown to it
+  assert.ok(!page.urls.some(url => url.endsWith('-names.bin')), 'nor are any road or street names loaded');
+  await wheel(page, [900, 200], 2);
+  await eventually(() => page.urls.some(url => url.endsWith('/road-names.bin')), 'loaded the names of main roads on zooming in');
   await page.press('swap');
   await page.until(SAME);
   assert.deepEqual(page.asked.map(({algorithm, path}) => [algorithm, path]), [['astar', 'true'], ['dijkstra', 'false']]);

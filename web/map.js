@@ -403,6 +403,10 @@ async function streetsKnown() {
 function rezoomed() {
   zoomed = performance.now();
   setTimeout(redraw, 170);
+}
+
+/** Gets the names of roads as someone zooms in to where they show, or follows the drive. The opening view does not. */
+function namesFor() {
   if (view.zoom > SUBURBS_FROM * 0.7) mainStreets().catch(() => {});
   if (view.zoom > STREETS_FROM * 0.7) otherStreets().catch(() => {});
 }
@@ -501,6 +505,7 @@ function zoom(by, px, py) {
   view.y += y - ny;
   keepIn();
   rezoomed();
+  namesFor();
   redraw();
 }
 
@@ -919,7 +924,10 @@ function driveOn(now) {
   if (!drive.loose) {
     const was = view.zoom;
     follow(view, drive, ms, calm.matches, (clear().bottom - 30) / height);
-    if (Math.abs(view.zoom / was - 1) > 0.002) rezoomed();
+    if (Math.abs(view.zoom / was - 1) > 0.002) {
+      rezoomed();
+      namesFor();
+    }
   }
   const road = route.roads.find(({to}) => drive.at < to)?.name;
   write('road', drive.arrived ? "You've arrived" : road ?? 'Road name not certain');

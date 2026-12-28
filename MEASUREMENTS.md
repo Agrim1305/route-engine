@@ -1022,8 +1022,8 @@ caught, and the same tests passed with nothing broken. No result file was kept f
 
 From `results/map-redesign.json`, which says how each was measured. All on this Mac, with other apps open: indicative figures, not benchmarks. *Before* is the dark map, as merged in pull request 9.
 
-**Download on opening the page:** 744,387 <!-- claim: results/map-redesign.json /download/before/atStart --> bytes before, 853,361 <!-- claim: results/map-redesign.json /download/after/atStart --> after, with the text files compressed. Calculated from the files the page asked for, not measured on the live site. The other street names,
-473,792 <!-- claim: results/map-redesign.json /download/streetNamesLater/bytes --> bytes, come later, and only if they are needed.
+**Download on opening the page:** 744,387 <!-- claim: results/map-redesign.json /download/before/atStart --> bytes before, 795,098 <!-- claim: results/map-redesign.json /download/after/atStart --> after, with the text files compressed. Calculated from the files the page asked for, not measured on the live site. The street names,
+473,792 <!-- claim: results/map-redesign.json /download/namesLater/streetNamesBytes --> bytes, and the main roads' names, 58,329 <!-- claim: results/map-redesign.json /download/namesLater/roadNamesBytes --> bytes, come later, and only if they are needed.
 
 ### Drawing speed, before and after
 

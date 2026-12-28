@@ -48,20 +48,20 @@
      "bytes": 17697,
      "gzipBytes": 6290
     },
-    "roads-small.bin": {
-     "bytes": 473254,
-     "gzipBytes": 473254
-    },
     "icon.svg": {
      "bytes": 408,
      "gzipBytes": 227
+    },
+    "roads-small.bin": {
+     "bytes": 473254,
+     "gzipBytes": 473254
     }
    },
    "atStart": 744387
   },
   "after": {
-   "files": 16,
-   "bytes": 939473,
+   "files": 15,
+   "bytes": 881335,
    "each": {
     "index.html": {
      "bytes": 5991,
@@ -76,8 +76,8 @@
      "gzipBytes": 3466
     },
     "map.js": {
-     "bytes": 45729,
-     "gzipBytes": 15418
+     "bytes": 45920,
+     "gzipBytes": 15484
     },
     "roads.js": {
      "bytes": 3260,
@@ -122,21 +122,18 @@
     "icon.svg": {
      "bytes": 408,
      "gzipBytes": 230
-    },
-    "road-names.bin": {
-     "bytes": 58329,
-     "gzipBytes": 58329
     }
    },
-   "atStart": 853361
-  },
-  "streetNamesLater": {
-   "how": "street-names.bin, fetched on first use of the search, the first live route, or zooming in",
-   "bytes": 473792
+   "atStart": 795098
   },
   "gsapNotUsed": {
    "bytes": 72214,
    "gzipBytes": 28073
+  },
+  "namesLater": {
+   "how": "road-names.bin on zooming in or following the drive; both on first use of the search or the first live route; street-names.bin also on zooming in further",
+   "roadNamesBytes": 58329,
+   "streetNamesBytes": 473792
   }
  },
  "drawing": {
