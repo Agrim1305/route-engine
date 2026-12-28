@@ -32,7 +32,7 @@
     "farthestMetres": 2.26
   },
   "drawing": {
-    "how": "headless Chrome on this Mac, 2 runs of each page in turn. Milliseconds in the page's own code for a frame; painting by the browser is not included. gap is the time between frames. before is the page as merged in pull request 8. middleMillis and slowestMillis are the worse of the two runs. The long route is about 93 km on the computer screen and 77 on the phone-sized one, from near Gawler towards Willunga. An earlier version of the names, which looked through all of them in every frame, took 4.2 ms for the middle frame of dragStreets on the computer screen.",
+    "how": "headless Chrome on this Mac, 2 runs of each page in turn. Milliseconds in the page's own code for a frame; painting by the browser is not included. gap is the time between frames; it is not like for like, as the new page also draws between steps of the wheel to fade names. before is the page as merged in pull request 8. middleMillis, p95Millis and slowestMillis are the worse of the two runs. The long route is about 93 km on the computer screen and 77 on the phone-sized one, from near Gawler towards Willunga. An earlier version of the names, which looked through all of them in every frame, took 4.2 ms for the middle frame of dragStreets on the computer screen.",
     "searchedEveryFrame": {
       "dragStreetsMiddleMillis": 4.2
     },
@@ -42,45 +42,47 @@
           "runs": [
             {
               "frames": 40,
-              "middle": 6.9,
-              "p95": 14.2,
-              "slowest": 16,
+              "middle": 6.8,
+              "p95": 13.9,
+              "slowest": 21.3,
               "gapMiddle": 33.3,
               "gapP95": 33.4
             },
             {
               "frames": 40,
-              "middle": 6.9,
-              "p95": 14.8,
-              "slowest": 16.5,
+              "middle": 6.4,
+              "p95": 17.4,
+              "slowest": 21.7,
               "gapMiddle": 33.3,
-              "gapP95": 33.4
+              "gapP95": 33.5
             }
           ],
-          "middleMillis": 6.9,
-          "slowestMillis": 16.5
+          "middleMillis": 6.8,
+          "p95Millis": 17.4,
+          "slowestMillis": 21.7
         },
         "after": {
           "runs": [
             {
-              "frames": 107,
-              "middle": 1.6,
-              "p95": 2.7,
-              "slowest": 22.7,
+              "frames": 111,
+              "middle": 1.7,
+              "p95": 3.1,
+              "slowest": 13.4,
               "gapMiddle": 16.7,
               "gapP95": 16.8
             },
             {
-              "frames": 109,
-              "middle": 1.2,
-              "p95": 2.3,
-              "slowest": 4.1,
+              "frames": 110,
+              "middle": 1.9,
+              "p95": 3,
+              "slowest": 10.8,
               "gapMiddle": 16.7,
-              "gapP95": 16.8
+              "gapP95": 16.7
             }
           ],
-          "middleMillis": 1.6,
-          "slowestMillis": 22.7
+          "middleMillis": 1.9,
+          "p95Millis": 3.1,
+          "slowestMillis": 13.4
         }
       },
       "dragStreets": {
@@ -88,45 +90,47 @@
           "runs": [
             {
               "frames": 60,
-              "middle": 0.9,
-              "p95": 1.6,
-              "slowest": 2,
+              "middle": 1,
+              "p95": 2.3,
+              "slowest": 3.1,
               "gapMiddle": 16.7,
-              "gapP95": 16.8
+              "gapP95": 16.7
             },
             {
               "frames": 60,
               "middle": 1,
-              "p95": 2.3,
-              "slowest": 2.5,
+              "p95": 1.8,
+              "slowest": 2.2,
               "gapMiddle": 16.7,
-              "gapP95": 16.7
+              "gapP95": 16.8
             }
           ],
           "middleMillis": 1,
-          "slowestMillis": 2.5
+          "p95Millis": 2.3,
+          "slowestMillis": 3.1
         },
         "after": {
           "runs": [
             {
-              "frames": 71,
-              "middle": 1.1,
-              "p95": 6,
-              "slowest": 7.5,
+              "frames": 69,
+              "middle": 1.2,
+              "p95": 8.3,
+              "slowest": 12.5,
               "gapMiddle": 16.7,
-              "gapP95": 16.8
+              "gapP95": 16.7
             },
             {
-              "frames": 69,
-              "middle": 0.9,
-              "p95": 2.7,
-              "slowest": 2.9,
+              "frames": 70,
+              "middle": 1.3,
+              "p95": 4.4,
+              "slowest": 5.1,
               "gapMiddle": 16.7,
               "gapP95": 16.8
             }
           ],
-          "middleMillis": 1.1,
-          "slowestMillis": 7.5
+          "middleMillis": 1.3,
+          "p95Millis": 8.3,
+          "slowestMillis": 12.5
         }
       },
       "dragLongRouteWholeMap": {
@@ -135,44 +139,46 @@
             {
               "frames": 60,
               "middle": 2.2,
-              "p95": 2.6,
-              "slowest": 3.5,
+              "p95": 2.8,
+              "slowest": 3.4,
               "gapMiddle": 16.7,
               "gapP95": 16.8
             },
             {
               "frames": 60,
-              "middle": 2.3,
-              "p95": 2.6,
-              "slowest": 3.6,
+              "middle": 2.6,
+              "p95": 2.8,
+              "slowest": 3.4,
               "gapMiddle": 16.7,
-              "gapP95": 16.7
+              "gapP95": 16.8
             }
           ],
-          "middleMillis": 2.3,
-          "slowestMillis": 3.6
+          "middleMillis": 2.6,
+          "p95Millis": 2.8,
+          "slowestMillis": 3.4
         },
         "after": {
           "runs": [
             {
               "frames": 69,
-              "middle": 2.2,
-              "p95": 3.9,
-              "slowest": 10.8,
+              "middle": 2.4,
+              "p95": 4.3,
+              "slowest": 10.4,
               "gapMiddle": 16.7,
               "gapP95": 16.8
             },
             {
-              "frames": 69,
-              "middle": 1.6,
-              "p95": 2.4,
-              "slowest": 3.1,
+              "frames": 70,
+              "middle": 2.5,
+              "p95": 3.3,
+              "slowest": 4.6,
               "gapMiddle": 16.7,
               "gapP95": 16.8
             }
           ],
-          "middleMillis": 2.2,
-          "slowestMillis": 10.8
+          "middleMillis": 2.5,
+          "p95Millis": 4.3,
+          "slowestMillis": 10.4
         }
       },
       "dragLongRouteSuburbs": {
@@ -180,45 +186,47 @@
           "runs": [
             {
               "frames": 60,
-              "middle": 1.9,
-              "p95": 3.7,
-              "slowest": 5.4,
+              "middle": 2.1,
+              "p95": 3.5,
+              "slowest": 5.2,
               "gapMiddle": 16.7,
               "gapP95": 16.8
             },
             {
               "frames": 60,
-              "middle": 2,
-              "p95": 3.3,
-              "slowest": 5.3,
+              "middle": 1.9,
+              "p95": 3.2,
+              "slowest": 5.1,
               "gapMiddle": 16.7,
               "gapP95": 16.7
             }
           ],
-          "middleMillis": 2,
-          "slowestMillis": 5.4
+          "middleMillis": 2.1,
+          "p95Millis": 3.5,
+          "slowestMillis": 5.2
         },
         "after": {
           "runs": [
             {
               "frames": 62,
-              "middle": 1.3,
-              "p95": 2.9,
-              "slowest": 4.7,
+              "middle": 1.5,
+              "p95": 2.4,
+              "slowest": 2.9,
               "gapMiddle": 16.7,
               "gapP95": 16.7
             },
             {
-              "frames": 61,
-              "middle": 1.4,
-              "p95": 2.1,
-              "slowest": 2.7,
+              "frames": 63,
+              "middle": 1.5,
+              "p95": 2.5,
+              "slowest": 2.9,
               "gapMiddle": 16.7,
               "gapP95": 16.7
             }
           ],
-          "middleMillis": 1.4,
-          "slowestMillis": 4.7
+          "middleMillis": 1.5,
+          "p95Millis": 2.5,
+          "slowestMillis": 2.9
         }
       }
     },
@@ -228,45 +236,47 @@
           "runs": [
             {
               "frames": 40,
-              "middle": 12.7,
-              "p95": 21,
-              "slowest": 36.5,
+              "middle": 12,
+              "p95": 18.3,
+              "slowest": 28.2,
               "gapMiddle": 33.3,
-              "gapP95": 50
+              "gapP95": 33.4
             },
             {
               "frames": 40,
-              "middle": 12.9,
-              "p95": 19.8,
-              "slowest": 28.6,
+              "middle": 12.3,
+              "p95": 17.2,
+              "slowest": 27.8,
               "gapMiddle": 33.3,
               "gapP95": 33.4
             }
           ],
-          "middleMillis": 12.9,
-          "slowestMillis": 36.5
+          "middleMillis": 12.3,
+          "p95Millis": 18.3,
+          "slowestMillis": 28.2
         },
         "after": {
           "runs": [
             {
-              "frames": 103,
-              "middle": 1.4,
-              "p95": 4.1,
-              "slowest": 10.5,
+              "frames": 102,
+              "middle": 1.3,
+              "p95": 4.7,
+              "slowest": 12.1,
               "gapMiddle": 16.7,
               "gapP95": 16.8
             },
             {
               "frames": 102,
-              "middle": 1.8,
-              "p95": 5.9,
-              "slowest": 12.9,
+              "middle": 1.3,
+              "p95": 4.5,
+              "slowest": 12.1,
               "gapMiddle": 16.7,
               "gapP95": 16.8
             }
           ],
-          "middleMillis": 1.8,
-          "slowestMillis": 12.9
+          "middleMillis": 1.3,
+          "p95Millis": 4.7,
+          "slowestMillis": 12.1
         }
       },
       "dragStreets": {
@@ -274,45 +284,47 @@
           "runs": [
             {
               "frames": 60,
-              "middle": 1,
-              "p95": 1.3,
-              "slowest": 1.5,
+              "middle": 0.9,
+              "p95": 1.4,
+              "slowest": 1.7,
               "gapMiddle": 16.7,
               "gapP95": 16.8
             },
             {
               "frames": 60,
               "middle": 0.9,
-              "p95": 1.3,
-              "slowest": 1.5,
+              "p95": 1.4,
+              "slowest": 1.8,
               "gapMiddle": 16.7,
-              "gapP95": 16.7
+              "gapP95": 16.8
             }
           ],
-          "middleMillis": 1,
-          "slowestMillis": 1.5
+          "middleMillis": 0.9,
+          "p95Millis": 1.4,
+          "slowestMillis": 1.8
         },
         "after": {
           "runs": [
             {
-              "frames": 70,
-              "middle": 0.8,
-              "p95": 2,
-              "slowest": 2.1,
+              "frames": 69,
+              "middle": 0.7,
+              "p95": 3,
+              "slowest": 3.4,
               "gapMiddle": 16.7,
               "gapP95": 16.8
             },
             {
               "frames": 69,
-              "middle": 1.5,
-              "p95": 3.7,
-              "slowest": 4.5,
+              "middle": 0.8,
+              "p95": 3.2,
+              "slowest": 4.3,
               "gapMiddle": 16.7,
               "gapP95": 16.7
             }
           ],
-          "middleMillis": 1.5,
-          "slowestMillis": 4.5
+          "middleMillis": 0.8,
+          "p95Millis": 3.2,
+          "slowestMillis": 4.3
         }
       },
       "dragLongRouteWholeMap": {
@@ -321,44 +333,46 @@
             {
               "frames": 60,
               "middle": 3.4,
-              "p95": 3.9,
-              "slowest": 4,
+              "p95": 4.3,
+              "slowest": 4.4,
               "gapMiddle": 16.7,
               "gapP95": 16.8
             },
             {
               "frames": 60,
-              "middle": 3.3,
-              "p95": 3.9,
-              "slowest": 4.3,
+              "middle": 3.2,
+              "p95": 3.7,
+              "slowest": 3.8,
               "gapMiddle": 16.7,
-              "gapP95": 16.8
+              "gapP95": 16.7
             }
           ],
           "middleMillis": 3.4,
-          "slowestMillis": 4.3
+          "p95Millis": 4.3,
+          "slowestMillis": 4.4
         },
         "after": {
           "runs": [
             {
-              "frames": 61,
+              "frames": 62,
               "middle": 3.3,
-              "p95": 4.4,
-              "slowest": 4.9,
+              "p95": 5.5,
+              "slowest": 6.4,
               "gapMiddle": 16.7,
               "gapP95": 16.8
             },
             {
               "frames": 62,
-              "middle": 3.3,
-              "p95": 5.6,
-              "slowest": 6.3,
+              "middle": 3.7,
+              "p95": 6.3,
+              "slowest": 7.3,
               "gapMiddle": 16.7,
-              "gapP95": 16.7
+              "gapP95": 16.8
             }
           ],
-          "middleMillis": 3.3,
-          "slowestMillis": 6.3
+          "middleMillis": 3.7,
+          "p95Millis": 6.3,
+          "slowestMillis": 7.3
         }
       },
       "dragLongRouteSuburbs": {
@@ -367,46 +381,61 @@
             {
               "frames": 60,
               "middle": 1.9,
-              "p95": 2.7,
-              "slowest": 3.1,
+              "p95": 2.4,
+              "slowest": 2.7,
               "gapMiddle": 16.7,
               "gapP95": 16.8
             },
             {
               "frames": 60,
-              "middle": 2,
-              "p95": 2.4,
-              "slowest": 2.9,
-              "gapMiddle": 16.7,
-              "gapP95": 16.7
-            }
-          ],
-          "middleMillis": 2,
-          "slowestMillis": 3.1
-        },
-        "after": {
-          "runs": [
-            {
-              "frames": 62,
-              "middle": 1.6,
-              "p95": 2.7,
-              "slowest": 3.8,
-              "gapMiddle": 16.7,
-              "gapP95": 16.7
-            },
-            {
-              "frames": 61,
-              "middle": 2,
-              "p95": 5.3,
-              "slowest": 7.1,
+              "middle": 1.8,
+              "p95": 2.2,
+              "slowest": 3,
               "gapMiddle": 16.7,
               "gapP95": 16.8
             }
           ],
-          "middleMillis": 2,
-          "slowestMillis": 7.1
+          "middleMillis": 1.9,
+          "p95Millis": 2.4,
+          "slowestMillis": 3
+        },
+        "after": {
+          "runs": [
+            {
+              "frames": 64,
+              "middle": 1.6,
+              "p95": 4,
+              "slowest": 5,
+              "gapMiddle": 16.7,
+              "gapP95": 16.7
+            },
+            {
+              "frames": 62,
+              "middle": 2.1,
+              "p95": 4.5,
+              "slowest": 6.9,
+              "gapMiddle": 16.7,
+              "gapP95": 16.8
+            }
+          ],
+          "middleMillis": 2.1,
+          "p95Millis": 4.5,
+          "slowestMillis": 6.9
         }
       }
+    },
+    "namesFileReady": {
+      "how": "time to unpack street-names.bin and make its labels, once, when the zoom first nears the streets; a phone-sized screen, 2 runs each",
+      "millis": [
+        32,
+        45
+      ],
+      "slowed4TimesMillis": [
+        71,
+        69
+      ],
+      "worstMillis": 45,
+      "worstSlowed4TimesMillis": 71
     }
   }
 }

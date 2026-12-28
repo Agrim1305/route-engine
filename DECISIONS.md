@@ -812,7 +812,7 @@ Entries 52 and 54 replace the first three points: the names, how they are placed
 - **Calm because** a name keeps its place on the map until it no longer fits; a new one needs more room to come in than to stay; none come in during a zoom; one
   that has gone waits a second before it may return; and they fade.
 - **Never under anything:** a name that would meet the route, its ends, the card, a button or the credit goes at once instead of fading.
-- **With a route,** the towns stay, and so do names near its ends; the rest go, so that the route is what you see. A name right at an end stands beside it. A name elsewhere is
+- **With a route,** the towns stay at every zoom, Adelaide too (without one, its name gives way to its streets), and so do names near its ends; the rest go, so that the route is what you see. A name right at an end stands beside it. A name elsewhere is
   never moved aside, even Adelaide's: where the route covers its spot, it goes.
 - **Alternative:** working out one fixed layout for each zoom, as before. It could not count what is on the screen, or keep clear of the card.
 

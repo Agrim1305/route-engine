@@ -136,8 +136,7 @@ const label = (style, tier, from, until, text, more) => ({text, kind: 'place', s
 function placeLabels({towns, mainSuburbs, landmarks, suburbs}) {
   const places = (rows, ...how) => rows.map(([text, lat, lon]) => label(...how, text, {place: toSteps(lat, lon)}));
   return [
-    ...places(towns.filter(([name]) => name !== 'Adelaide'), 'town', 0, 0, Infinity),
-    ...places(towns.filter(([name]) => name === 'Adelaide'), 'town', 0, 0, STREETS_FROM), // then its streets are named
+    ...places(towns, 'town', 0, 0, Infinity),
     label('sea', 1, 0, SUBURBS_FROM, 'Gulf St Vincent', {place: [...toSteps(...SEA_NAME.phone), ...toSteps(...SEA_NAME.computer)]}),
     ...places(mainSuburbs, 'mainSuburb', 2, MAIN_SUBURBS_FROM, Infinity),
     ...places(landmarks, 'landmark', 3, LANDMARKS_FROM, Infinity),
@@ -200,7 +199,10 @@ function spotsOf(each) {
   // Only a name right at an end may stand beside it: moved from anywhere else it would mislead.
   const atEnd = picked.some(([ex, ey]) => Math.hypot(across(ex) - x, down(ey) - y) < 30);
   const spots = [[0, 0], ...(atEnd ? [[aside, 0], [-aside, 0], [0, above], [0, -above]] : [])];
-  return spots.map(([dx, dy]) => ({x: x + dx, y: y + dy, angle: 0, width: w, height: h, fits: style === 'town' || near(x, y), roomy: true}));
+  // Among the streets, Adelaide's name gives way to theirs, unless there is a route.
+  const until = each.text === 'Adelaide' && !route ? STREETS_FROM : Infinity;
+  return spots.map(([dx, dy]) => ({x: x + dx, y: y + dy, angle: 0, width: w, height: h,
+    fits: (style === 'town' || near(x, y)) && view.zoom <= until * 1.1, roomy: view.zoom <= until}));
 }
 
 function writeNames(now) {

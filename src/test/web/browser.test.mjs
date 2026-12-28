@@ -517,4 +517,18 @@ test('with a route, the main towns stay where they were unless they would touch 
   // Straight through Salisbury, whose name has nowhere to go, from well above it to well below.
   const past = await show([salisbury[0], salisbury[1] - 60], [salisbury[0], salisbury[1] + 60]);
   assert.deepEqual(past.map(({text}) => text).sort(), TOWNS.filter(text => text !== 'Salisbury'));
+
+  // Among the streets too, where Adelaide's own name otherwise gives way to theirs.
+  await page.run("document.getElementById('again').click()");
+  const held = adelaide.map(Math.floor); // the wheel turns about a whole pixel
+  await wheel(page, held, 40, 16);
+  await settled();
+  assert.ok(!(await frames(page)).at(-1).some(({text}) => text === 'Adelaide'), 'the streets are named instead');
+  const [x, y] = adelaide.map((v, i) => held[i] + (v - held[i]) * 40);
+  const beside = await show([x + 150, y - 200], [x + 250, y + 150]);
+  const city = beside.find(({text}) => text === 'Adelaide');
+  assert.ok(city, `Adelaide is named beside a route in the CBD, not only ${beside.map(({text}) => text)}`);
+  near([city.x, city.y], [x, y], 0.1, 'Adelaide is off its place');
+  const over = await show([x - 150, y], [x + 150, y]);
+  assert.ok(!over.some(({text}) => text === 'Adelaide'), 'but not under one');
 });
