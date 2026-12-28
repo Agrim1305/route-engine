@@ -72,6 +72,9 @@ On one MacBook Air (M4), `/route` with A* answered 1,800 <!-- claim: results/loa
 | p95, middle run | 7.4 <!-- claim: results/load/climb.json /astar/middle/latencyMillis/p95 --> ms | 5.8 <!-- claim: results/load/climb.json /dijkstra/middle/latencyMillis/p95 --> ms |
 | p99, middle run | 10.0 <!-- claim: results/load/climb.json /astar/middle/latencyMillis/p99 --> ms | 6.8 <!-- claim: results/load/climb.json /dijkstra/middle/latencyMillis/p99 --> ms |
 
+The two columns are at different rates, so they do not compare the algorithms. At the same 1,200 a second, p99 was
+5.3 <!-- claim: results/load-report.json /passedByAllRuns/1200/astar/p99/middle --> ms with A* and 6.8 <!-- claim: results/load-report.json /passedByAllRuns/1200/dijkstra/p99/middle --> ms with Dijkstra; at 1,000 and below, Dijkstra's was slightly lower.
+
 All 3,299,895 <!-- claim: results/load-report.json /replies/checked --> replies checked matched `pfx route`. **Limits:** the client ran on the same laptop, requests were
 evenly spaced and there was no real network, so this is not what a server would do under real traffic. A*'s p99 ranged from
 8.1 <!-- claim: results/load-report.json /passedByAllRuns/1800/astar/p99/lowest --> to 11.2 <!-- claim: results/load-report.json /passedByAllRuns/1800/astar/p99/highest --> ms in these runs and was about 6 <!-- claim: results/load-report.json /topRateWithQueue16/p99/middle --> ms in shorter ones at the same rate; heat may be the reason, but that
