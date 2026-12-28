@@ -267,22 +267,25 @@ Entries 23 to 31 were chosen on 2026-12-25, before the service was built. The co
   line logs both.
 - **Why a limit:** without one, a rush makes every request wait longer and longer and uses more memory. A
   quick 503 is honest and lets the client retry.
-- **Why 16:** a judgement, not a measurement. It is four turns of the pool, so a request waits for a few
-  searches at most. The load test should confirm or change it.
+- **Why 16:** it began as a judgement: four turns of the pool, so a request waits for a few searches at most. **The load
+  test (MEASUREMENTS.md, step 5) settled it: 16 stays.** At 1,800 a second, A*'s top rate, 16 and 64 refused nothing in those runs and 4
+  refused 0.2 <!-- claim: results/load/queue.json /sizes/4/0/busyPercent -->%. At 2,250, 64 refused about as many as 16 (8.8 <!-- claim: results/load/queue.json /sizes/64/1/busyPercent -->% and 9.1 <!-- claim: results/load/queue.json /sizes/16/1/busyPercent -->%) but its p95 wait was 34.7 <!-- claim: results/load/queue.json /sizes/64/1/waitMillis/p95 --> ms, not
+  9.5 <!-- claim: results/load/queue.json /sizes/16/1/waitMillis/p95 -->. Requests were evenly spaced and only these three sizes were tried.
 - **Alternatives:** one pool for everything, where four slow searches would block `/health`; no queue, which
   refuses small bursts that would clear in moments; an unlimited queue; virtual threads for the HTTP side,
   which Java 21 pins while this server reads a request (entry 1).
 - **Why 200 connections:** the JDK's default is no cap, so this is our setting. Each request in progress holds a
   thread, and the queue limits only searches, so without a cap slow clients could pile up threads without end.
   200 is ten times the 20 requests the pool accepts, which leaves room for `/health`, `/metrics` and idle
-  connections. It is a judgement, not a measurement.
+  connections. It is a judgement, not a measurement. No connection was closed without a reply in the load test's real
+  run, so it did not test this cap.
 - **What the cap does:** past 200 open connections the server closes new ones without a reply, `/health`
   included. That is not a 503. **The load test must count connections closed without a reply as failures,
   separately from 503s,** or the service would look better than it is.
 - **Limit:** a search cannot be cancelled, because that would mean changing the search code; if the client leaves, it still
   finishes. Each search makes its own arrays, as now: nothing is pooled or reused.
 
-## 26. A* is the default for now
+## 26. A* is the default
 - **Chosen:** `algorithm=astar` unless the request says `dijkstra`. Both give the same travel time.
 - **Alternative:** Dijkstra as the default.
 - **The comparison** (`results/isolated/summary.json`, merged graph; medians of three runs, 1,000 pairs):
@@ -295,11 +298,13 @@ Entries 23 to 31 were chosen on 2026-12-25, before the service was built. The co
 
   Pair by pair, A* was slower on 44 of the 1,000.
 - **Why:** A* saves much more on the usual request than it loses on the rare slow one. Less computing per
-  request should also free the search threads sooner, which matters most when the service is busy. That is
-  reasoning, not a result.
-- **When Dijkstra would be right:** if the promise were about the slowest 1% only.
-- **Not settled:** these times are for one search at a time with no HTTP. The load test compares the two on the
-  service and decides whether A* stays the default.
+  request should also free the search threads sooner, which matters most when the service is busy. That was
+  reasoning when it was written; the load test bears it out.
+- **Settled by the load test (MEASUREMENTS.md, step 5): A\* stays.** The p99 rule of entry 33 decided it: at 1,200 requests a second, the
+  highest rate all six runs passed, A*'s p99 was 5.28 <!-- claim: results/load-report.json /passedByAllRuns/1200/astar/p99/middle --> ms and Dijkstra's 6.75 <!-- claim: results/load-report.json /passedByAllRuns/1200/dijkstra/p99/middle -->. A* also reached 1,800 <!-- claim: results/load/climb.json /astar/lowestTop --> a second in every run and Dijkstra
+  1,200 <!-- claim: results/load/climb.json /dijkstra/highestTop -->, but the client ended one Dijkstra run, so by the rule the top rates could not decide.
+- **When Dijkstra would be right:** if the promise were about the slowest 1% only, and the service never went above 1,000 requests a
+  second. There its p99 was lower, by 0.1 to 0.2 ms.
 - **Cost:** A* keeps 24 bytes a node, once, shared by all threads.
 
 ## 27. What `/route` returns
