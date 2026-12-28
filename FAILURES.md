@@ -134,3 +134,10 @@ Figures here come from one-off investigation runs whose output was not saved; th
   first, so the setting was off for ours, and Linux then holds back part of each small reply. The real service sets it before
   its only server starts, and `ServerSettingsTest` checks that in a process of its own, so visitors were not affected.
 - **Fix:** Maven turns the setting on for the whole test process. On a copy it read off before the fix and on after. **Commit:** `7b8554d`
+
+## 15. The page tests failed on CI, and could hang on the Mac (2026-12-28)
+- **Noticed:** two CI runs each failed one browser test, not the same one. Repeating the tests on the Mac then showed runs that passed but never ended.
+- **Root cause:** Both were in the tests. They read the page's text before the page had arrived. And Chrome had started Google's updater, which kept
+  open the pipe the tests read Chrome's messages from.
+- **Fix:** a page that has not arrived counts as saying nothing yet, and the tests close that pipe themselves. With the page made half a second
+  late, all nine browser tests failed before the fix and passed after. **Commit:** `78a2e8d`
