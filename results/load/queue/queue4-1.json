@@ -1,0 +1,139 @@
+{
+  "run": {
+    "command": "pfx load-test --port 53528 --answers /var/folders/93/h20hqqwd7ll2vlg9pgfwc2w80000gp/T/tmp.0bX6oDRlLc/answers.json --ask astar --rates 1800,2250 --again 0 --seconds 30 --warmup-seconds 30 --warmup-rate 500 --timeout-millis 2000 --max-late-millis 1.0 --min-sent-percent 99.0 --server-pid 31789 --out results/load/queue/queue4-1.json",
+    "date": "2026-12-27T23:05:44Z",
+    "commit": "0f5434859e9e81d29946594e0985b4349f882c3f",
+    "dirty": false,
+    "machine": "Apple M4, 4 performance + 6 efficiency cores, 16 GiB, macOS 27.3.1",
+    "jdk": "25.0.4.1+1-LTS Eclipse Adoptium",
+    "jvmFlags": [
+      "-Xlog:gc:file=data/load-logs/queue-queue4-1-client-gc.log:utctime:filecount=0"
+    ],
+    "power": "Now drawing from 'AC Power'",
+    "loadAverage": "{ 2.67 3.51 3.46 }"
+  },
+  "ask": "astar",
+  "pairs": 1000,
+  "firstPair": "seed 1 pair 0",
+  "maxLateMillis": 1.0,
+  "minSentPercent": 99.0,
+  "steps": [
+    {
+      "perSecond": 1800,
+      "attempt": 1,
+      "started": "2026-12-27T23:06:14.446608Z",
+      "ended": "2026-12-27T23:06:44.464726Z",
+      "sentPerSecond": 1799.988304242662,
+      "lateMillis": {
+        "p50": 0.193251,
+        "p95": 0.218375,
+        "p99": 0.271306,
+        "max": 22.678237
+      },
+      "requests": 54000,
+      "ok": 53678,
+      "failures": {
+        "busy503": 322,
+        "couldNotConnect": 0,
+        "closedWithoutReply": 0,
+        "timedOut": 0,
+        "other": 0
+      },
+      "failedPercent": 0.5962962962962963,
+      "latencyMillis": {
+        "p50": 1.923862,
+        "p95": 5.115084,
+        "p99": 6.238681,
+        "max": 40.756195
+      },
+      "connectionsOpened": 53,
+      "clientCores": 0.0957179386708436,
+      "serverCores": 3.2374349586216282,
+      "verdict": "PASSED",
+      "wrongAnswers": 0,
+      "serverGc": {
+        "pauses": 382,
+        "totalMillis": 138.868,
+        "longestMillis": 2.151
+      },
+      "clientGc": {
+        "pauses": 2,
+        "totalMillis": 6.111,
+        "longestMillis": 3.437
+      },
+      "waitMillis": {
+        "p50": 0.005834,
+        "p95": 1.195458,
+        "p99": 2.061125,
+        "max": 8.389792
+      }
+    },
+    {
+      "perSecond": 2250,
+      "attempt": 1,
+      "started": "2026-12-27T23:06:44.614036Z",
+      "ended": "2026-12-27T23:07:14.635048Z",
+      "sentPerSecond": 2249.9880542550895,
+      "lateMillis": {
+        "p50": 0.155889,
+        "p95": 0.167639,
+        "p99": 0.207972,
+        "max": 2.591333
+      },
+      "requests": 67500,
+      "ok": 59613,
+      "failures": {
+        "busy503": 7887,
+        "couldNotConnect": 0,
+        "closedWithoutReply": 0,
+        "timedOut": 0,
+        "other": 0
+      },
+      "failedPercent": 11.684444444444445,
+      "latencyMillis": {
+        "p50": 2.91143,
+        "p95": 6.612278,
+        "p99": 8.023861,
+        "max": 11.508278
+      },
+      "connectionsOpened": 8,
+      "clientCores": 0.11910205785003837,
+      "serverCores": 4.009660970570191,
+      "verdict": "FAILED",
+      "wrongAnswers": 0,
+      "serverGc": {
+        "pauses": 427,
+        "totalMillis": 161.965,
+        "longestMillis": 0.441
+      },
+      "clientGc": {
+        "pauses": 2,
+        "totalMillis": 4.788,
+        "longestMillis": 2.564
+      },
+      "waitMillis": {
+        "p50": 0.854125,
+        "p95": 2.668459,
+        "p99": 3.523292,
+        "max": 5.968583
+      }
+    }
+  ],
+  "warmUp": {
+    "requests": 15000,
+    "failed": 11
+  },
+  "server": {
+    "time": "2026-12-27T23:05:44.007512Z",
+    "level": "info",
+    "event": "start",
+    "host": "127.0.0.1",
+    "port": 53528,
+    "threads": 4,
+    "queue": 4,
+    "graph": "data/adelaide.graph",
+    "graphSha256": "bfe3992f6be3de3cf8bc9a19a9ce297df762b3d6ebc7988127f0b8f54b44c06f",
+    "nodes": 72219,
+    "edges": 171814
+  }
+}

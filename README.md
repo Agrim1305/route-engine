@@ -2,7 +2,7 @@
 
 Finds the fastest driving route on Greater Adelaide's roads, with a CLI (`pfx`) that builds the road
 graph, routes, checks a change before release, and answers route requests over HTTP. Status: routing,
-release checks and the HTTP service work. The service has not been load tested yet. See
+release checks and the HTTP service work, and the service has been load tested on one laptop. See
 [DECISIONS.md](DECISIONS.md), [MEASUREMENTS.md](MEASUREMENTS.md) and [FAILURES.md](FAILURES.md).
 
 ## Build the graph
@@ -60,6 +60,26 @@ compares some of those with a separate, simpler Dijkstra, and checks 20 golden r
 recorded on, within 1% on any other. Exit status 0 passed, 1 a check failed, 2 it could not run (or had
 nothing to check); `--json` lists each failure with its seed, pair and both answers. The golden times
 came from this engine, so they detect change and do not show that a time is right.
+
+## Load test
+
+On one MacBook Air (M4), `/route` with A* answered 1,800 <!-- claim: results/load/climb.json /astar/middle/top --> requests a second with under 1% failing, and Dijkstra
+1,200 <!-- claim: results/load/climb.json /dijkstra/middle/top -->. Three runs each, in steps of 200 a second:
+
+| At the top rate | A\* | Dijkstra |
+|---|---|---|
+| p50, middle run | 2.9 <!-- claim: results/load/climb.json /astar/middle/latencyMillis/p50 --> ms | 3.2 <!-- claim: results/load/climb.json /dijkstra/middle/latencyMillis/p50 --> ms |
+| p95, middle run | 7.4 <!-- claim: results/load/climb.json /astar/middle/latencyMillis/p95 --> ms | 5.8 <!-- claim: results/load/climb.json /dijkstra/middle/latencyMillis/p95 --> ms |
+| p99, middle run | 10.0 <!-- claim: results/load/climb.json /astar/middle/latencyMillis/p99 --> ms | 6.8 <!-- claim: results/load/climb.json /dijkstra/middle/latencyMillis/p99 --> ms |
+
+The two columns are at different rates, so they do not compare the algorithms. At the same 1,200 a second, p99 was
+5.3 <!-- claim: results/load-report.json /passedByAllRuns/1200/astar/p99/middle --> ms with A* and 6.8 <!-- claim: results/load-report.json /passedByAllRuns/1200/dijkstra/p99/middle --> ms with Dijkstra; at 1,000 and below, Dijkstra's was slightly lower.
+
+All 3,299,895 <!-- claim: results/load-report.json /replies/checked --> replies checked matched `pfx route`. **Limits:** the client ran on the same laptop, requests were
+evenly spaced and there was no real network, so this is not what a server would do under real traffic. A*'s p99 ranged from
+8.1 <!-- claim: results/load-report.json /passedByAllRuns/1800/astar/p99/lowest --> to 11.2 <!-- claim: results/load-report.json /passedByAllRuns/1800/astar/p99/highest --> ms in these runs and was about 6 <!-- claim: results/load-report.json /topRateWithQueue16/p99/middle --> ms in shorter ones at the same rate; heat may be the reason, but that
+was not shown. One of Dijkstra's three runs was ended by the client. Details are in
+[MEASUREMENTS.md](MEASUREMENTS.md), step 5.
 
 ## Known limits
 

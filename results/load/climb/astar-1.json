@@ -1,0 +1,544 @@
+{
+  "run": {
+    "command": "pfx load-test --port 52892 --answers /var/folders/93/h20hqqwd7ll2vlg9pgfwc2w80000gp/T/tmp.0bX6oDRlLc/answers.json --ask astar --climb 600:200:4000 --again 1000 --seconds 30 --warmup-seconds 30 --warmup-rate 500 --timeout-millis 2000 --max-late-millis 1.0 --min-sent-percent 99.0 --server-pid 30894 --out results/load/climb/astar-1.json",
+    "date": "2026-12-27T22:30:59Z",
+    "commit": "0f5434859e9e81d29946594e0985b4349f882c3f",
+    "dirty": false,
+    "machine": "Apple M4, 4 performance + 6 efficiency cores, 16 GiB, macOS 27.3.1",
+    "jdk": "25.0.4.1+1-LTS Eclipse Adoptium",
+    "jvmFlags": [
+      "-Xlog:gc:file=data/load-logs/climb-astar-1-client-gc.log:utctime:filecount=0"
+    ],
+    "power": "Now drawing from 'AC Power'",
+    "loadAverage": "{ 2.15 2.34 2.74 }"
+  },
+  "ask": "astar",
+  "pairs": 1000,
+  "firstPair": "seed 1 pair 0",
+  "maxLateMillis": 1.0,
+  "minSentPercent": 99.0,
+  "steps": [
+    {
+      "perSecond": 600,
+      "attempt": 1,
+      "started": "2026-12-27T22:31:29.487477Z",
+      "ended": "2026-12-27T22:31:59.502636Z",
+      "sentPerSecond": 599.9881943989583,
+      "lateMillis": {
+        "p50": 0.564208,
+        "p95": 0.650667,
+        "p99": 0.815834,
+        "max": 2.579583
+      },
+      "requests": 18000,
+      "ok": 18000,
+      "failures": {
+        "busy503": 0,
+        "couldNotConnect": 0,
+        "closedWithoutReply": 0,
+        "timedOut": 0,
+        "other": 0
+      },
+      "failedPercent": 0.0,
+      "latencyMillis": {
+        "p50": 1.887709,
+        "p95": 4.661834,
+        "p99": 5.568667,
+        "max": 6.853417
+      },
+      "connectionsOpened": 1,
+      "clientCores": 0.04011850225972194,
+      "serverCores": 0.9991308330929529,
+      "verdict": "PASSED",
+      "wrongAnswers": 0,
+      "serverGc": {
+        "pauses": 128,
+        "totalMillis": 45.762,
+        "longestMillis": 0.416
+      },
+      "clientGc": {
+        "pauses": 1,
+        "totalMillis": 2.882,
+        "longestMillis": 2.882
+      },
+      "waitMillis": {
+        "p50": 0.003167,
+        "p95": 0.005875,
+        "p99": 0.008792,
+        "max": 0.041
+      }
+    },
+    {
+      "perSecond": 800,
+      "attempt": 1,
+      "started": "2026-12-27T22:31:59.570176Z",
+      "ended": "2026-12-27T22:32:29.584579Z",
+      "sentPerSecond": 799.9885545904158,
+      "lateMillis": {
+        "p50": 0.424334,
+        "p95": 0.50725,
+        "p99": 0.606542,
+        "max": 2.557042
+      },
+      "requests": 24000,
+      "ok": 24000,
+      "failures": {
+        "busy503": 0,
+        "couldNotConnect": 0,
+        "closedWithoutReply": 0,
+        "timedOut": 0,
+        "other": 0
+      },
+      "failedPercent": 0.0,
+      "latencyMillis": {
+        "p50": 1.770875,
+        "p95": 4.590625,
+        "p99": 5.500959,
+        "max": 6.321459
+      },
+      "connectionsOpened": 0,
+      "clientCores": 0.03774773765951806,
+      "serverCores": 1.3400471197266126,
+      "verdict": "PASSED",
+      "wrongAnswers": 0,
+      "serverGc": {
+        "pauses": 170,
+        "totalMillis": 59.662,
+        "longestMillis": 0.414
+      },
+      "clientGc": {
+        "pauses": 1,
+        "totalMillis": 2.548,
+        "longestMillis": 2.548
+      },
+      "waitMillis": {
+        "p50": 0.003,
+        "p95": 0.005,
+        "p99": 0.010584,
+        "max": 0.03375
+      }
+    },
+    {
+      "perSecond": 1000,
+      "attempt": 1,
+      "started": "2026-12-27T22:32:29.630737Z",
+      "ended": "2026-12-27T22:32:59.644721Z",
+      "sentPerSecond": 999.9904625909629,
+      "lateMillis": {
+        "p50": 0.340708,
+        "p95": 0.401541,
+        "p99": 0.486041,
+        "max": 2.551416
+      },
+      "requests": 30000,
+      "ok": 30000,
+      "failures": {
+        "busy503": 0,
+        "couldNotConnect": 0,
+        "closedWithoutReply": 0,
+        "timedOut": 0,
+        "other": 0
+      },
+      "failedPercent": 0.0,
+      "latencyMillis": {
+        "p50": 1.705375,
+        "p95": 4.516833,
+        "p99": 5.45475,
+        "max": 6.242375
+      },
+      "connectionsOpened": 1,
+      "clientCores": 0.038178314635211624,
+      "serverCores": 1.6813032622697381,
+      "verdict": "PASSED",
+      "wrongAnswers": 0,
+      "serverGc": {
+        "pauses": 212,
+        "totalMillis": 72.236,
+        "longestMillis": 0.409
+      },
+      "clientGc": {
+        "pauses": 1,
+        "totalMillis": 1.073,
+        "longestMillis": 1.073
+      },
+      "waitMillis": {
+        "p50": 0.002792,
+        "p95": 0.005209,
+        "p99": 0.024583,
+        "max": 0.556584
+      }
+    },
+    {
+      "perSecond": 1200,
+      "attempt": 1,
+      "started": "2026-12-27T22:32:59.690610Z",
+      "ended": "2026-12-27T22:33:29.705036Z",
+      "sentPerSecond": 1199.9885734554725,
+      "lateMillis": {
+        "p50": 0.285125,
+        "p95": 0.339042,
+        "p99": 0.407501,
+        "max": 2.553167
+      },
+      "requests": 36000,
+      "ok": 36000,
+      "failures": {
+        "busy503": 0,
+        "couldNotConnect": 0,
+        "closedWithoutReply": 0,
+        "timedOut": 0,
+        "other": 0
+      },
+      "failedPercent": 0.0,
+      "latencyMillis": {
+        "p50": 1.661084,
+        "p95": 4.491084,
+        "p99": 5.411126,
+        "max": 6.199001
+      },
+      "connectionsOpened": 1,
+      "clientCores": 0.046234618886968414,
+      "serverCores": 2.0255525020452305,
+      "verdict": "PASSED",
+      "wrongAnswers": 0,
+      "serverGc": {
+        "pauses": 255,
+        "totalMillis": 86.79,
+        "longestMillis": 0.391
+      },
+      "clientGc": {
+        "pauses": 1,
+        "totalMillis": 1.327,
+        "longestMillis": 1.327
+      },
+      "waitMillis": {
+        "p50": 0.002875,
+        "p95": 0.008417,
+        "p99": 0.043291,
+        "max": 1.150375
+      }
+    },
+    {
+      "perSecond": 1400,
+      "attempt": 1,
+      "started": "2026-12-27T22:33:29.757440Z",
+      "ended": "2026-12-27T22:33:59.771825Z",
+      "sentPerSecond": 1399.990665062244,
+      "lateMillis": {
+        "p50": 0.245495,
+        "p95": 0.280679,
+        "p99": 0.346388,
+        "max": 2.579709
+      },
+      "requests": 42000,
+      "ok": 42000,
+      "failures": {
+        "busy503": 0,
+        "couldNotConnect": 0,
+        "closedWithoutReply": 0,
+        "timedOut": 0,
+        "other": 0
+      },
+      "failedPercent": 0.0,
+      "latencyMillis": {
+        "p50": 1.645864,
+        "p95": 4.483608,
+        "p99": 5.388031,
+        "max": 6.151929
+      },
+      "connectionsOpened": 1,
+      "clientCores": 0.05268345323943219,
+      "serverCores": 2.3714697360469623,
+      "verdict": "PASSED",
+      "wrongAnswers": 0,
+      "serverGc": {
+        "pauses": 298,
+        "totalMillis": 102.012,
+        "longestMillis": 0.394
+      },
+      "clientGc": {
+        "pauses": 1,
+        "totalMillis": 1.255,
+        "longestMillis": 1.255
+      },
+      "waitMillis": {
+        "p50": 0.002916,
+        "p95": 0.030042,
+        "p99": 0.52925,
+        "max": 2.042083
+      }
+    },
+    {
+      "perSecond": 1600,
+      "attempt": 1,
+      "started": "2026-12-27T22:33:59.831956Z",
+      "ended": "2026-12-27T22:34:29.847318Z",
+      "sentPerSecond": 1599.9882734192795,
+      "lateMillis": {
+        "p50": 0.216083,
+        "p95": 0.251125,
+        "p99": 0.306042,
+        "max": 7.757875
+      },
+      "requests": 48000,
+      "ok": 47964,
+      "failures": {
+        "busy503": 36,
+        "couldNotConnect": 0,
+        "closedWithoutReply": 0,
+        "timedOut": 0,
+        "other": 0
+      },
+      "failedPercent": 0.075,
+      "latencyMillis": {
+        "p50": 1.867958,
+        "p95": 5.206708,
+        "p99": 6.735083,
+        "max": 23.857625
+      },
+      "connectionsOpened": 24,
+      "clientCores": 0.07643594795108187,
+      "serverCores": 2.9573002781100306,
+      "verdict": "PASSED",
+      "wrongAnswers": 0,
+      "serverGc": {
+        "pauses": 341,
+        "totalMillis": 126.884,
+        "longestMillis": 0.775
+      },
+      "clientGc": {
+        "pauses": 1,
+        "totalMillis": 1.122,
+        "longestMillis": 1.122
+      },
+      "waitMillis": {
+        "p50": 0.003875,
+        "p95": 0.931834,
+        "p99": 2.636458,
+        "max": 15.201584
+      }
+    },
+    {
+      "perSecond": 1800,
+      "attempt": 1,
+      "started": "2026-12-27T22:34:29.913934Z",
+      "ended": "2026-12-27T22:34:59.934274Z",
+      "sentPerSecond": 1799.9884267610782,
+      "lateMillis": {
+        "p50": 0.193264,
+        "p95": 0.222972,
+        "p99": 0.273736,
+        "max": 2.546583
+      },
+      "requests": 54000,
+      "ok": 53906,
+      "failures": {
+        "busy503": 94,
+        "couldNotConnect": 0,
+        "closedWithoutReply": 0,
+        "timedOut": 0,
+        "other": 0
+      },
+      "failedPercent": 0.17407407407407408,
+      "latencyMillis": {
+        "p50": 3.107722,
+        "p95": 8.088958,
+        "p99": 11.219458,
+        "max": 19.656487
+      },
+      "connectionsOpened": 11,
+      "clientCores": 0.09634573968446397,
+      "serverCores": 3.728577376837606,
+      "verdict": "PASSED",
+      "wrongAnswers": 0,
+      "serverGc": {
+        "pauses": 385,
+        "totalMillis": 151.692,
+        "longestMillis": 0.491
+      },
+      "clientGc": {
+        "pauses": 2,
+        "totalMillis": 2.589,
+        "longestMillis": 1.782
+      },
+      "waitMillis": {
+        "p50": 0.558875,
+        "p95": 4.9335,
+        "p99": 8.141083,
+        "max": 13.372958
+      }
+    },
+    {
+      "perSecond": 2000,
+      "attempt": 1,
+      "started": "2026-12-27T22:35:00.026005Z",
+      "ended": "2026-12-27T22:35:30.052278Z",
+      "sentPerSecond": 1999.9881390036755,
+      "lateMillis": {
+        "p50": 0.174666,
+        "p95": 0.189708,
+        "p99": 0.240416,
+        "max": 8.997583
+      },
+      "requests": 60000,
+      "ok": 57006,
+      "failures": {
+        "busy503": 2994,
+        "couldNotConnect": 0,
+        "closedWithoutReply": 0,
+        "timedOut": 0,
+        "other": 0
+      },
+      "failedPercent": 4.99,
+      "latencyMillis": {
+        "p50": 7.497041,
+        "p95": 13.056083,
+        "p99": 14.914875,
+        "max": 22.006291
+      },
+      "connectionsOpened": 17,
+      "clientCores": 0.11233101334150636,
+      "serverCores": 4.164994214688944,
+      "verdict": "FAILED",
+      "wrongAnswers": 0,
+      "serverGc": {
+        "pauses": 409,
+        "totalMillis": 174.706,
+        "longestMillis": 0.485
+      },
+      "clientGc": {
+        "pauses": 2,
+        "totalMillis": 11.247,
+        "longestMillis": 9.225
+      },
+      "waitMillis": {
+        "p50": 5.066,
+        "p95": 9.565167,
+        "p99": 10.671334,
+        "max": 15.68375
+      }
+    },
+    {
+      "perSecond": 2000,
+      "attempt": 2,
+      "started": "2026-12-27T22:35:30.146125Z",
+      "ended": "2026-12-27T22:36:00.171277Z",
+      "sentPerSecond": 1999.9882472690638,
+      "lateMillis": {
+        "p50": 0.174375,
+        "p95": 0.18925,
+        "p99": 0.239792,
+        "max": 2.551834
+      },
+      "requests": 60000,
+      "ok": 56707,
+      "failures": {
+        "busy503": 3293,
+        "couldNotConnect": 0,
+        "closedWithoutReply": 0,
+        "timedOut": 0,
+        "other": 0
+      },
+      "failedPercent": 5.488333333333333,
+      "latencyMillis": {
+        "p50": 7.822459,
+        "p95": 13.224875,
+        "p99": 15.107167,
+        "max": 21.348209
+      },
+      "connectionsOpened": 1,
+      "clientCores": 0.10948316334045588,
+      "serverCores": 4.169210834514695,
+      "verdict": "FAILED",
+      "wrongAnswers": 0,
+      "serverGc": {
+        "pauses": 406,
+        "totalMillis": 175.935,
+        "longestMillis": 0.491
+      },
+      "clientGc": {
+        "pauses": 2,
+        "totalMillis": 4.213,
+        "longestMillis": 2.152
+      },
+      "waitMillis": {
+        "p50": 5.41725,
+        "p95": 9.694042,
+        "p99": 10.834,
+        "max": 13.387167
+      }
+    },
+    {
+      "repeat": true,
+      "perSecond": 1000,
+      "attempt": 1,
+      "started": "2026-12-27T22:36:00.257681Z",
+      "ended": "2026-12-27T22:36:30.272440Z",
+      "sentPerSecond": 999.9902028626515,
+      "lateMillis": {
+        "p50": 0.34025,
+        "p95": 0.408417,
+        "p99": 0.488542,
+        "max": 2.550459
+      },
+      "requests": 30000,
+      "ok": 30000,
+      "failures": {
+        "busy503": 0,
+        "couldNotConnect": 0,
+        "closedWithoutReply": 0,
+        "timedOut": 0,
+        "other": 0
+      },
+      "failedPercent": 0.0,
+      "latencyMillis": {
+        "p50": 1.71125,
+        "p95": 4.535792,
+        "p99": 5.472584,
+        "max": 6.317792
+      },
+      "connectionsOpened": 0,
+      "clientCores": 0.036792227057368655,
+      "serverCores": 1.6943010435610548,
+      "verdict": "PASSED",
+      "wrongAnswers": 0,
+      "serverGc": {
+        "pauses": 212,
+        "totalMillis": 83.718,
+        "longestMillis": 0.487
+      },
+      "clientGc": {
+        "pauses": 1,
+        "totalMillis": 1.557,
+        "longestMillis": 1.557
+      },
+      "waitMillis": {
+        "p50": 0.003333,
+        "p95": 0.006084,
+        "p99": 0.025834,
+        "max": 0.460458
+      }
+    }
+  ],
+  "warmUp": {
+    "requests": 15000,
+    "failed": 0
+  },
+  "climb": {
+    "top": 1800,
+    "stoppedBy": "failures"
+  },
+  "server": {
+    "time": "2026-12-27T22:30:59.053848Z",
+    "level": "info",
+    "event": "start",
+    "host": "127.0.0.1",
+    "port": 52892,
+    "threads": 4,
+    "queue": 16,
+    "graph": "data/adelaide.graph",
+    "graphSha256": "bfe3992f6be3de3cf8bc9a19a9ce297df762b3d6ebc7988127f0b8f54b44c06f",
+    "nodes": 72219,
+    "edges": 171814
+  }
+}

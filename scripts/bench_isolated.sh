@@ -12,35 +12,13 @@ if [ "${DRY_RUN:-}" = 1 ]; then
   pairs=20 warmup=5 rounds=1 runs=1 settle=0 pause=0
 fi
 
-open_apps() {
-  lsappinfo list | awk '
-    /^ *[0-9]+\) "/ { name = $0; sub(/^ *[0-9]+\) "/, "", name); sub(/".*/, "", name) }
-    /type="Foreground"/ { print name }' | sort
-}
-
-if [ "${DRY_RUN:-}" != 1 ]; then
-  problems=""
-  pmset -g batt | head -1 | grep -q "AC Power" || problems+="- plug in the charger"$'\n'
-  [ "$(pmset -g | awk '/lowpowermode/ {print $2}')" != 1 ] || problems+="- turn Low Power Mode off"$'\n'
-  others=$(open_apps | grep -vxE 'Finder|Terminal|iTerm2|Ghostty|Warp' || true)
-  [ -z "$others" ] || problems+="- quit: $(echo "$others" | paste -sd, -)"$'\n'
-  ! pgrep -x claude >/dev/null || problems+="- quit the Claude app with Cmd-Q and end any Claude Code sessions"$'\n'
-  [ -z "$(git status --porcelain -- src scripts pom.xml pfx golden planted-bugs.json)" ] ||
-    problems+="- commit or discard the code changes"$'\n'
-  if [ -n "$problems" ]; then
-    printf 'Not started. First:\n%s' "$problems" >&2
-    exit 1
-  fi
-  caffeinate -is -w $$ & # no sleeping part-way
-fi
+. scripts/quiet_mac.sh
+[ "${DRY_RUN:-}" = 1 ] || require_quiet_mac
 
 mvn -q -B -DskipTests clean package
 mkdir -p "$out"
 {
-  date -u '+started %Y-%m-%dT%H:%M:%SZ'
-  pmset -g batt | head -1
-  pmset -g | grep lowpowermode || true
-  echo "open apps: $(open_apps | paste -sd, -)"
+  conditions
 } >"$out/conditions.txt"
 echo "Letting the machine settle for ${settle}s..."
 sleep "$settle"

@@ -1,0 +1,66 @@
+{
+  "run" : {
+    "command" : "pfx planted-bugs --bugs ../bugs2.json --out ../pb2.json",
+    "date" : "2026-12-25T00:59:29Z",
+    "commit" : "0394db2f22135f71f74c019a5e5584ade46a8cd0",
+    "dirty" : false,
+    "machine" : "Apple M4, 4 performance + 6 efficiency cores, 16 GiB, macOS 27.3.1",
+    "jdk" : "25.0.4.1+1-LTS Eclipse Adoptium",
+    "jvmFlags" : [ ],
+    "power" : "Now drawing from 'Battery Power'",
+    "loadAverage" : "{ 2.80 3.74 4.83 }"
+  },
+  "bugs" : [ {
+    "name" : "merges through any node with two roads in and two out",
+    "file" : "src/main/java/routeengine/graph/GraphBuilder.java",
+    "test" : "GraphBuilderTest",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "GraphBuilderTest.mergedAndUnmergedGraphsAgreeOnRandomNetworks:118 seed 1 0->3 ==> expected: <150161> but was: <280337>"
+  }, {
+    "name" : "A* estimate can exceed the true time",
+    "file" : "src/main/java/routeengine/route/SearchRouter.java",
+    "test" : "RouterTest",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "RouterTest.matchesAPlainDijkstraBetweenAnyTwoPointsOfTheCbdExtract:106->assertMatchesPlainDijkstra:152 cbd plain 3299->7486 ==> expected: <196779> but was: <197271>"
+  }, {
+    "name" : "verify: A* estimate can exceed the true time",
+    "file" : "src/main/java/routeengine/route/SearchRouter.java",
+    "test" : "VerifyTest#passesOnTheFixtureWithItsGoldenRoutes",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "VerifyTest.passesOnTheFixtureWithItsGoldenRoutes:47 mismatches=90 plainDijkstraDiffers=0 goldenRoutesOff=0 ==> expected: <0> but was: <1>"
+  }, {
+    "name" : "two-way roads can only be joined one way",
+    "file" : "src/main/java/routeengine/route/RoadIndex.java",
+    "test" : "RouterTest",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "RouterTest.matchesAPlainDijkstraBetweenAnyTwoPointsOfTheCbdExtract:106->assertMatchesPlainDijkstra:149 cbd merged 8339->1238 ==> expected: <35783> but was: <40379>"
+  }, {
+    "name" : "verify: every road costs a second more in the loop both routers share",
+    "file" : "src/main/java/routeengine/route/SearchRouter.java",
+    "test" : "VerifyTest#passesOnTheFixtureWithItsGoldenRoutes",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "VerifyTest.passesOnTheFixtureWithItsGoldenRoutes:47 mismatches=0 plainDijkstraDiffers=15 goldenRoutesOff=6 ==> expected: <0> but was: <1>"
+  }, {
+    "name" : "/health waits for the search pool",
+    "file" : "src/main/java/routeengine/service/RouteService.java",
+    "test" : "RouteServiceTest#healthAndMetricsAnswerWhileThePoolIsFull",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "RouteServiceTest.healthAndMetricsAnswerWhileThePoolIsFull:178->ok:339 {\"error\":{\"code\":\"internal\",\"message\":\"something went wrong; it is logged as request 23\"}}"
+  }, {
+    "name" : "load test: each request waits for the reply before it",
+    "file" : "src/main/java/routeengine/cli/LoadClient.java",
+    "test" : "LoadTestTest#sendsEveryRequestWhileTheFirstIsStillUnanswered",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "LoadTestTest.sendsEveryRequestWhileTheFirstIsStillUnanswered:111 expected: <5> but was: <1>"
+  } ],
+  "planted" : 7,
+  "distinctCodeChanges" : 6,
+  "caught" : 7
+}

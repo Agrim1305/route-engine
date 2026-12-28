@@ -686,8 +686,10 @@ The service itself has not been measured yet.
 ### Does `nodelay` matter here? An indicative check
 
 **Why:** on Java 21 on Linux, a small test server took a median of 44 ms per small reply on a reused
-connection with `sun.net.httpserver.nodelay` off, and 0.6 ms with it on. Agrim reported those two figures;
-no file here holds them. This repeats the comparison on this Mac. No prediction was asked for.
+connection with `sun.net.httpserver.nodelay` off, and 0.6 ms with it on, from a separate review run; no file
+here holds them. In that review `scripts/NodelayCheck.java`, run on Java 21 on Linux, gave 44.0 ms off and
+0.29 to 0.34 ms on, in three runs each, with no saved file here. This repeats the comparison on this Mac. No
+prediction was asked for.
 
 `java scripts/NodelayCheck.java > results/nodelay-check.json`: a bare JDK server with a 15-byte reply, one
 client on one reused connection, 200 <!-- claim: results/nodelay-check.json /requestsPerRun --> requests a run after a warm-up, each run in a JVM of its own, off and on
@@ -727,3 +729,204 @@ The two new ones:
 - **`/health` waits for the search pool.** With the pool full, `/health` gives an error instead of answering.
 - **Any number of requests may wait for a search.** The request that should get 503 waits instead, and its
   test times out.
+
+## Step 5: the load test
+
+The predictions, the real run, then what the dry run had shown before it. The dry run's `/route` figures were held back
+so that the predictions were made without them.
+
+### Prediction
+
+Agrim's, 2026-12-25, committed before any real run. Agrim chose the numbers and outcomes from a short list of options; the reason
+in quotation marks is in Agrim's own words.
+
+| Question | Predicted |
+|---|---|
+| Top rate, A* | about 1,800 requests a second |
+| Top rate, Dijkstra | about 1,000 requests a second |
+| Which is the default | A* stays |
+| What stops the climb | 503s |
+| A*'s p99 at its top rate | about 15 ms |
+| Queue of 64 against 16, a quarter above the top rate | about the same share of 503s, with longer waits |
+| Regression check | catches the slowdown clearly, with p50 more than 20% slower |
+| Heat | yes: the repeated 1,000 a second is noticeably slower |
+
+The reason given: "A* predicts the shortest one quicker", and Dijkstra takes longer.
+
+No prediction was made for A*'s p50 and p95, the queue of 4, the exact 503 shares and waits, or how far apart the
+noise runs will be.
+
+### Result
+
+`scripts/load_test.sh`, run by Agrim on 28 December 2026 in Terminal, with only Finder open besides, on mains power: the `health`
+part first, then the rest.
+Every run is in `results/load/`; none was repeated or left out. `results/load-report.json` holds the middles and totals
+worked out from them (`python3 -I scripts/summarise_load.py report`). Three runs each, 30 s at each rate.
+
+| At the top rate | A\* | Dijkstra |
+|---|---|---|
+| Top rate, all three runs, requests a second | 1,800 <!-- claim: results/load/climb.json /astar/lowestTop --> | 1,200 <!-- claim: results/load/climb.json /dijkstra/lowestTop --> |
+| p50, ms: middle run (range) | 2.87 <!-- claim: results/load/climb.json /astar/middle/latencyMillis/p50 --> (2.69 <!-- claim: results/load-report.json /passedByAllRuns/1800/astar/p50/lowest --> to 3.11 <!-- claim: results/load-report.json /passedByAllRuns/1800/astar/p50/highest -->) | 3.19 <!-- claim: results/load/climb.json /dijkstra/middle/latencyMillis/p50 --> (3.14 <!-- claim: results/load-report.json /passedByAllRuns/1200/dijkstra/p50/lowest --> to 3.19 <!-- claim: results/load-report.json /passedByAllRuns/1200/dijkstra/p50/highest -->) |
+| p95, ms: middle run (range) | 7.42 <!-- claim: results/load/climb.json /astar/middle/latencyMillis/p95 --> (6.55 <!-- claim: results/load-report.json /passedByAllRuns/1800/astar/p95/lowest --> to 8.09 <!-- claim: results/load-report.json /passedByAllRuns/1800/astar/p95/highest -->) | 5.82 <!-- claim: results/load/climb.json /dijkstra/middle/latencyMillis/p95 --> (5.73 <!-- claim: results/load-report.json /passedByAllRuns/1200/dijkstra/p95/lowest --> to 5.82 <!-- claim: results/load-report.json /passedByAllRuns/1200/dijkstra/p95/highest -->) |
+| p99, ms: middle run (range) | 10.00 <!-- claim: results/load/climb.json /astar/middle/latencyMillis/p99 --> (8.08 <!-- claim: results/load-report.json /passedByAllRuns/1800/astar/p99/lowest --> to 11.22 <!-- claim: results/load-report.json /passedByAllRuns/1800/astar/p99/highest -->) | 6.75 <!-- claim: results/load/climb.json /dijkstra/middle/latencyMillis/p99 --> (6.75 <!-- claim: results/load-report.json /passedByAllRuns/1200/dijkstra/p99/lowest --> to 6.79 <!-- claim: results/load-report.json /passedByAllRuns/1200/dijkstra/p99/highest -->) |
+
+Rates went up by 200, so A*'s limit is somewhere from 1,800 up to 2,000 a second, and Dijkstra's from 1,200 up to 1,400. At
+2,000 the service refused 3.1 <!-- claim: results/load/climb/astar-2.json /steps/7/failedPercent -->% to 5.5 <!-- claim: results/load/climb/astar-1.json /steps/8/failedPercent -->% of A*'s requests with 503s. It was then using 4.1 <!-- claim: results/load/climb/astar-3.json /steps/7/serverCores --> cores or a little more, so its four
+search threads were full.
+
+**At the same rates** (medians of three runs, ms):
+
+| Requests a second | A\* p50 | Dijkstra p50 | A\* p95 | Dijkstra p95 | A\* p99 | Dijkstra p99 | Lower p99 |
+|---|---|---|---|---|---|---|---|
+| 600 | 1.88 <!-- claim: results/load-report.json /passedByAllRuns/600/astar/p50/middle --> | 2.95 <!-- claim: results/load-report.json /passedByAllRuns/600/dijkstra/p50/middle --> | 4.59 <!-- claim: results/load-report.json /passedByAllRuns/600/astar/p95/middle --> | 5.11 <!-- claim: results/load-report.json /passedByAllRuns/600/dijkstra/p95/middle --> | 5.46 <!-- claim: results/load-report.json /passedByAllRuns/600/astar/p99/middle --> | 5.36 <!-- claim: results/load-report.json /passedByAllRuns/600/dijkstra/p99/middle --> | Dijkstra |
+| 800 | 1.75 <!-- claim: results/load-report.json /passedByAllRuns/800/astar/p50/middle --> | 2.80 <!-- claim: results/load-report.json /passedByAllRuns/800/dijkstra/p50/middle --> | 4.48 <!-- claim: results/load-report.json /passedByAllRuns/800/astar/p95/middle --> | 4.97 <!-- claim: results/load-report.json /passedByAllRuns/800/dijkstra/p95/middle --> | 5.40 <!-- claim: results/load-report.json /passedByAllRuns/800/astar/p99/middle --> | 5.23 <!-- claim: results/load-report.json /passedByAllRuns/800/dijkstra/p99/middle --> | Dijkstra |
+| 1,000 | 1.68 <!-- claim: results/load-report.json /passedByAllRuns/1000/astar/p50/middle --> | 2.74 <!-- claim: results/load-report.json /passedByAllRuns/1000/dijkstra/p50/middle --> | 4.42 <!-- claim: results/load-report.json /passedByAllRuns/1000/astar/p95/middle --> | 4.91 <!-- claim: results/load-report.json /passedByAllRuns/1000/dijkstra/p95/middle --> | 5.31 <!-- claim: results/load-report.json /passedByAllRuns/1000/astar/p99/middle --> | 5.16 <!-- claim: results/load-report.json /passedByAllRuns/1000/dijkstra/p99/middle --> | Dijkstra |
+| 1,200 | 1.63 <!-- claim: results/load-report.json /passedByAllRuns/1200/astar/p50/middle --> | 3.17 <!-- claim: results/load-report.json /passedByAllRuns/1200/dijkstra/p50/middle --> | 4.38 <!-- claim: results/load-report.json /passedByAllRuns/1200/astar/p95/middle --> | 5.77 <!-- claim: results/load-report.json /passedByAllRuns/1200/dijkstra/p95/middle --> | 5.28 <!-- claim: results/load-report.json /passedByAllRuns/1200/astar/p99/middle --> | 6.75 <!-- claim: results/load-report.json /passedByAllRuns/1200/dijkstra/p99/middle --> | **A\*** |
+
+- **A\*'s p50 and p95 are lower at every shared rate. Its p99 goes from worse to better between 1,000 and 1,200 a second.** Up to
+  1,000, Dijkstra's p99 is slightly lower, as `query-bench` found with no HTTP. At 1,200 Dijkstra's
+  requests start to queue and its p99 is clearly higher. In each case every run agrees.
+- **Why:** at 1,000 a second a route costs the server 1.64 <!-- claim: results/load-report.json /passedByAllRuns/1000/astar/serverCpuMillisPerReply/middle --> ms of processor time with A* and 2.41 <!-- claim: results/load-report.json /passedByAllRuns/1000/dijkstra/serverCpuMillisPerReply/middle --> ms with Dijkstra.
+- At 1,400 a second A* still passed, with a p99 of 5.25 <!-- claim: results/load-report.json /passedByAllRuns/1400/astar/p99/middle --> ms, and Dijkstra failed.
+
+**A\* stays the default, by the p99 rule and not by the top rates.** Dijkstra's top rates are all lower, but its run 1 ended
+because the client fell behind on the second try at 1,400: requests left 4.25 <!-- claim: results/load/climb/dijkstra-1.json /steps/5/lateMillis/p99 --> ms late at p99, against a limit of 1 ms.
+Its first try, and both tries in the other two runs, failed on 503s (3.6 <!-- claim: results/load/climb/dijkstra-2.json /steps/4/failedPercent -->% to 4.9 <!-- claim: results/load/climb/dijkstra-3.json /steps/5/failedPercent -->% refused). By the rule written
+beforehand, a run the client ended does not prove a lower top rate, so the p99 at the highest rate all six runs passed
+decides: 5.28 <!-- claim: results/load-report.json /passedByAllRuns/1200/astar/p99/middle --> ms against 6.75 <!-- claim: results/load-report.json /passedByAllRuns/1200/dijkstra/p99/middle --> ms at 1,200, a gap far larger than the spread between runs. The script first said "the top rates overlap", which was
+wrong. That message is fixed and `climb.json` made again from the same runs; nothing else in it changed.
+
+### Predictions against results
+
+| Question | Predicted | Result | |
+|---|---|---|---|
+| Top rate, A\* | about 1,800 | 1,800 <!-- claim: results/load/climb.json /astar/middle/top --> | right |
+| Top rate, Dijkstra | about 1,000 | 1,200 <!-- claim: results/load/climb.json /dijkstra/middle/top --> | **wrong:** one step too low |
+| Default | A\* stays | A\* stays | right, but the p99 rule decided it |
+| What stops the climb | 503s | 503s in five runs of six; the client in Dijkstra run 1 | mostly right |
+| A\*'s p99 at its top rate | about 15 ms | 10.0 <!-- claim: results/load/climb.json /astar/middle/latencyMillis/p99 --> ms, 8.1 <!-- claim: results/load-report.json /passedByAllRuns/1800/astar/p99/lowest --> to 11.2 <!-- claim: results/load-report.json /passedByAllRuns/1800/astar/p99/highest --> | **wrong:** too high, above every run |
+| Queue 64 against 16 | about the same 503s, longer waits | 8.8 <!-- claim: results/load/queue.json /sizes/64/1/busyPercent -->% against 9.1 <!-- claim: results/load/queue.json /sizes/16/1/busyPercent -->% refused; p95 wait 34.7 <!-- claim: results/load/queue.json /sizes/64/1/waitMillis/p95 --> against 9.5 <!-- claim: results/load/queue.json /sizes/16/1/waitMillis/p95 --> ms | right |
+| Regression check | caught clearly, p50 more than 20% slower | caught; p50 41 <!-- claim: results/load/check.json /slowed/p50/slowerPercent -->% slower | right on p50; the p95 only just crossed its limit |
+| Heat | repeated 1,000 noticeably slower | A\* no change; Dijkstra 4.9 <!-- claim: results/load/climb.json /dijkstra/runs/1/heat/slowerPercent -->% to 6.7 <!-- claim: results/load/climb.json /dijkstra/runs/0/heat/slowerPercent -->% slower | **wrong** for A\*; a small change for Dijkstra, inside the allowance |
+
+The reason given, that A* is quicker and Dijkstra takes longer, holds for the processor time and for p50 and p95, but not for the
+p99 at 1,000 a second or less.
+
+### Queue sizes
+
+A*, medians of three runs. Waiting time is for a search thread, from the service's log.
+
+| Queue | Requests a second | 503s, % (range) | Wait p50, ms | Wait p95, ms | Wait p99, ms | Latency p99, ms |
+|---|---|---|---|---|---|---|
+| 4 | 1,800 | 0.2 <!-- claim: results/load/queue.json /sizes/4/0/busyPercent --> (0.2 <!-- claim: results/load/queue.json /sizes/4/0/busyPercentByRun/1 --> to 0.6 <!-- claim: results/load/queue.json /sizes/4/0/busyPercentByRun/0 -->) | 0.0 <!-- claim: results/load/queue.json /sizes/4/0/waitMillis/p50 --> | 0.9 <!-- claim: results/load/queue.json /sizes/4/0/waitMillis/p95 --> | 1.8 <!-- claim: results/load/queue.json /sizes/4/0/waitMillis/p99 --> | 5.8 <!-- claim: results/load/queue.json /sizes/4/0/latencyMillis/p99 --> |
+| 16 | 1,800 | 0.0 <!-- claim: results/load/queue.json /sizes/16/0/busyPercent --> (0.0 <!-- claim: results/load/queue.json /sizes/16/0/busyPercentByRun/0 --> to 0.0 <!-- claim: results/load/queue.json /sizes/16/0/busyPercentByRun/0 -->) | 0.0 <!-- claim: results/load/queue.json /sizes/16/0/waitMillis/p50 --> | 1.3 <!-- claim: results/load/queue.json /sizes/16/0/waitMillis/p95 --> | 2.4 <!-- claim: results/load/queue.json /sizes/16/0/waitMillis/p99 --> | 6.1 <!-- claim: results/load/queue.json /sizes/16/0/latencyMillis/p99 --> |
+| 64 | 1,800 | 0.0 <!-- claim: results/load/queue.json /sizes/64/0/busyPercent --> (0.0 <!-- claim: results/load/queue.json /sizes/64/0/busyPercentByRun/0 --> to 0.0 <!-- claim: results/load/queue.json /sizes/64/0/busyPercentByRun/0 -->) | 0.0 <!-- claim: results/load/queue.json /sizes/64/0/waitMillis/p50 --> | 1.2 <!-- claim: results/load/queue.json /sizes/64/0/waitMillis/p95 --> | 2.5 <!-- claim: results/load/queue.json /sizes/64/0/waitMillis/p99 --> | 6.1 <!-- claim: results/load/queue.json /sizes/64/0/latencyMillis/p99 --> |
+| 4 | 2,250 | 10.7 <!-- claim: results/load/queue.json /sizes/4/1/busyPercent --> (10.6 <!-- claim: results/load/queue.json /sizes/4/1/busyPercentByRun/2 --> to 11.7 <!-- claim: results/load/queue.json /sizes/4/1/busyPercentByRun/0 -->) | 0.8 <!-- claim: results/load/queue.json /sizes/4/1/waitMillis/p50 --> | 2.6 <!-- claim: results/load/queue.json /sizes/4/1/waitMillis/p95 --> | 3.4 <!-- claim: results/load/queue.json /sizes/4/1/waitMillis/p99 --> | 7.8 <!-- claim: results/load/queue.json /sizes/4/1/latencyMillis/p99 --> |
+| 16 | 2,250 | 9.1 <!-- claim: results/load/queue.json /sizes/16/1/busyPercent --> (7.8 <!-- claim: results/load/queue.json /sizes/16/1/busyPercentByRun/2 --> to 10.2 <!-- claim: results/load/queue.json /sizes/16/1/busyPercentByRun/0 -->) | 6.0 <!-- claim: results/load/queue.json /sizes/16/1/waitMillis/p50 --> | 9.5 <!-- claim: results/load/queue.json /sizes/16/1/waitMillis/p95 --> | 10.6 <!-- claim: results/load/queue.json /sizes/16/1/waitMillis/p99 --> | 14.6 <!-- claim: results/load/queue.json /sizes/16/1/latencyMillis/p99 --> |
+| 64 | 2,250 | 8.8 <!-- claim: results/load/queue.json /sizes/64/1/busyPercent --> (8.2 <!-- claim: results/load/queue.json /sizes/64/1/busyPercentByRun/2 --> to 9.9 <!-- claim: results/load/queue.json /sizes/64/1/busyPercentByRun/0 -->) | 29.2 <!-- claim: results/load/queue.json /sizes/64/1/waitMillis/p50 --> | 34.7 <!-- claim: results/load/queue.json /sizes/64/1/waitMillis/p95 --> | 36.4 <!-- claim: results/load/queue.json /sizes/64/1/waitMillis/p99 --> | 39.6 <!-- claim: results/load/queue.json /sizes/64/1/latencyMillis/p99 --> |
+
+**16 stays.**
+- **64 buys nothing measurable.** Past the limit the queue is full whatever its size. The ranges of 503s overlap, and the
+  waits are several times longer.
+- **4 refuses requests that 16 has room for:** some in every run at 1,800, where 16 and 64 refused none in these runs, and more at 2,250. Its waits
+  at 2,250 are shorter, so 4 would suit a service that prefers a quick refusal.
+- Even spacing flatters small queues, so bursts would count further against 4. Only these three sizes were tried.
+
+### Garbage collection
+
+At 1,800 a second in the climb, A*'s server was paused for 0.50 <!-- claim: results/load-report.json /passedByAllRuns/1800/astar/gcPausedPercent/middle -->% of the time (middle of three runs). The longest pause was 0.49 <!-- claim: results/load/climb/astar-1.json /steps/6/serverGc/longestMillis --> ms,
+while the p99 was 10.0 <!-- claim: results/load/climb.json /astar/middle/latencyMillis/p99 --> ms. **On this evidence, reusing search memory is not worth it:** ending every pause would give back about that
+much, and pauses do not explain the slow requests. These figures count pauses only, not
+collection done alongside the searches or the cost of allocating and clearing the arrays, so profiling (step 6) could still change this.
+
+### Were the answers right?
+
+**3,299,895 <!-- claim: results/load-report.json /replies/checked --> replies checked, 0 <!-- claim: results/load-report.json /replies/wrong --> wrong:** every successful `/route` reply in the measured steps of all 29 <!-- claim: results/load-report.json /replies/runs --> runs, against `pfx route`
+(DECISIONS.md, entry 35). Warm-up replies are not checked, and `/health` replies carry no route.
+
+### Noise and the regression check
+
+Five identical runs at 1,000 a second, then three builds in turn:
+
+| | p50 | p95 |
+|---|---|---|
+| Gap between the five noise runs | 12.4 <!-- claim: results/load/noise.json /p50/gapPercent -->% | 7.9 <!-- claim: results/load/noise.json /p95/gapPercent -->% |
+| Allowed slowdown, twice that | 24.8 <!-- claim: results/load/noise.json /p50/allowedPercent -->% | 15.7 <!-- claim: results/load/noise.json /p95/allowedPercent -->% |
+| Same commit again, against the commit, ms | 1.67 <!-- claim: results/load/check.json /millisByRun/same/p50/2 --> against 1.69 <!-- claim: results/load/check.json /millisByRun/base/p50/1 --> | 4.40 <!-- claim: results/load/check.json /millisByRun/same/p95/2 --> against 4.46 <!-- claim: results/load/check.json /millisByRun/base/p95/1 --> |
+| Planted slowdown: slower by | 41.2 <!-- claim: results/load/check.json /slowed/p50/slowerPercent -->% | 16.5 <!-- claim: results/load/check.json /slowed/p95/slowerPercent -->% |
+
+The check worked: the same commit passed and the slowed one failed. The slowed one examines 31,538,494 <!-- claim: results/load/check/slowed-verify.json /work/astarNodesExamined --> nodes in
+`pfx verify` against 22,961,444 <!-- claim: results/verify-step5.json /work/astarNodesExamined -->, 37% more, with 0 <!-- claim: results/load/check/slowed-verify.json /mismatches --> wrong answers.
+
+- **What it would miss: anything up to 24.8 <!-- claim: results/load/noise.json /p50/allowedPercent -->% on p50 and 15.7 <!-- claim: results/load/noise.json /p95/allowedPercent -->% on p95.** A change has to exceed one of those to be caught, so this
+  check finds large mistakes, not small ones.
+- **Noise run 5 widened it.** Its p50 was 0.18 <!-- claim: results/load-report.json /lastNoiseRun/p50/slowerMillis --> ms above the middle of the other four, and 0.13 <!-- claim: results/load-report.json /lastNoiseRun/p50/laterMillis --> ms of that is the client waking later; at p95,
+  0.17 <!-- claim: results/load-report.json /lastNoiseRun/p95/laterMillis --> of 0.28 <!-- claim: results/load-report.json /lastNoiseRun/p95/slowerMillis --> ms. The other four were only 3.1 <!-- claim: results/load-report.json /lastNoiseRun/p50/gapPercentOfTheOthers -->% and 3.6 <!-- claim: results/load-report.json /lastNoiseRun/p95/gapPercentOfTheOthers -->% apart. The run stays in and the rule stays as written.
+- **Run 5 was not the odd one.** Its median lateness, 0.34 <!-- claim: results/load/noise/astar-5.json /steps/0/lateMillis/p50 --> ms, is what every later `/route` step at 1,000 a second had too. Runs 1 to 4, at
+  0.21 <!-- claim: results/load/noise/astar-1.json /steps/0/lateMillis/p50 --> ms, were unusually prompt; why is not known. The three builds were compared at the same lateness.
+
+### Was the client the bottleneck?
+
+No, except in that one step. Against `/health` it passed at all three rates, with a p99 lateness of 0.25 <!-- claim: results/load/health/health-1.json /steps/0/lateMillis/p99 -->, 0.14 <!-- claim: results/load/health/health-1.json /steps/1/lateMillis/p99 --> and 0.06 <!-- claim: results/load/health/health-1.json /steps/2/lateMillis/p99 --> ms at
+1,000, 2,000 and 4,000 a second. So a quiet Mac does meet the 1 ms limit, and the limit was not changed.
+
+### Limits
+
+- **One machine.** Client and server shared one fanless MacBook Air (M4), there was no real network, and requests were evenly
+  spaced, which is kinder than real traffic. These rates describe this setup only.
+- **Heat is possible but not shown.** At the same 1,800 a second with 16 places, the climb used 2.04 <!-- claim: results/load-report.json /passedByAllRuns/1800/astar/serverCpuMillisPerReply/middle --> ms of processor time a route against
+  1.76 <!-- claim: results/load-report.json /topRateWithQueue16/serverCpuMillisPerReply/middle --> ms in the queue runs, and its p99 was 10.0 <!-- claim: results/load-report.json /passedByAllRuns/1800/astar/p99/middle --> ms against 6.1 <!-- claim: results/load-report.json /topRateWithQueue16/p99/middle --> ms. The climb got there after six rising steps, the queue runs
+  straight after the warm-up, so heat would fit. But A*'s repeated 1,000 a second was within about 0.3 <!-- claim: results/load/climb.json /astar/runs/0/heat/slowerPercent -->% of the first time. Dijkstra's p50
+  was 6.7 <!-- claim: results/load/climb.json /dijkstra/runs/0/heat/slowerPercent -->%, 4.9 <!-- claim: results/load/climb.json /dijkstra/runs/1/heat/slowerPercent -->% and 5.7 <!-- claim: results/load/climb.json /dijkstra/runs/2/heat/slowerPercent -->% slower, which is inside the wide allowance, so no run was marked. The repeat is also a lighter
+  load, which may let the Mac recover. macOS gave no heat warning.
+- **A stall can still refuse connections.** In Dijkstra run 2 at 1,200 a second one request took 166 <!-- claim: results/load/climb/dijkstra-2.json /steps/3/latencyMillis/max --> ms, 183 <!-- claim: results/load/climb/dijkstra-2.json /steps/3/connectionsOpened --> connections were opened and 5 <!-- claim: results/load/climb/dijkstra-2.json /steps/3/failures/couldNotConnect -->
+  could not connect. The client was on time, and the server's longest pause for garbage collection in that step was 1.34 <!-- claim: results/load/climb/dijkstra-2.json /steps/3/serverGc/longestMillis --> ms, so what stalled is not known. None were
+  closed without a reply, so this points to the queue of 50 for new connections and not the cap of 200. It did not change
+  a result, and the service is unchanged.
+- **30 s at a rate** is short, and the 200 step is coarse.
+
+### What was surprising
+
+1. **Dijkstra did better than expected,** and has the lower p99 until the service gets busy.
+2. **The same rate gave a p99 of 6.1 <!-- claim: results/load-report.json /topRateWithQueue16/p99/middle --> or 10.0 <!-- claim: results/load-report.json /passedByAllRuns/1800/astar/p99/middle --> ms** in the queue runs and in the climb, a bigger difference than between the three runs.
+3. **The check is blunter than the planted slowdown suggested:** 37% more nodes made p95 only just slow enough to fail.
+
+### Before the real run: could the client keep to its schedule?
+
+`DRY_RUN=1 scripts/load_test.sh health`: 10 s at each rate against `/health`, which does no searching. Other apps were
+open and busy, and the load average is in the file. No prediction was asked for.
+
+| Requests a second | Sent late, p50, ms | p99, ms | Longest, ms | Connections opened | Could not connect | Closed without a reply |
+|---|---|---|---|---|---|---|
+| 1,000 <!-- claim: results/load-dry-run-health.json /steps/0/perSecond --> | 0.22 <!-- claim: results/load-dry-run-health.json /steps/0/lateMillis/p50 --> | 7.88 <!-- claim: results/load-dry-run-health.json /steps/0/lateMillis/p99 --> | 39.3 <!-- claim: results/load-dry-run-health.json /steps/0/lateMillis/max --> | 43 <!-- claim: results/load-dry-run-health.json /steps/0/connectionsOpened --> | 0 <!-- claim: results/load-dry-run-health.json /steps/0/failures/couldNotConnect --> | 0 <!-- claim: results/load-dry-run-health.json /steps/0/failures/closedWithoutReply --> |
+| 2,000 <!-- claim: results/load-dry-run-health.json /steps/1/perSecond --> | 0.22 <!-- claim: results/load-dry-run-health.json /steps/1/lateMillis/p50 --> | 185.04 <!-- claim: results/load-dry-run-health.json /steps/1/lateMillis/p99 --> | 213.3 <!-- claim: results/load-dry-run-health.json /steps/1/lateMillis/max --> | 756 <!-- claim: results/load-dry-run-health.json /steps/1/connectionsOpened --> | 154 <!-- claim: results/load-dry-run-health.json /steps/1/failures/couldNotConnect --> | 607 <!-- claim: results/load-dry-run-health.json /steps/1/failures/closedWithoutReply --> |
+| 4,000 <!-- claim: results/load-dry-run-health.json /steps/2/perSecond --> | 0.06 <!-- claim: results/load-dry-run-health.json /steps/2/lateMillis/p50 --> | 22.64 <!-- claim: results/load-dry-run-health.json /steps/2/lateMillis/p99 --> | 68.4 <!-- claim: results/load-dry-run-health.json /steps/2/lateMillis/max --> | 211 <!-- claim: results/load-dry-run-health.json /steps/2/connectionsOpened --> | 69 <!-- claim: results/load-dry-run-health.json /steps/2/failures/couldNotConnect --> | 211 <!-- claim: results/load-dry-run-health.json /steps/2/failures/closedWithoutReply --> |
+
+- **In this run, no: every rate broke the 1 ms limit.** The median was fine, so these are stalls and not a client that is too
+  slow. A separate thread that only slept and woke 1,000 times a second was more than 1 ms late on 9.7% of its wakes
+  over the same 38 s, so the Mac was stalling everything (a one-off check with no saved file).
+- **When the Mac was quieter, yes.** In a later dry run 4,000 a second went out with a p99 of 0.13 ms late and nothing failed,
+  though 1,000 and 2,000 a second, just before, were 3 to 4 ms late. That run was not saved.
+- **The client uses little:** 0.23 <!-- claim: results/load-dry-run-health.json /steps/1/clientCores --> of a core at most.
+- **A stall causes failures by itself.** At 2,000 a second, after a stall of about 0.2 s, the requests that had fallen due
+  all went out at once and found few free connections. Some could not connect and many were closed without a reply.
+  Both the queue of 50 for new connections and the cap of 200 (DECISIONS.md, entries 25 and 32) can do this, and this
+  run cannot say how much each did.
+
+### Do the checks still pass?
+
+`./pfx verify --out results/verify-step5.json`: A* against Dijkstra differ on 0 <!-- claim: results/verify-step5.json /mismatches --> pairs, Dijkstra against the separate one on
+0 <!-- claim: results/verify-step5.json /plainDijkstra/mismatches -->, and 0 <!-- claim: results/verify-step5.json /golden/failed --> golden routes are off. A* examined 22,961,444 <!-- claim: results/verify-step5.json /work/astarNodesExamined --> nodes, as before: the search
+has not changed.
+
+**Planted bugs,** run in three lists as in step 4: 22 planted, 22 caught, 18 distinct code changes.
+
+| List | Planted | Caught | Distinct code changes |
+|---|---|---|---|
+| 1 | 8 <!-- claim: results/planted-bugs-step5-1.json /planted --> | 8 <!-- claim: results/planted-bugs-step5-1.json /caught --> | 6 <!-- claim: results/planted-bugs-step5-1.json /distinctCodeChanges --> |
+| 2 | 7 <!-- claim: results/planted-bugs-step5-2.json /planted --> | 7 <!-- claim: results/planted-bugs-step5-2.json /caught --> | 6 <!-- claim: results/planted-bugs-step5-2.json /distinctCodeChanges --> |
+| 3 | 7 <!-- claim: results/planted-bugs-step5-3.json /planted --> | 7 <!-- claim: results/planted-bugs-step5-3.json /caught --> | 6 <!-- claim: results/planted-bugs-step5-3.json /distinctCodeChanges --> |
+
+The four new ones are in the load test: latency counted from when a request was sent; each request waiting for
+the reply before it; wrong answers not counted; and a regression check that does not need the slowed build to
+fail.

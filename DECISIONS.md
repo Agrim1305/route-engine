@@ -267,22 +267,25 @@ Entries 23 to 31 were chosen on 2026-12-25, before the service was built. The co
   line logs both.
 - **Why a limit:** without one, a rush makes every request wait longer and longer and uses more memory. A
   quick 503 is honest and lets the client retry.
-- **Why 16:** a judgement, not a measurement. It is four turns of the pool, so a request waits for a few
-  searches at most. The load test should confirm or change it.
+- **Why 16:** it began as a judgement: four turns of the pool, so a request waits for a few searches at most. **The load
+  test (MEASUREMENTS.md, step 5) settled it: 16 stays.** At 1,800 a second, A*'s top rate, 16 and 64 refused nothing in those runs and 4
+  refused 0.2 <!-- claim: results/load/queue.json /sizes/4/0/busyPercent -->%. At 2,250, 64 refused about as many as 16 (8.8 <!-- claim: results/load/queue.json /sizes/64/1/busyPercent -->% and 9.1 <!-- claim: results/load/queue.json /sizes/16/1/busyPercent -->%) but its p95 wait was 34.7 <!-- claim: results/load/queue.json /sizes/64/1/waitMillis/p95 --> ms, not
+  9.5 <!-- claim: results/load/queue.json /sizes/16/1/waitMillis/p95 -->. Requests were evenly spaced and only these three sizes were tried.
 - **Alternatives:** one pool for everything, where four slow searches would block `/health`; no queue, which
   refuses small bursts that would clear in moments; an unlimited queue; virtual threads for the HTTP side,
   which Java 21 pins while this server reads a request (entry 1).
 - **Why 200 connections:** the JDK's default is no cap, so this is our setting. Each request in progress holds a
   thread, and the queue limits only searches, so without a cap slow clients could pile up threads without end.
   200 is ten times the 20 requests the pool accepts, which leaves room for `/health`, `/metrics` and idle
-  connections. It is a judgement, not a measurement.
+  connections. It is a judgement, not a measurement. No connection was closed without a reply in the load test's real
+  run, so it did not test this cap.
 - **What the cap does:** past 200 open connections the server closes new ones without a reply, `/health`
   included. That is not a 503. **The load test must count connections closed without a reply as failures,
   separately from 503s,** or the service would look better than it is.
 - **Limit:** a search cannot be cancelled, because that would mean changing the search code; if the client leaves, it still
   finishes. Each search makes its own arrays, as now: nothing is pooled or reused.
 
-## 26. A* is the default for now
+## 26. A* is the default
 - **Chosen:** `algorithm=astar` unless the request says `dijkstra`. Both give the same travel time.
 - **Alternative:** Dijkstra as the default.
 - **The comparison** (`results/isolated/summary.json`, merged graph; medians of three runs, 1,000 pairs):
@@ -295,11 +298,13 @@ Entries 23 to 31 were chosen on 2026-12-25, before the service was built. The co
 
   Pair by pair, A* was slower on 44 of the 1,000.
 - **Why:** A* saves much more on the usual request than it loses on the rare slow one. Less computing per
-  request should also free the search threads sooner, which matters most when the service is busy. That is
-  reasoning, not a result.
-- **When Dijkstra would be right:** if the promise were about the slowest 1% only.
-- **Not settled:** these times are for one search at a time with no HTTP. The load test compares the two on the
-  service and decides whether A* stays the default.
+  request should also free the search threads sooner, which matters most when the service is busy. That was
+  reasoning when it was written; the load test bears it out.
+- **Settled by the load test (MEASUREMENTS.md, step 5): A\* stays.** The p99 rule of entry 33 decided it: at 1,200 requests a second, the
+  highest rate all six runs passed, A*'s p99 was 5.28 <!-- claim: results/load-report.json /passedByAllRuns/1200/astar/p99/middle --> ms and Dijkstra's 6.75 <!-- claim: results/load-report.json /passedByAllRuns/1200/dijkstra/p99/middle -->. A* also reached 1,800 <!-- claim: results/load/climb.json /astar/lowestTop --> a second in every run and Dijkstra
+  1,200 <!-- claim: results/load/climb.json /dijkstra/highestTop -->, but the client ended one Dijkstra run, so by the rule the top rates could not decide.
+- **When Dijkstra would be right:** if the promise were about the slowest 1% only, and the service never went above 1,000 requests a
+  second. There its p99 was slightly lower: 5.16 <!-- claim: results/load-report.json /passedByAllRuns/1000/dijkstra/p99/middle --> against 5.31 <!-- claim: results/load-report.json /passedByAllRuns/1000/astar/p99/middle --> ms at 1,000.
 - **Cost:** A* keeps 24 bytes a node, once, shared by all threads.
 
 ## 27. What `/route` returns
@@ -371,3 +376,144 @@ that waits until told to go. That fills the 4 threads and 16 places exactly, wit
 must get 503, `/health` and `/metrics` must answer in time, and once released all 20 must get 200. The
 shutdown test holds a request open the same way. Two planted bugs go with them: `/health` moved to the search
 pool, and a queue with no limit.
+
+# Step 5: the load test
+
+Entries 32 to 38 were chosen on 2026-12-25, before any load test code was written. The service and search code do
+not change.
+
+## 32. The client
+- **Chosen:** a new command, `./pfx load-test`, in a process of its own: plain sockets, with a virtual thread for
+  each request. Requests fall due at an even, fixed rate and are sent whether or not earlier replies are back.
+  Latency runs from when a request was **due**, not when it was sent, to the end of its reply. Nothing limits
+  how many are unanswered.
+- **Requests:** 1,000 pairs of road junctions drawn with seed 1 by `query-bench`'s code, asked in turn. Connections
+  are reused. Each server is new and gets 30 s of other pairs at 500 a second first, not measured.
+- **Failures,** each counted apart: 503; could not connect; connection closed without a reply; no reply in 2 s;
+  anything else. Latency is for successful requests only, so it is never shown without the failure rate beside
+  it.
+- **Alternatives:** `wrk`, which is installed but waits for replies, so a slow server slows the test and hides its
+  own delays; `wrk2`, `k6` or `vegeta`, each a new tool, and the answer check (entry 35) would still need writing.
+- **Why not the JDK's `HttpClient`,** which this entry first chose: it cannot say how many connections it opens.
+  Java 25 labels the ones that gave a reply, so those that failed would be missed, and Java 21 has no label. It
+  also quietly resends a GET when a reused connection closes without a reply, which hides a failure entry 25
+  says must be counted. The service speaks plain HTTP/1.1 and always gives a length, so little code is needed.
+- **Never resends.** A test proves it, with a server that hangs up: one attempt, counted as closed.
+- **Connections opened** are counted in each step. A free one is reused if there is one; otherwise a new one is
+  opened, with no limit. One idle for 10 s is closed, because the server drops them after 30 s and the client
+  should not reuse one that is just closing.
+- **The queue for new connections:** the service calls `HttpServer.create(address, 0)`, and for 0 Java asks the system
+  for a queue of 50. On this Mac, with nobody accepting, 50 connected and the 51st timed out (a one-off check). After
+  a pause of the server many requests find no free connection at once, and each opens one: at 2,000 a second,
+  25 ms is enough for 50. So a burst after a pause could fill it, and those would show as slow or failed to
+  connect. The service is not changed here; if the results point to this, they will say so. A dry run already saw it
+  happen, on a busy Mac (MEASUREMENTS.md, step 5).
+- **Limit:** even spacing is kinder than real traffic, which comes in bursts. It flatters small queues most.
+
+## 33. The main result
+- **Chosen:** start at 600 requests a second and go up by 200, 30 s at each rate, to 4,000 at most. A rate passes if
+  under 1% of its requests fail. One that fails is tried once more at once; if it fails again the climb stops.
+  Both tries are saved. The result is the last rate that passed, with its p50, p95 and p99. Each step starts
+  only when every earlier request has finished or timed out.
+- **Heat:** the climb puts the highest rates last, when the Mac is hottest (entry 38). So each run ends by repeating
+  1,000 a second. If its p50 is slower than the first time by more than entry 37 allows, the run is marked as
+  affected by heat.
+- **A\* and Dijkstra** each get three runs, a new server each time, order rotated. All three are reported; the
+  headline is the middle one with the range. The two are also compared at the same rates, because
+  percentiles at two different top rates cannot be compared.
+- **Does A\* stay the default (entry 26)?** Yes if its lowest top rate is above Dijkstra's highest. If they overlap,
+  the lower p99 at the highest rate all six runs passed decides, and the overlap is stated. **If the two middle p99s
+  there differ by no more than the spread between runs** (the larger of the two algorithms' slowest less
+  fastest), **it is a tie and the current default stays.**
+- **Alternatives:** a search that homes in on the limit, which is finer but gives each run different rates; random
+  arrival times, which are more like real traffic but were not asked for.
+- **Limits:** the answer is only as fine as the 200 step. 1% of 30 s is 0.3 s, so one long pause can fail
+  a rate; the second try is for that, and it leans slightly in the service's favour.
+- **Rough ceiling:** four threads doing nothing but the searches of `results/isolated` would manage about 2,500 a
+  second with A* and 1,700 with Dijkstra. Those were timed one at a time, so expect less.
+
+## 34. Is the client the bottleneck?
+- **Chosen:** every step records the rate asked for, the rate sent, and how late requests left (p99). A step counts
+  only if at least 99% of the rate was sent and the p99 lateness is under 1 ms. If the client falls behind, the
+  step is neither a pass nor a failure of the service: the climb stops, and the result is "at least" the last
+  rate that passed, limited by the client.
+- **How it keeps to the schedule:** one thread sleeps until each request is due, then starts a virtual thread for it.
+  Nothing spins. macOS wakes it late by about a tenth of the sleep, so lateness is worst at low rates: about 5 ms at
+  20 a second, which only a dry run uses. "Sent" is when that thread starts work, before it takes or opens a connection, so time spent
+  connecting counts as latency. In a prototype that sent nothing, with other apps open, sleeping left the p99
+  lateness at 0.13 to 0.36 ms from 1,000 to 4,000 a second and used under 0.1 of a core. Spinning throughout used a
+  whole core, which the service needs, and was not reliably better.
+- **Is 1 ms realistic here?** Not while other apps are busy: some dry runs against `/health` were later than that and
+  one was well under it (MEASUREMENTS.md, step 5). A thread that only sleeps was late at the same moments, so it
+  is the Mac and not the client. The limit stays at 1 ms, and the noise runs, which come first, will show whether a
+  quiet Mac meets it.
+- **Processor time** of the client and of the server is recorded for every step, as cores used.
+- **Against `/health`:** the same client at 1,000, 2,000 and 4,000 a second, which does no searching. It must pass at
+  a rate above any `/route` result. This alone is not enough, because the searches are not then competing for the
+  processor, so lateness is checked during the `/route` steps too.
+- **Cross-check:** the client's counts of 200s and 503s must match the change in the server's `/metrics`.
+
+## 35. Fast but wrong must not pass
+- **Chosen:** before the runs, `./pfx route` answers all 1,000 pairs in a process of its own. Under load, every
+  successful reply is compared: the same whole milliseconds and the same snapped points. One difference fails
+  the run. Replies are timed first and compared after the step, so comparing does not slow the client.
+- **Alternative:** a sample, as first asked. Comparing them all takes the same code.
+- **Why not the distance:** `pfx route` uses Dijkstra, and two routes that take equal time can differ in length.
+- **Limit:** `pfx route` shares the search loop, so this catches faults under load, not faults in the search.
+  `pfx verify` covers those.
+
+## 36. Queue sizes
+- **Chosen:** A* with `--queue` 4, 16 and 64, three runs each, order rotated. Two rates: the top rate found in entry
+  33, and a quarter above it. For each: waiting time (p50, p95, p99), 503s and latency.
+- **Alternative:** every size at every rate. Well below the limit the queue is empty and all sizes look the same.
+- **Waiting time** comes from the service's own log (`waitMillis`), so the service is unchanged. Every run of
+  every part writes that log to a file in the same way, so logging costs the same everywhere. The logs,
+  about 1 GB in all, go to `data/load-logs/`, which git ignores, and stay until the results are accepted.
+- **What it decides:** whether 16 stays (entry 25). Changing it would be a separate change.
+
+## 37. Noise first, then a regression check
+- **Noise:** five identical A* runs at 1,000 a second, before anything else. The allowed slowdown, for p50 and for
+  p95, is twice the gap between the fastest and slowest of the five, and at least 5%. **If any of them fails 1% of
+  its requests, or the client falls behind, everything stops there with a message,** because later parts depend
+  on that rate.
+- **Check:** three builds take turns at the same rate, three runs each: the current commit, the same commit again,
+  and one with a planted slowdown. A build fails if its middle p50 or p95 is slower than the current commit's by
+  more than the allowance. **The same commit must pass and the slowed one must fail,** or the script exits 1.
+- **The slowdown:** in a throwaway copy, A*'s estimate is halved. Answers stay right but more nodes are searched, as
+  in a real mistake: 31,538,494 for the 1,000 pairs of `pfx verify` against 22,961,444, or 37% more, with no wrong
+  answers (counted in the dry run; the script counts it again and saves it). If the check misses it,
+  that is reported; the slowdown is not made bigger until it is caught.
+- **Alternatives:** a limit chosen by feel; an added sleep, which uses no processor time; comparing top rates, which
+  move in steps of 200.
+- **Not in CI:** shared machines are too noisy, so no time limits there. CI tests the logic instead: requests go out
+  while the first is still unanswered, latency counts from the due time, each failure lands in its own count,
+  a wrong answer is caught, and the pass/fail rule is right on made-up numbers.
+
+## 38. One script, run by hand
+- **Chosen:** `scripts/load_test.sh`, run in Terminal with every other app closed. Like `bench_isolated.sh`, it will not start
+  on battery, in Low Power Mode, with other apps open or with uncommitted code, and it keeps the Mac awake.
+  `DRY_RUN=1` does a tiny run into `data/load-dry-run/`.
+- **Parts:** with no arguments it does `noise`, `health`, `climb`, `queue` and `check` in that order; with names, only those. A
+  part already finished at the same commit is skipped, so a late failure loses nothing before it. A part
+  that stopped half way starts again, and what it had is kept with the logs. A finished part whose answer was
+  bad stays finished: it is reported again, not run again until it looks better.
+- **It takes about 95 minutes,** and up to 2 hours if the top rates are higher than expected:
+
+  | Part | Runs | Minutes |
+  |---|---|---|
+  | Build, expected answers, settle | | 2 |
+  | Noise | 5 | 8 |
+  | `/health` | 1 | 3 |
+  | A* and Dijkstra | 6 | 42 |
+  | Queue sizes | 9 | 24 |
+  | Regression check | 9 | 14 |
+
+- **Saved with each run:** commit, seed, machine, JDK, power, load average, the server's settings, and garbage
+  collection pauses (count, total, longest) for server and client. The server's come from the JVM's own log.
+- **Heat:** this Mac is a MacBook Air with no fan, so long load may slow it. There is a pause of 30 to 60 s after every
+  run, order is rotated, and entry 33 repeats a rate to look for it. The system's heat warnings are saved, but
+  no warning does not prove there was no slowing.
+- **Limits, to be stated with the results:** client and server share this Mac and its 4 fast cores, so the client takes
+  some of what the service could use, and there is no real network. The rates describe this setup, not what the
+  service would do on a server of its own.
+- **Alternative:** a second machine for the client, which would remove that limit but needs one, and a good network.
