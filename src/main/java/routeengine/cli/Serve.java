@@ -27,7 +27,7 @@ final class Serve implements Callable<Integer> {
     @Option(names = "--threads", defaultValue = "4", description = "Searches at once.") int threads;
     @Option(names = "--queue", defaultValue = "16", description = "Requests that may wait for a search.") int queue;
     @Option(names = "--public", paramLabel = "ORIGIN", description = "Answer only the web page at this origin, "
-            + "such as http://localhost:8000: /route by POST, and no /metrics.")
+            + "such as http://localhost:8000: /route by POST with limits on how often, and no /metrics.")
     String page;
 
     @Override

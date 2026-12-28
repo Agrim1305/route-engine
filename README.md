@@ -1,12 +1,17 @@
 # route-engine
 
-route-engine finds the fastest driving route between any two points in Greater Adelaide, from the command line (`pfx`) or
-over HTTP. It is interesting for how it shows its answers are right: a fast search is checked against simpler ones, bugs
-are planted to prove the tests catch them, and measured figures are tied to saved results.
+Finds the fastest drive between any two places in Greater Adelaide, like the routing part of Google Maps.
+
+![A hand-drawn style map of central Adelaide with a route in red, and a card saying 4 min, 4.1 km](docs/map.png)
+
+It works from this map page, from the command line (`pfx`) or over HTTP. It is interesting for how it shows its answers
+are right: a fast search is checked against simpler ones, bugs are planted to prove the tests catch them, and measured
+figures are tied to saved results.
 
 **It covers all of Greater Adelaide: Gawler to Willunga, and out to Mount Barker.** The load test ran on that whole map.
 
-- **Load test:** 1,800 <!-- claim: results/load/climb.json /astar/middle/top --> requests a second on one MacBook Air with under 1% failing, and a p99 of 10.0 <!-- claim: results/load/climb.json /astar/middle/latencyMillis/p99 --> ms.
+- **Load test:** 1,800 <!-- claim: results/load/climb.json /astar/middle/top --> requests a second on one MacBook Air with under 1% failing. 99 in 100 of the
+  successful replies came within 10.0 <!-- claim: results/load/climb.json /astar/middle/latencyMillis/p99 --> ms, a figure known as the p99.
 - **Answers checked:** all 3,299,895 <!-- claim: results/load-report.json /replies/checked --> successful replies matched the answers from `pfx route`. Separately, `pfx verify`
   checks A*'s routes against Dijkstra's.
 - **Limits:** the client shared the laptop, requests were evenly spaced and there was no real network ([details](#load-test)).
@@ -17,6 +22,8 @@ flowchart TB
     edges -->|pfx build-graph| file[(Graph file)]
     file --> search[Search: A* or Dijkstra]
     search --> http[HTTP service: pfx serve]
+    http --> page[Map page]
+    osm -->|prepare_map.py| page
     verify[pfx verify] -.->|checks the answers| search
     load[Load test] -.->|times and checks replies| http
 ```
@@ -54,7 +61,7 @@ Start the service:
 ```
 
 ```text
-{"time":"2026-12-28T01:31:17.185255Z","level":"info","event":"start","host":"127.0.0.1","port":8080,"threads":4,"queue":16,"graph":"target/cbd.graph","graphSha256":"b42b0936c91c358c518c324bfa8f4635930070b563c92159c5079d8f4ad596d1","nodes":2226,"edges":4826}
+{"time":"2026-12-28T03:09:27.913165Z","level":"info","event":"start","host":"127.0.0.1","port":8080,"threads":4,"queue":16,"graph":"target/cbd.graph","graphSha256":"b42b0936c91c358c518c324bfa8f4635930070b563c92159c5079d8f4ad596d1","public":null,"nodes":2226,"edges":4826}
 ```
 
 In a second terminal, ask for the drive from Victoria Square to North Adelaide:
@@ -64,7 +71,7 @@ curl 'http://127.0.0.1:8080/route?from=-34.9285,138.6007&to=-34.906,138.594'
 ```
 
 ```json
-{"algorithm":"astar","millis":220137,"seconds":220.137,"meters":2961.209332218171,"fromSnapped":[-34.9285241,138.600704],"fromSnappedMeters":2.704498691507697,"toSnapped":[-34.9061749,138.5943764],"toSnappedMeters":39.450717311021194}
+{"algorithm":"astar","millis":220137,"seconds":220.137,"meters":2961.209332218171,"nodesExamined":616,"fromSnapped":[-34.9285241,138.600704],"fromSnappedMeters":2.704498691507697,"toSnapped":[-34.9061749,138.5943764],"toSnappedMeters":39.450717311021194}
 ```
 
 That is 220 seconds of driving, 3.0 km. Ctrl-C stops the service.
@@ -116,13 +123,35 @@ curl 'http://127.0.0.1:8080/route?from=-34.92852,138.60070&to=-34.93943,138.5345
 ```
 
 ```json
-{"algorithm":"astar","millis":440870,"seconds":440.87,"meters":6767.577575506357,"fromSnapped":[-34.9285241,138.600704],"fromSnappedMeters":0.5837996848283754,"toSnapped":[-34.9394309,138.5345296],"toSnappedMeters":0.10651075389640709}
+{"algorithm":"astar","millis":440870,"seconds":440.87,"meters":6767.577575506357,"nodesExamined":2876,"fromSnapped":[-34.9285241,138.600704],"fromSnappedMeters":0.5837996848283754,"toSnapped":[-34.9394309,138.5345296],"toSnappedMeters":0.10651075389640709}
 ```
 
 `millis` and `seconds` are the driving time. Add `&algorithm=dijkstra` to change the search, or `&path=true` for
-the points along the way. `/health` says it is up and `/metrics` has counts for Prometheus. There is no login,
-HTTPS or limit per client, so do not put it on the internet as it is. The design is in
+the points along the way. `nodesExamined` is how many junctions the search looked at. `/health` says it is up and `/metrics` has
+counts for Prometheus. Started like this there is no login, HTTPS or limit per client, so do not put it on the internet as it is.
+`--public` adds limits, but still no HTTPS ([below](#open-the-map)). The design is in
 [DECISIONS.md](DECISIONS.md), entries 23 to 31.
+
+## Open the map
+
+The map runs on your own computer; it is not online. It needs the full graph from [Build the graph](#build-the-graph). Start the service for the page:
+
+```bash
+./pfx serve --public http://localhost:8000
+```
+
+In a second terminal, serve the page:
+
+```bash
+python3 -m http.server 8000 --bind 127.0.0.1 --directory web
+```
+
+Then open <http://localhost:8000> and press "Try an example", or click a start and an end. Drag, scroll or pinch to move and zoom;
+or use the arrow keys, + and -, and Enter to pick the middle.
+
+`--public` answers only the page at that address. Coordinates travel in the body of a POST, so they are not in any address that gets logged;
+`/metrics` is closed; and there are limits: 10 requests at once and then 1 a second for each visitor, 16 and then 5 a second for everyone
+together, and 2,000 a day. The page makes two for each route. The design is in [DECISIONS.md](DECISIONS.md), entries 39 to 51.
 
 ## Check a change
 
@@ -137,10 +166,16 @@ recorded on, within 1% on any other. Exit status 0 passed, 1 a check failed, 2 i
 nothing to check); `--json` lists each failure with its seed, pair and both answers. The golden times
 came from this engine, so they detect change and do not show that a time is right.
 
+The map page has its own tests, which need Node 22 or newer, Chrome, and the program built by any `./pfx` command:
+
+```bash
+node --test --test-timeout=90000 "src/test/web/*.test.mjs"
+```
+
 ## Load test
 
 On one MacBook Air (M4) and the full Greater Adelaide graph, `/route` with A* answered 1,800 <!-- claim: results/load/climb.json /astar/middle/top --> requests a second with under 1% failing, and Dijkstra
-1,200 <!-- claim: results/load/climb.json /dijkstra/middle/top -->. Three runs each, in steps of 200 a second:
+1,200<!-- claim: results/load/climb.json /dijkstra/middle/top -->. Three runs each, in steps of 200 a second:
 
 | At the top rate | A\* | Dijkstra |
 |---|---|---|
@@ -191,5 +226,6 @@ The code is under the [MIT licence](LICENSE). The map data and anything built fr
 
 Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under
 the [Open Database Licence (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Graphs built
-from it, including the test extract in `src/test/resources/fixture/`, are derived databases under the
-same licence.
+from it, including the test extract in `src/test/resources/fixture/` and the map page's roads and names in `web/`, are
+derived databases under the same licence. The page's handwriting font is Architects Daughter by Kimberly Geswein, under the
+[SIL Open Font License](web/hand-licence.txt).

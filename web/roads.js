@@ -4,6 +4,7 @@
 export const BOX = {south: -35.35, west: 138.43, north: -34.5, east: 139.1};
 export const STEPS = 1e5; // steps in a degree, about a metre each
 const FORMAT = 1;
+const CELL = 6; // pixels
 
 /** A place as steps east and north of the box's south-west corner, and back. */
 export const toSteps = (lat, lon) => [(lon - BOX.west) * STEPS, (lat - BOX.south) * STEPS];
@@ -67,4 +68,47 @@ export function sketched(points) {
 function random(a, b) {
   const t = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453;
   return t - Math.floor(t) - 0.5;
+}
+
+/**
+ * Decides which names to draw, and where. Each label has a width and height, an angle and the spots its
+ * middle may go, best first. Earlier labels win; one with no free spot is left out. `taken(box)` says
+ * whether something else, such as the route, is in a box of [left, top, right, bottom].
+ */
+export function layOut(labels, taken = () => false) {
+  const boxes = [];
+  const placed = [];
+  for (const label of labels) {
+    const cos = Math.abs(Math.cos(label.angle || 0));
+    const sin = Math.abs(Math.sin(label.angle || 0));
+    const w = (label.width * cos + label.height * sin) / 2;
+    const h = (label.width * sin + label.height * cos) / 2;
+    for (const [x, y] of label.spots) {
+      const box = [x - w, y - h, x + w, y + h];
+      if (boxes.some(b => b[0] < box[2] && b[2] > box[0] && b[1] < box[3] && b[3] > box[1]) || taken(box)) continue;
+      boxes.push(box);
+      placed.push({...label, x, y});
+      break;
+    }
+  }
+  return placed;
+}
+
+/** A test for whether a line, given as [x, y] points, comes into a box. It may be up to CELL too careful. */
+export function lineFinder(points) {
+  const cells = new Set();
+  const cell = (x, y) => `${Math.floor(x / CELL)},${Math.floor(y / CELL)}`;
+  points.forEach(([x, y], i) => {
+    const [px, py] = points[i - 1] ?? [x, y];
+    const steps = Math.ceil(Math.hypot(x - px, y - py) / (CELL / 2)) || 1;
+    for (let s = 1; s <= steps; s++) cells.add(cell(px + (x - px) * s / steps, py + (y - py) * s / steps));
+  });
+  return ([left, top, right, bottom]) => {
+    for (let x = Math.floor(left / CELL); x <= Math.floor(right / CELL); x++) {
+      for (let y = Math.floor(top / CELL); y <= Math.floor(bottom / CELL); y++) {
+        if (cells.has(`${x},${y}`)) return true;
+      }
+    }
+    return false;
+  };
 }

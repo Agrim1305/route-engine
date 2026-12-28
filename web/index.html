@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fastest drive in Greater Adelaide</title>
 <meta name="description" content="Click two places in Greater Adelaide to see the fastest drive between them.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' http://127.0.0.1:8080; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' http://127.0.0.1:8080; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="route-service" content="http://127.0.0.1:8080">
 <link rel="icon" href="icon.svg">
+<link rel="preload" href="hand.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="map.css">
 <script type="module" src="map.js"></script>
 </head>
@@ -31,6 +32,7 @@
       <p id="work"></p>
     </div>
   </div>
+  <button id="example" type="button">Try an example</button>
   <button id="again" type="button" hidden>Start again</button>
 </main>
 <footer>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</footer>

@@ -17,3 +17,8 @@ jobs:
         run: |
           ./pfx build-graph --edges src/test/resources/fixture/cbd.edges.tsv --out target/fixture.graph
           ./pfx verify --graph target/fixture.graph --golden src/test/resources/fixture/golden.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: the map page, in Node and in headless Chrome
+        run: node --test --test-timeout=90000 "src/test/web/*.test.mjs"

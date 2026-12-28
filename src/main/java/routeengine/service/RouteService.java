@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.io.PrintWriter;
@@ -14,7 +15,9 @@ import java.net.InetSocketAddress;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.time.InstantSource;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -30,6 +33,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.LongAdder;
 import java.util.regex.Pattern;
+import java.util.zip.GZIPOutputStream;
 import routeengine.graph.Geo;
 import routeengine.route.Place;
 import routeengine.route.RoadIndex;
@@ -41,12 +45,13 @@ import routeengine.route.Snapper;
  * queue; everything else runs on the HTTP threads, so a full pool cannot hold up /health.
  *
  * <p>In public mode it serves one web page and nobody else's: /route is a POST with the coordinates in
- * its body, where a host's request log does not keep them, and /metrics is closed.
+ * its body, where a host's request log does not keep them, /metrics is closed, and {@link Limits} apply.
  */
 public final class RouteService {
     /** Open connections allowed. Past this the JDK's server closes new ones without a reply. */
     public static final int CONNECTIONS = 200;
     private static final int BODY_BYTES = 1024; // the most a public request may send
+    private static final int GZIP_BYTES = 1000; // smaller replies fit in one packet as they are
     private static final int CLIENT_SECONDS = 10; // to send a request, and again to be answered
     private static final String DEFAULT_ALGORITHM = "astar";
     private static final Set<String> PARAMETERS = Set.of("from", "to", "algorithm", "path");
@@ -57,6 +62,7 @@ public final class RouteService {
     private final Map<String, Router> routers;
     private final PrintStream log;
     private final String page; // in public mode, the only origin that may ask; otherwise null
+    private final Limits limits; // in public mode
     private final HttpServer server;
     private final ThreadPoolExecutor searchPool;
     private final ExecutorService httpThreads = Executors.newCachedThreadPool();
@@ -90,10 +96,16 @@ public final class RouteService {
      */
     public RouteService(RoadIndex index, Map<String, Router> routers, InetSocketAddress address,
                         int threads, int queue, String page, PrintStream log) throws IOException {
+        this(index, routers, address, threads, queue, page, InstantSource.system(), log);
+    }
+
+    RouteService(RoadIndex index, Map<String, Router> routers, InetSocketAddress address,
+                 int threads, int queue, String page, InstantSource clock, PrintStream log) throws IOException {
         this.index = index;
         this.routers = routers;
         this.page = page;
         this.log = log;
+        this.limits = new Limits(clock);
         this.searchPool = new ThreadPoolExecutor(threads, threads, 0, TimeUnit.SECONDS,
                 new ArrayBlockingQueue<>(queue));
         // The JDK reads these once, when the first server in the JVM is created.
@@ -163,6 +175,13 @@ public final class RouteService {
                 labels -> new LongAdder()).increment();
         try (exchange) {
             exchange.getResponseHeaders().set("Content-Type", reply.type);
+            if (reply.body.length >= GZIP_BYTES) {
+                exchange.getResponseHeaders().set("Vary", "Accept-Encoding");
+                if (readsGzip(exchange.getRequestHeaders().get("Accept-Encoding"))) {
+                    exchange.getResponseHeaders().set("Content-Encoding", "gzip");
+                    reply = new Reply(reply.status, reply.type, gzip(reply.body));
+                }
+            }
             if (exchange.getRequestMethod().equals("HEAD")) {
                 exchange.sendResponseHeaders(reply.status, -1); // a reply to HEAD has no body
             } else {
@@ -199,6 +218,9 @@ public final class RouteService {
         if (!page.equals(exchange.getRequestHeaders().getFirst("Origin"))) {
             throw new Refusal(403, "wrong_origin", "only the map page may ask for routes");
         }
+        List<String> forwarded = exchange.getRequestHeaders().get("X-Forwarded-For");
+        within(limits.visitor(Limits.visitorOf(forwarded == null ? null : forwarded.get(forwarded.size() - 1),
+                exchange.getRemoteAddress().getAddress())), exchange);
         if (exchange.getRequestURI().getRawQuery() != null) {
             throw badRequest("send the coordinates in the body, not in the address");
         }
@@ -207,6 +229,28 @@ public final class RouteService {
             throw new Refusal(413, "too_large", "the request is over " + BODY_BYTES + " bytes");
         }
         return new String(body, StandardCharsets.UTF_8);
+    }
+
+    /** Refuses a request that is over one of the limits. */
+    private static void within(Limits.Over over, HttpExchange exchange) throws Refusal {
+        if (over != null) {
+            exchange.getResponseHeaders().set("Retry-After", String.valueOf(over.retrySeconds()));
+            throw new Refusal(429, over.code(), over.message());
+        }
+    }
+
+    /** Whether Accept-Encoding names gzip, other than to refuse it with q=0. */
+    static boolean readsGzip(List<String> acceptEncoding) {
+        return acceptEncoding != null && Pattern.compile("(^|,)\\s*gzip\\s*(;\\s*q=(?!0(\\.0*)?\\s*(,|$))[^,]*)?(,|$)",
+                Pattern.CASE_INSENSITIVE).matcher(String.join(",", acceptEncoding)).find();
+    }
+
+    private static byte[] gzip(byte[] body) throws IOException {
+        ByteArrayOutputStream packed = new ByteArrayOutputStream(body.length / 2);
+        try (GZIPOutputStream out = new GZIPOutputStream(packed)) {
+            out.write(body);
+        }
+        return packed.toByteArray();
     }
 
     private static Reply health() {
@@ -227,6 +271,9 @@ public final class RouteService {
             throw badRequest("path must be true or false");
         }
         line.put("algorithm", algorithm);
+        if (page != null) {
+            within(limits.search(), exchange);
+        }
 
         Found found = search(router, from, to, exchange);
         line.put("waitMillis", found.waitNanos / 1e6).put("searchMillis", found.searchNanos / 1e6);
@@ -275,6 +322,7 @@ public final class RouteService {
                 }
             });
         } catch (RejectedExecutionException full) {
+            limits.notSearched();
             exchange.getResponseHeaders().set("Retry-After", "1");
             throw new Refusal(503, "busy", "too many requests are waiting; try again shortly");
         }

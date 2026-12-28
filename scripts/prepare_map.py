@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Make the map page's two road files from the downloaded OpenStreetMap data.
+"""Make the map page's two road files and its names from OpenStreetMap data.
 
 Standard library only. The roads drawn are the ones prepare_data.py routes on, by the same rules.
 Map data (c) OpenStreetMap contributors, ODbL 1.0; so are the files this writes.
@@ -13,6 +13,7 @@ metre, and the first is from the south-west corner of prepare_data.BBOX.
 import argparse
 import collections
 import gzip
+import hashlib
 import json
 import math
 import pathlib
@@ -25,6 +26,23 @@ FORMAT = 1
 MAIN = (("motorway", "trunk"), ("primary",), ("secondary",), ("tertiary",))  # drawn as they come into view
 SMALL = (("unclassified", "residential"),)
 TOLERANCE = 1.5  # steps: a point this close to the line without it is dropped
+SCRAP = 100  # steps: a piece of a class's roads shorter than this in all is left to the next class down
+
+# The names on the wide view, and the zoom (pixels to a step) each appears at. Every other name waits
+# until the streets show.
+WIDE = {"Adelaide": 0, "Gawler": 0, "Mount Barker": 0, "Willunga": 0, "Glenelg": 0, "Salisbury": 0,
+        "Stirling": .0085, "Morphett Vale": .0085, "Birdwood": .0085, "Strathalbyn": .0085,
+        "Port Adelaide": .012, "Aldinga Beach": .012, "Elizabeth": .012, "Tea Tree Gully": .012,
+        "Hahndorf": .012, "Marion": .012}
+CITY = (-34.941, 138.580, -34.900, 138.6145)  # where streets are named: south, west, north, east
+STREETS = ("King William Street", "North Terrace", "South Terrace", "West Terrace", "Hindley Street",
+           "Rundle Street", "Grote Street", "Wakefield Street", "Gouger Street", "Pulteney Street", "Hutt Street",
+           "O'Connell Street", "Melbourne Street")
+LANDMARKS = {("way", 1336429555): "Victoria Square", ("way", 268922032): "Adelaide Oval",
+             ("way", 225562373): "Rundle Mall", ("way", 27932512): "Central Market",
+             ("way", 14306406): "Botanic Garden", ("way", 50550960): "Adelaide Zoo",
+             ("relation", 19650944): "Railway Station", ("way", 182327961): "Royal Adelaide Hospital",
+             ("node", 8954317322): "University of Adelaide"}
 
 
 def step(node):
@@ -72,6 +90,25 @@ def join(ways):
     return lines
 
 
+def scraps(ways):
+    """The ways that are not joined to at least SCRAP steps of road: specks on the wide map."""
+    parent = {}
+
+    def root(point):
+        while parent.setdefault(point, point) != point:
+            parent[point] = parent[parent[point]]
+            point = parent[point]
+        return point
+
+    for way in ways:
+        for point in way[1:]:
+            parent[root(point)] = root(way[0])
+    length = collections.Counter()
+    for way in ways:
+        length[root(way[0])] += sum(math.dist(a, b) for a, b in zip(way, way[1:]))
+    return [way for way in ways if length[root(way[0])] < SCRAP]
+
+
 def distance(p, a, b):
     """From p to the nearest part of the straight line between a and b."""
     dx, dy = b[0] - a[0], b[1] - a[1]
@@ -116,9 +153,59 @@ def encode(classes):
     return bytes(out)
 
 
+def download_names(raw_dir):
+    """Towns, suburbs and LANDMARKS, as of the roads' own snapshot."""
+    ids = "".join(f"{kind}({number});" for kind, number in LANDMARKS)
+    query = (f'[out:json][timeout:120][date:"{prepare_data.SNAPSHOT}"];('
+             f'node["place"~"^(city|town|village|suburb)$"]["name"]({",".join(map(str, prepare_data.BBOX))});{ids});'
+             "out tags center;")
+    path = raw_dir / f"names_{hashlib.sha256(query.encode()).hexdigest()[:12]}.json"
+    if not path.exists():
+        print("downloading names", file=sys.stderr)
+        path.write_bytes(prepare_data.fetch(query, prepare_data.ENDPOINT, 30, False)[0])
+    return path
+
+
+def read_names(names_file, raw_files):
+    """What names.json holds. Positions are latitude, longitude; a street's are its two ends."""
+    places, landmarks = {}, {}
+    for element in sorted(json.loads(names_file.read_bytes())["elements"], key=lambda e: e["id"]):
+        at = element.get("center", element)
+        at = [round(at["lat"], 5), round(at["lon"], 5)]
+        label = LANDMARKS.get((element["type"], element["id"]))
+        if label:
+            landmarks[label] = at
+        else:
+            places.setdefault(element["tags"]["name"], at)
+    missing = [name for name in [*WIDE, *LANDMARKS.values()] if name not in places and name not in landmarks]
+    if missing:
+        raise SystemExit(f"not in the map data: {', '.join(missing)}")
+
+    points = collections.defaultdict(list)
+    elements = [e for path in raw_files for e in json.loads(path.read_bytes())["elements"]]
+    nodes = {e["id"]: (round(e["lat"], 5), round(e["lon"], 5)) for e in elements if e["type"] == "node"}
+    south, west, north, east = CITY
+    for way in elements:
+        name = way.get("tags", {}).get("name")
+        if way["type"] == "way" and name in STREETS:
+            points[name] += [nodes[n] for n in way["nodes"]
+                             if south <= nodes[n][0] <= north and west <= nodes[n][1] <= east]
+    streets = []
+    for name in STREETS:
+        if not points[name]:
+            raise SystemExit(f"not in the map data: {name}")
+        spread = [max(p[i] for p in points[name]) - min(p[i] for p in points[name]) for i in (0, 1)]
+        along = 0 if spread[0] > spread[1] else 1
+        streets.append([name, *min(points[name], key=lambda p: (p[along], p)), *max(points[name], key=lambda p: (p[along], p))])
+    return {"towns": [[name, *places.pop(name), zoom] for name, zoom in WIDE.items()],
+            "suburbs": [[name, *at] for name, at in places.items()],
+            "streets": streets, "landmarks": [[name, *landmarks[name]] for name in LANDMARKS.values()]}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--from-raw", type=pathlib.Path, nargs="+", help="use these files, no download")
+    parser.add_argument("--names-from-raw", type=pathlib.Path, help="with --from-raw: also make the names, from this file")
     parser.add_argument("--out", type=pathlib.Path, default=pathlib.Path("web"), help="folder to write to")
     args = parser.parse_args()
     raw_files = args.from_raw
@@ -126,11 +213,15 @@ def main():
         raw_dir = pathlib.Path("data/raw")
         raw_dir.mkdir(parents=True, exist_ok=True)
         raw_files = prepare_data.download(prepare_data.BBOX, prepare_data.SNAPSHOT, raw_dir, prepare_data.ENDPOINT, 30)
+        args.names_from_raw = download_names(raw_dir)
     roads = read_roads(raw_files)
+    left = []  # scraps of the classes above
     for name, groups in (("roads-main.bin", MAIN), ("roads-small.bin", SMALL)):
         classes = []
         for group in groups:
-            lines = [simplify(line) for line in join([way for kind in group for way in roads[kind]])]
+            ways = left + [way for kind in group for way in roads[kind]]
+            left = scraps(ways) if groups is MAIN else []
+            lines = [simplify(line) for line in join([way for way in ways if way not in left])]
             # Neighbours next to each other make for short steps: rows of about 400 m, west to east.
             classes.append(sorted(lines, key=lambda line: (line[0][1] // 400, line[0])))
         body = encode(classes)
@@ -138,6 +229,11 @@ def main():
         print(f"{args.out / name}: {sum(map(len, classes))} lines, "
               f"{sum(len(line) for lines in classes for line in lines)} points, {len(body)} bytes, "
               f"{len(gzip.compress(body, mtime=0))} compressed")
+    if args.names_from_raw:
+        names = read_names(args.names_from_raw, raw_files)
+        rows = ",\n".join(f'"{kind}": [\n' + ",\n".join(map(json.dumps, rows)) + "]" for kind, rows in names.items())
+        (args.out / "names.json").write_text("{" + rows + "}\n")
+        print(f"{args.out / 'names.json'}: {sum(map(len, names.values()))} names")
 
 
 if __name__ == "__main__":

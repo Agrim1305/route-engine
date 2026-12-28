@@ -236,7 +236,7 @@ class RouteServiceTest {
     }
 
     /** Whether a log line has part of an Adelaide coordinate anywhere but in a real clock time or duration. */
-    private static boolean hasACoordinate(JsonNode line) {
+    static boolean hasACoordinate(JsonNode line) {
         ObjectNode rest = line.deepCopy();
         if (rest.path("time").asText().matches("\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(\\.\\d+)?Z")) {
             rest.remove("time");

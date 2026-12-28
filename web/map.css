@@ -1,4 +1,5 @@
-:root { --ink: #111; --route: #e4002b; --hand: "Bradley Hand", "Segoe Print", "Comic Neue", cursive; }
+@font-face { font-family: "Hand"; src: url("hand.woff2") format("woff2"); } /* Architects Daughter; see hand-licence.txt */
+:root { --ink: #111; --route: #e4002b; --hand: "Hand", cursive; }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; overflow: hidden; background: #fff; color: var(--ink);
   font: 15px/1.4 system-ui, sans-serif; }
@@ -10,18 +11,20 @@ canvas:focus-visible { box-shadow: inset 0 0 0 3px var(--ink); }
 .card, button { background: #fff; border: 2px solid var(--ink); border-radius: 15px 9px 17px 8px / 9px 16px 8px 15px; }
 .card { position: fixed; left: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); width: 360px; padding: 12px 16px 14px; }
 .card p { margin: 0; }
-h1 { margin: 0 0 4px; font: 700 19px/1.2 var(--hand); }
+h1, .answer, .card button { -webkit-text-stroke: 0.4px; } /* a slightly heavier pen */
+h1 { margin: 0 0 4px; font: 19px/1.2 var(--hand); }
 #found { margin-top: 6px; }
 #found[hidden], button[hidden] { display: none; }
-.answer { font: 700 20px/1.2 var(--hand); }
-.answer strong { font-size: 32px; color: var(--route); }
+.answer { font: 20px/1.2 var(--hand); }
+.answer strong { font-size: 32px; font-weight: 400; color: var(--route); }
+#distance { font: 600 18px/1.2 system-ui, sans-serif; } /* the handwriting's decimal point is too easy to miss */
 .caution { margin: 2px 0 8px !important; }
-button { min-width: 44px; min-height: 44px; font: 700 17px/1 var(--hand); color: var(--ink); cursor: pointer; }
-button:hover { background: var(--ink); color: #fff; }
+button { min-width: 44px; min-height: 44px; font: 17px/1 var(--hand); color: var(--ink); cursor: pointer; }
+@media (hover: hover) { button:hover { background: var(--ink); color: #fff; } } /* a finger would leave it black */
 button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-#again { margin-top: 10px; padding: 0 16px; }
+#again, #example { margin-top: 10px; padding: 0 16px; }
 .buttons { position: fixed; top: calc(16px + env(safe-area-inset-top)); right: 16px; display: grid; gap: 8px; }
-.buttons button { font-size: 26px; }
+.buttons button { font: 28px/1 system-ui, sans-serif; }
 footer { position: fixed; right: 0; bottom: 0; padding: 3px 8px calc(3px + env(safe-area-inset-bottom)); background: #fff; font-size: 12px; }
 a { color: inherit; }
 

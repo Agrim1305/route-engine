@@ -1,4 +1,5 @@
-import {readRoads, sketched, toSteps, toDegrees, inBox, BOX} from './roads.js';
+import {readRoads, sketched, toSteps, toDegrees, inBox, layOut, lineFinder, BOX} from './roads.js';
+import {refusal, duration, distance, work, OUTSIDE, STARTING, SILENT} from './messages.js';
 
 const SERVICE = document.querySelector('meta[name="route-service"]').content;
 const EAST = Math.cos(34.93 * Math.PI / 180); // a step east is this much shorter than a step north
@@ -14,16 +15,12 @@ const PENS = [
   {ink: '#777', width: 0.6, from: 0.04},  // everything else
 ];
 
-// Positions are OpenStreetMap's. The third number is the zoom a name appears at.
-const PLACES = [
-  ['Adelaide', -34.9282, 138.5999, 0], ['Gawler', -34.5973, 138.7449, 0], ['Mount Barker', -35.0641, 138.8586, 0],
-  ['Willunga', -35.2712, 138.5554, 0], ['Glenelg', -34.9804, 138.5143, 0], ['Salisbury', -34.7641, 138.6419, 0],
-  ['Port Adelaide', -34.8343, 138.5124, 0.012], ['Stirling', -35.0047, 138.7164, 0.0085],
-  ['Morphett Vale', -35.1208, 138.524, 0.0085], ['Birdwood', -34.8188, 138.9639, 0.0085],
-  ['Strathalbyn', -35.2576, 138.8957, 0.0085], ['Aldinga Beach', -35.2793, 138.4604, 0.012],
-  ['Elizabeth', -34.7203, 138.6693, 0.012], ['Tea Tree Gully', -34.8218, 138.7293, 0.012],
-  ['Hahndorf', -35.0288, 138.8097, 0.012], ['Marion', -35.0064, 138.5535, 0.012],
-];
+const HAND = '"Hand", cursive';
+const STREETS_FROM = 0.15; // the zoom that streets and landmarks are named at
+const SUBURBS_FROM = 0.04;
+const COAST = [-34.98, 138.5]; // the sea's name is written west of here
+const EXAMPLE = [[-34.92852, 138.6007], [-35.06661, 138.85882]]; // Victoria Square to Mount Barker
+const PATIENCE = 30000; // ms to wait for the service, which may have to start first
 
 const $ = id => document.getElementById(id);
 const canvas = $('map');
@@ -35,6 +32,8 @@ let classes = [];
 let picked = [];    // the start and then the end, in steps
 let route = null;   // the line found
 let drawn = 0;      // how much of it the pen has drawn, from 0 to 1
+let names = null;   // names.json, once it and the handwriting have loaded
+let written = {};   // where the names go, and what that was worked out for
 let asked = 0;      // counts questions, so that a late answer to an old one is dropped
 let waiting = false;
 
@@ -83,10 +82,10 @@ function draw() {
       pen.lineWidth = thick * grow * 0.6;
     }
   }
-  names('strokeText'); // the white edge goes under the route, which must never have a gap in it
   if (route) {
     const end = Math.max(2, 2 * Math.round(drawn * route.points.length / 2));
-    for (const [ink, thick, wobble] of [['#fff', 10, 1], [RED, 5, 1.4], [RED, 2.5, 3.5]]) {
+    for (const [ink, thick, wobble] of small() ? [['#fff', 6.5, 1], [RED, 3.2, 1], [RED, 1.6, 2.4]]
+      : [['#fff', 10, 1], [RED, 5, 1.4], [RED, 2.5, 3.5]]) {
       pen.strokeStyle = ink;
       pen.lineWidth = thick;
       pen.beginPath();
@@ -94,34 +93,104 @@ function draw() {
       pen.stroke();
     }
   }
-  names('fillText');
+  writeNames();
   picked.forEach(([x, y], i) => ring(across(x), down(y), i));
 }
 
-function names(write) {
-  pen.font = `700 ${width < 600 ? 14 : 17}px "Bradley Hand", "Segoe Print", "Comic Neue", cursive`;
-  pen.textAlign = 'center';
-  pen.lineWidth = 5;
-  pen.strokeStyle = '#fff';
-  pen.fillStyle = '#111';
-  for (const [name, lat, lon, from] of PLACES) {
-    if (view.zoom < from || view.zoom > 0.12) continue;
+const small = () => width < 600;
+const ringSize = () => (small() ? 5.5 : 8);
+
+/**
+ * The names for this zoom, in pixels from the map's south-west corner, clear of each other, the route
+ * and its ends. They do not depend on where the view is, so they stay put as the map is dragged.
+ */
+function layNames() {
+  const key = [view.zoom, small(), route && asked, picked].join();
+  if (written.key === key) return written.labels;
+  const pixels = (lat, lon) => {
     const [x, y] = toSteps(lat, lon);
-    pen[write](name, across(x), down(y) - 8);
+    return [x * view.zoom * EAST, -y * view.zoom];
+  };
+  const label = (text, size, ink, spots, angle = 0) => {
+    pen.font = `${size}px ${HAND}`;
+    return {text, size, ink, spots, angle, width: pen.measureText(text).width + 8, height: size + 4};
+  };
+  const place = ([text, lat, lon], size, ink, near = 6) => { // over the place, or failing that beside it
+    const [x, y] = pixels(lat, lon);
+    const made = label(text, size, ink, []);
+    const aside = made.width / 2 + 10;
+    made.spots = [[x, y - 14], [x, y + 16], [x + aside, y], [x - aside, y], [x, y - 32], [x, y + 34]].slice(0, near);
+    return made;
+  };
+  const street = ([text, ...ends]) => { // along it, at whichever part is free: the middle last, as squares are there
+    let [[ax, ay], [bx, by]] = [pixels(ends[0], ends[1]), pixels(ends[2], ends[3])];
+    if (bx < ax) [ax, ay, bx, by] = [bx, by, ax, ay];
+    const made = label(text, small() ? 13 : 15, '#111', [], Math.atan2(by - ay, bx - ax));
+    const half = made.width / 2 / Math.hypot(bx - ax, by - ay); // it must not run on past the street's end
+    made.spots = [0.3, 0.7, 0.25, 0.75, 0.2, 0.8, 0.5].filter(part => part >= half && 1 - part >= half)
+      .map(part => [ax + (bx - ax) * part, ay + (by - ay) * part]);
+    return made;
+  };
+  const streets = view.zoom >= STREETS_FROM;
+  const labels = names.towns.filter(([name, , , from]) => view.zoom >= from && !(streets && name === 'Adelaide')).map(town => place(town, small() ? 15 : 18, '#111'));
+  if (streets) { // a landmark's name goes on the landmark or nowhere: a block away it would mislead
+    const [square, ...others] = names.landmarks.map(landmark => place(landmark, small() ? 13 : 16, '#111', 2));
+    labels.unshift(square, ...names.streets.map(street), ...others);
   }
+  if (view.zoom >= SUBURBS_FROM) labels.push(...names.suburbs.map(suburb => place(suburb, small() ? 13 : 15, '#333')));
+
+  const line = [];
+  for (let i = 0; route && i < route.points.length; i += 2) {
+    line.push([route.points[i] * view.zoom * EAST, -route.points[i + 1] * view.zoom]);
+  }
+  const onRoute = lineFinder(line);
+  const ends = picked.map(([x, y]) => [x * view.zoom * EAST, -y * view.zoom]);
+  const edge = ringSize() + 3;
+  written = {key, labels: layOut(labels, ([left, top, right, bottom]) => onRoute([left - 3, top - 3, right + 3, bottom + 3])
+    || ends.some(([x, y]) => x + edge > left && x - edge < right && y + edge > top && y - edge < bottom))};
+  return written.labels;
+}
+
+function write({text, size, ink, angle}, x, y) {
+  pen.save();
+  pen.translate(x, y);
+  pen.rotate(angle);
+  pen.font = `${size}px ${HAND}`;
+  pen.textAlign = 'center';
+  pen.textBaseline = 'middle';
+  pen.strokeStyle = '#fff';
+  pen.lineWidth = 5;
+  pen.strokeText(text, 0, 0);
+  pen.strokeStyle = pen.fillStyle = ink;
+  pen.lineWidth = 0.5; // a slightly heavier pen
+  pen.strokeText(text, 0, 0);
+  pen.fillText(text, 0, 0);
+  pen.restore();
+}
+
+function writeNames() {
+  if (!names) return;
+  const [left, bottom] = [across(0), down(0)];
+  for (const label of layNames()) {
+    const [x, y] = [label.x + left, label.y + bottom];
+    if (x > -200 && x < width + 200 && y > -200 && y < height + 200) write(label, x, y);
+  }
+  const [x, y] = toSteps(...COAST);
+  const sea = {text: 'Gulf St Vincent', size: small() ? 17 : 30, ink: '#767676', angle: small() ? -Math.PI / 2 : 0};
+  write(sea, across(x) - (small() ? 22 : 190), down(y)); // up the coast on a phone, which shows little sea
 }
 
 function ring(x, y, i) {
   pen.beginPath();
-  pen.arc(x, y, 8, 0, 7);
+  pen.arc(x, y, ringSize(), 0, 7);
   pen.fillStyle = '#fff';
   pen.fill();
   pen.strokeStyle = RED;
-  pen.lineWidth = 4;
+  pen.lineWidth = ringSize() / 2;
   pen.stroke();
   if (i === 1) { // the end has a dot in it
     pen.beginPath();
-    pen.arc(x, y, 3, 0, 7);
+    pen.arc(x, y, ringSize() * 0.4, 0, 7);
     pen.fillStyle = RED;
     pen.fill();
   }
@@ -192,12 +261,13 @@ function pick(px, py) {
   if (picked.length === 2) startAgain();
   const place = placeAt(px, py);
   if (!inBox(...toDegrees(...place))) {
-    $('say').textContent = 'That is outside the map. Pick a point in Greater Adelaide.';
+    tell(OUTSIDE);
     return;
   }
   picked.push(place);
   $('again').hidden = false;
-  $('say').textContent = 'Now pick where to go.';
+  $('example').hidden = true;
+  tell('Now pick where to go.');
   redraw();
   if (picked.length === 2) find();
 }
@@ -206,50 +276,79 @@ function startAgain() {
   asked++;
   picked = [];
   route = null;
-  $('found').hidden = $('again').hidden = true;
-  $('say').hidden = false;
-  $('say').textContent = 'Pick a start on the map.';
+  $('again').hidden = true;
+  $('example').hidden = false;
+  tell('Pick a start on the map.');
   redraw();
 }
 
-async function ask(algorithm, path) {
+function tell(message) {
+  $('found').hidden = true;
+  $('say').hidden = false;
+  $('say').textContent = message;
+}
+
+/** The service's answer, trying again while there is none. Null if the visitor has moved on. */
+async function ask(algorithm, path, question) {
   const [from, to] = picked.map(place => toDegrees(...place).map(degrees => degrees.toFixed(6)).join());
-  const reply = await fetch(`${SERVICE}/route`, {method: 'POST', headers: {'Content-Type': 'text/plain'},
-    body: `from=${from}&to=${to}&algorithm=${algorithm}&path=${path}`});
-  const body = await reply.json();
-  if (!reply.ok) throw new Error(body.error.message);
-  return body;
+  const begun = performance.now();
+  for (;;) {
+    let reply, body;
+    try {
+      reply = await fetch(`${SERVICE}/route`, {method: 'POST', headers: {'Content-Type': 'text/plain'},
+        body: `from=${from}&to=${to}&algorithm=${algorithm}&path=${path}`,
+        signal: AbortSignal.timeout(Math.max(1, PATIENCE - (performance.now() - begun)))});
+      body = await reply.json();
+    } catch { // no answer, or not one of ours
+      if (question !== asked) return null;
+      if (performance.now() - begun > PATIENCE - 1000) throw new Error(SILENT);
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      if (question !== asked) return null;
+      continue;
+    }
+    if (question !== asked) return null;
+    if (!reply.ok) throw new Error(refusal(body.error?.code));
+    return body;
+  }
 }
 
 async function find() {
   const question = ++asked;
-  $('say').textContent = 'Finding the fastest way…';
+  tell('Finding the fastest way…');
+  const slow = setTimeout(() => question === asked && tell(STARTING), 1000);
+  let smart;
   try {
-    const found = await ask('astar', true);
-    if (question !== asked) return;
-    route = sketched(Float64Array.from(found.path.flatMap(([lat, lon]) => toSteps(lat, lon))));
-    picked = [found.path[0], found.path.at(-1)].map(place => toSteps(...place));
-    $('time').textContent = duration(found.seconds);
-    $('distance').textContent = `${(found.meters / 1000).toFixed(1)} km`;
-    $('work').textContent = `A* looked at ${found.nodesExamined.toLocaleString('en-AU')} junctions.`;
-    $('say').hidden = true;
-    $('found').hidden = false;
-    showRoute();
-    reveal();
-    const dijkstra = await ask('dijkstra', false);
-    if (question !== asked) return;
-    $('work').textContent = `A* looked at ${found.nodesExamined.toLocaleString('en-AU')} junctions, `
-      + `Dijkstra ${dijkstra.nodesExamined.toLocaleString('en-AU')}.`;
+    smart = await ask('astar', true, question);
   } catch (error) {
-    if (question !== asked) return;
-    $('say').hidden = false;
-    $('say').textContent = error.message;
+    tell(error.message);
+    return;
+  } finally {
+    clearTimeout(slow);
+  }
+  if (!smart) return;
+  route = sketched(Float64Array.from(smart.path.flatMap(([lat, lon]) => toSteps(lat, lon))));
+  picked = [smart.path[0], smart.path.at(-1)].map(place => toSteps(...place));
+  $('time').textContent = duration(smart.seconds);
+  $('distance').textContent = distance(smart.meters);
+  $('work').textContent = work(smart);
+  $('say').hidden = true;
+  $('found').hidden = false;
+  showRoute();
+  reveal();
+  try {
+    const basic = await ask('dijkstra', false, question);
+    if (basic) $('work').textContent = work(smart, basic);
+  } catch { // the route stands without the comparison
   }
 }
 
-function duration(seconds) {
-  const minutes = Math.max(1, Math.round(seconds / 60));
-  return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+function example() {
+  startAgain();
+  picked = EXAMPLE.map(place => toSteps(...place));
+  $('example').hidden = true;
+  $('again').hidden = false;
+  $('again').focus(); // the button pressed has gone
+  find();
 }
 
 /** Draws the route from start to end, as a pen would. */
@@ -314,12 +413,19 @@ canvas.addEventListener('keydown', event => {
 });
 $('in').addEventListener('click', () => zoom(1.6));
 $('out').addEventListener('click', () => zoom(1 / 1.6));
+$('example').addEventListener('click', example);
 $('again').addEventListener('click', () => {
   startAgain();
   canvas.focus();
 });
 addEventListener('resize', resize);
 resize();
+
+Promise.all([fetch('names.json').then(reply => reply.json()), document.fonts.load('16px Hand').catch(console.error)])
+  .then(([loaded]) => {
+    names = loaded;
+    redraw();
+  }).catch(console.error); // the map is still useful without its names
 
 try {
   for (const file of ['roads-main.bin', 'roads-small.bin']) { // the map shows after the first
@@ -330,5 +436,5 @@ try {
   }
 } catch (error) {
   console.error(error);
-  $('say').textContent = 'The map could not be loaded. Check your connection and reload the page.';
+  tell('The map could not be loaded. Check your connection and reload the page.');
 }
