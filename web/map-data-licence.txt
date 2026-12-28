@@ -1,5 +1,6 @@
-The map data in this folder (roads-main.bin, roads-small.bin and names.json) is
-made from OpenStreetMap by scripts/prepare_map.py.
+The map data in this folder (roads-main.bin, roads-small.bin, road-names.bin,
+street-names.bin, water-parks.bin and names.json) is made from OpenStreetMap by
+scripts/prepare_map.py.
 
 Map data (c) OpenStreetMap contributors, https://www.openstreetmap.org/copyright
 It is available under the Open Database License (ODbL) 1.0:
