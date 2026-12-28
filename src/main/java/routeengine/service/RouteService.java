@@ -187,12 +187,14 @@ public final class RouteService {
             } else {
                 exchange.sendResponseHeaders(reply.status, reply.body.length);
                 exchange.getResponseBody().write(reply.body);
+                exchange.getResponseBody().flush(); // closing reads the rest of the request, and if that fails sends nothing
             }
         } catch (IOException e) {
             line.put("sent", false); // the client left, or took too long
+        } finally { // closing can throw more than that after a broken body; the JDK then drops the connection
+            line.put("status", reply.status).put("millis", (System.nanoTime() - started) / 1e6);
+            write(line);
         }
-        line.put("status", reply.status).put("millis", (System.nanoTime() - started) / 1e6);
-        write(line);
     }
 
     private Reply answer(HttpExchange exchange, String path, ObjectNode line) throws Exception {
@@ -214,7 +216,7 @@ public final class RouteService {
     }
 
     /** What our page asked, in the form of a query. */
-    private String publicBody(HttpExchange exchange) throws IOException, Refusal {
+    private String publicBody(HttpExchange exchange) throws Refusal {
         if (!page.equals(exchange.getRequestHeaders().getFirst("Origin"))) {
             throw new Refusal(403, "wrong_origin", "only the map page may ask for routes");
         }
@@ -224,7 +226,12 @@ public final class RouteService {
         if (exchange.getRequestURI().getRawQuery() != null) {
             throw badRequest("send the coordinates in the body, not in the address");
         }
-        byte[] body = exchange.getRequestBody().readNBytes(BODY_BYTES + 1);
+        byte[] body;
+        try {
+            body = exchange.getRequestBody().readNBytes(BODY_BYTES + 1);
+        } catch (IOException | RuntimeException e) { // cut short, too slow or badly chunked; the JDK throws both
+            throw badRequest("the body could not be read");
+        }
         if (body.length > BODY_BYTES) {
             throw new Refusal(413, "too_large", "the request is over " + BODY_BYTES + " bytes");
         }
@@ -339,16 +346,24 @@ public final class RouteService {
         Map<String, String> found = new HashMap<>();
         for (String part : query == null || query.isEmpty() ? new String[0] : query.split("&", -1)) {
             String[] pair = part.split("=", 2);
-            String name = URLDecoder.decode(pair[0], StandardCharsets.UTF_8);
+            String name = decoded(pair[0]);
             if (!PARAMETERS.contains(name)) {
                 throw badRequest("unknown parameter; there are from, to, algorithm and path");
             }
-            String value = pair.length < 2 ? "" : URLDecoder.decode(pair[1], StandardCharsets.UTF_8);
+            String value = pair.length < 2 ? "" : decoded(pair[1]);
             if (found.put(name, value) != null) {
                 throw badRequest(name + " is given more than once");
             }
         }
         return found;
+    }
+
+    private static String decoded(String text) throws Refusal {
+        try {
+            return URLDecoder.decode(text, StandardCharsets.UTF_8);
+        } catch (IllegalArgumentException e) { // its message quotes the request, so it is not passed on
+            throw badRequest("a % must be followed by two hexadecimal digits");
+        }
     }
 
     /** A "latitude,longitude" parameter in 1e-7 degrees. */

@@ -7,13 +7,17 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.io.PrintStream;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.Socket;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -26,6 +30,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.zip.GZIPInputStream;
@@ -240,6 +246,78 @@ class PublicModeTest {
         for (String line : lines) {
             assertFalse(RouteServiceTest.hasACoordinate(JSON.readTree(line)), line);
             assertFalse(line.contains("203.0") || line.contains("203, 0") || !line.contains("\"start\"") && line.contains("127.0"), line);
+        }
+    }
+
+    @Test
+    void aBrokenPercentCodeIsABadRequest() throws Exception {
+        for (String broken : List.of("%", "%zz", "%2", "%-1", "%%", "hidden%", "hidden%zz", "\u0000%\uFFFF%")) {
+            for (String body : List.of(broken, broken + "=1", "from=" + broken, "from=-34.9285,138.6007" + broken,
+                    ACROSS_TOWN + "&path=" + broken, ACROSS_TOWN + "&" + broken)) {
+                now = now.plusSeconds(1);
+                assertRefused(400, "bad_request", post(body));
+            }
+        }
+        assertLogHasOnlyKnownThings();
+    }
+
+    @Test
+    void noBodyOfRandomBytesBreaksIt() throws Exception {
+        Random random = new Random(1);
+        byte[] likely = "%%%&&==,,..--+019azAF \u0000\u00e9from=to=path=algorithm=".getBytes(StandardCharsets.UTF_8);
+        for (int i = 0; i < 2_000; i++) {
+            byte[] body = new byte[random.nextInt(60)];
+            random.nextBytes(body);
+            if (i % 2 == 0) { // half of them look more like a real one
+                for (int j = 0; j < body.length; j++) {
+                    body[j] = likely[random.nextInt(likely.length)];
+                }
+            }
+            byte[] start = (i % 4 < 2 ? "" : "from=-34.9285,138.6007&to=").getBytes(StandardCharsets.UTF_8);
+            now = now.plusSeconds(1);
+            HttpResponse<String> reply = send(HttpRequest.newBuilder(uri("/route")).timeout(Duration.ofSeconds(10))
+                    .header("Origin", PAGE).POST(BodyPublishers.ofByteArrays(List.of(start, body))));
+            assertEquals(400, reply.statusCode(), "body " + i + ": " + reply.body());
+        }
+        assertLogHasOnlyKnownThings();
+    }
+
+    @Test
+    void aBodyThatCannotBeReadIsABadRequest() throws Exception {
+        for (String rest : List.of("Content-Length: 50\r\n\r\nfrom=hidden", // and then nothing more
+                "Transfer-Encoding: chunked\r\n\r\nzz\r\nfrom=hidden\r\n0\r\n\r\n",
+                "Transfer-Encoding: chunked\r\n\r\n-5\r\nfrom=hidden\r\n0\r\n\r\n",
+                "Transfer-Encoding: chunked\r\n\r\nffffffffff\r\nfrom=hidden\r\n0\r\n\r\n",
+                "Transfer-Encoding: chunked\r\n\r\n2\r\nfrom=hidden\r\n0\r\n\r\n",
+                "Transfer-Encoding: chunked\r\n\r\n32\r\nfrom=hidden")) {
+            now = now.plusSeconds(1);
+            try (Socket socket = new Socket(InetAddress.getLoopbackAddress(), service.port())) {
+                socket.setSoTimeout(10_000);
+                socket.getOutputStream().write(("POST /route HTTP/1.1\r\nHost: localhost\r\nOrigin: " + PAGE + "\r\n" + rest)
+                        .getBytes(StandardCharsets.US_ASCII));
+                socket.shutdownOutput();
+                String reply = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8)).readLine();
+                assertEquals("HTTP/1.1 400 Bad Request", reply, rest);
+            }
+        }
+        assertLogHasOnlyKnownThings();
+        assertEquals(6, log.toString(StandardCharsets.UTF_8).lines().filter(line -> line.contains("bad_request")).count(),
+                "a line for each");
+    }
+
+    /** Stops the service, then checks that no line has a trace, an unknown field or words from a request. */
+    private void assertLogHasOnlyKnownThings() throws Exception {
+        service.stop(5);
+        Set<String> known = Set.of("time", "level", "event", "request", "path", "error", "status", "millis", "sent");
+        List<String> lines = log.toString(StandardCharsets.UTF_8).lines().filter(line -> line.contains("\"request\"")).toList();
+        assertFalse(lines.isEmpty());
+        for (String line : lines) {
+            JsonNode fields = JSON.readTree(line);
+            fields.fieldNames().forEachRemaining(name -> assertTrue(known.contains(name), line));
+            assertEquals("info /route bad_request", fields.at("/level").asText() + " " + fields.at("/path").asText()
+                    + " " + fields.at("/error").asText(), line);
+            assertFalse(line.contains("hidden"), line);
+            assertFalse(RouteServiceTest.hasACoordinate(fields), line);
         }
     }
 
