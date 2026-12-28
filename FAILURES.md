@@ -150,3 +150,11 @@ Figures here come from one-off investigation runs whose output was not saved; th
   not caught either. The JDK's server also reads the rest of a request while closing it, and if that fails it drops a reply not yet sent.
 - **Fix:** both are a 400 `bad_request` with none of the request's text in the log; the reply is sent before closing; and the log line is always
   written. Tests cover broken percent codes, 2,000 bodies of random bytes and six that cannot be read. **Commit:** `2bed314`
+
+## 17. The test for flickering names failed on CI (2026-12-28)
+- **Noticed:** both CI runs of the dark map said a road's name flickered while zooming in. On the Mac the test passed.
+- **Root cause:** in the test. The page promises that a name that goes stays away for a second. The test asked that it not return during the whole
+  zoom, which is the same only if the zoom is quick. On CI the steps of a zoom came far apart: the test took 66 s against 15 on the Mac.
+  Slowing the processor did not show it; waiting 0.3 s between steps did. The likely reason for the slowness is that three tabs were open together; I did not prove that.
+- **Fix:** the test times each absence by the page's own clock, and the screens are tested one at a time. It passes with steps 0.3 and 0.7 s apart, and
+  with the page's one-second rule taken out, it fails. **Commit:** `41034da`
