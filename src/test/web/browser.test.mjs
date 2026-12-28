@@ -901,6 +901,7 @@ for (const width of [360, 390, 700, 1440]) {
   test(`nothing scrolls sideways or is cut off at ${width} wide`, async () => {
     const page = await stubbed(found(), {example: true, width, height: 800, touch: width < 1000});
     const check = async stage => {
+      await page.run('Promise.allSettled(document.getAnimations().map(each => each.finished)).then(() => 0)'); // the panel may be on its way out
       const wrong = await page.run(`[...document.querySelectorAll('body, body *')].filter(e => e.checkVisibility({visibilityProperty: true}) && !e.closest('svg, .unseen'))
         .filter(e => { const {left, right} = e.getBoundingClientRect(); return left < -0.5 || right > innerWidth + 0.5 || e.scrollWidth > e.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(e).overflowX); })
         .map(e => e.id || e.tagName)`);

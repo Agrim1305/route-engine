@@ -552,6 +552,8 @@ from throwaway scripts (`results/map-page-design.json`); what the build measured
 - **Alternative:** the MapLibre library, 270 <!-- claim: results/map-page-design.json /mapFiles/mapLibreGl6_23_1GzipBytes /1e3 --> KB compressed before any map, which draws clean lines rather than sketched ones.
 
 ## 41. What the visitor sees
+**Changed by entries 57 to 60:** how ends are chosen, the example, the wording and the warning about traffic. The two requests and the messages stay.
+
 - **Proposed:** the first click is the start, the second the end, a third starts again. A card then shows the time, the distance and, for example,
   "The smart search (A*) checked 9,468 <!-- claim: results/map-page-design.json /exampleRoute/astarNodesExamined --> junctions. The basic one (Dijkstra) checked 50,886 <!-- claim: results/map-page-design.json /exampleRoute/dijkstraNodesExamined -->. Both find the same fastest time."
   The last sentence shows only when the two replies agree to the millisecond.
@@ -782,6 +784,8 @@ Entries 52 and 54 replace the first three points: the names, how they are placed
   Behind Cloud Run the last entry should be Google's; entry 45 already says to test that before the link is shared.
 
 ## 52. A dark map
+**Replaced by entry 57,** except that no curves are added to the roads.
+
 - **Chosen:** a deep navy background; plain, smooth roads, brighter and wider the bigger they are; one glowing cyan route; a rounded dark card. Dark only.
 - **Why:** the pencil look was hard to read at a glance. The aim is that someone understands the page within five seconds.
 - **No curves are added to make roads look smooth,** because that would move them. Points under 0.7 of a pixel apart are passed over; it was 3, which is
@@ -832,3 +836,63 @@ Entries 52 and 54 replace the first three points: the names, how they are placed
 - **They found two faults while it was being built:** a name jumping along its street during a drag, and one blinking at the edge of the screen.
 - **Names in every frame made dragging slower,** 4.2 <!-- claim: results/map-dark.json /drawing/searchedEveryFrame/dragStreetsMiddleMillis --> ms against 1.0 <!-- claim: results/map-dark.json /drawing/laptop1440x900/dragStreets/before/middleMillis --> at street level. Now only names on the screen are checked in every frame, and new ones are looked for ten times a
   second. The figures are in [MEASUREMENTS.md](MEASUREMENTS.md), the dark map.
+
+## 57. A new look
+Replaces entry 52.
+- **Chosen:** a light map by day, a dark one when the device asks for it, and one red for the route and the main button. No glow. The design is Agrim's prototype; its router, graph
+  and demo data are not used.
+- **Why:** the page should show within a few seconds that it is an engineering project. So the panel says what the two searches found, shows how many junctions each checked as
+  two bars, and links to "How it's tested" and "Code". The dark, glowing map was only a look, and gave these one small line.
+- **On a phone** the panel is a sheet at the bottom that can be dragged. The map credit moves to the top, clear of it.
+- **Changed from the prototype:** text and map names are darker or lighter where they were hard to read, the sheet's handle is big enough for a finger, and a phone on its side counts as a phone.
+- **Font:** Overpass, 40 <!-- claim: results/map-redesign.json /download/after/each/overpass.woff2/bytes /1e3 --> KB, under the SIL Open Font License, as it came with the design. Icons: Phosphor, written into the page. Both licences are in `web/`.
+- **Movement** uses the page's own code. The GSAP library would add 28 <!-- claim: results/map-redesign.json /download/gsapNotUsed/gzipBytes /1e3 --> KB compressed and replace about 15 lines. With reduced motion on, the map and panel jump.
+- **Cost:** opening the page now takes 853 <!-- claim: results/map-redesign.json /download/after/atStart /1e3 --> KB, not 744 <!-- claim: results/map-redesign.json /download/before/atStart /1e3 -->. More than half of the extra is the main roads' names, which the example's closer view needs at once.
+
+## 58. A saved example first
+- **Chosen:** the page opens on Victoria Square to Mount Barker, from `web/example.json`, labelled "Saved example". It asks the service for nothing. If the file does not load, four trips to try are
+  offered instead.
+- **Made by** `node scripts/make_example.mjs`, from the real service's A* and Dijkstra replies. The file records the graph's checksum.
+- **Its road names come from the OpenStreetMap download,** not from the page's name files: every 25 m, the name of the nearest road. A stretch is blank only where the download has no name. The file records the download's
+  checksum and time. The page's own method had left 8.3 of the 32.5 km blank, most of it on the South Eastern Freeway.
+- **Checked by** `node scripts/make_example.mjs --check`, which asks the service again and compares. **CI cannot run it,** because the full graph and the download are not in Git. CI does check that the roads add up to
+  the route's length.
+
+## 59. Search and road names in the browser
+- **Search** covers the suburbs, streets and nine landmarks in the files the page already had. **What is typed never leaves the browser.** One or two wrong letters are forgiven. A street found near many suburbs is listed once for each.
+- **"Near Glenelg", not "Glenelg":** we have only the middle of each suburb, not its borders.
+- **"No match" says why:** house numbers, most shops and some small streets are not included. The streets missing are those too short or winding for a name (entry 55).
+- **The other street names,** 474 <!-- claim: results/map-redesign.json /download/streetNamesLater/bytes /1e3 --> KB, load on the first search, live route or close zoom.
+- **Roads of a live route** are worked out from the route line and the name files, so `/route` did not change. A road is named only if it is within 9 m, going the same way, and 5 m closer than any other. Otherwise the page says "Other roads, or not sure", and the
+  total still adds up.
+- **One change was tried and kept:** a gap of any length inside one road now gets its name, if no other named road was near anywhere in the gap. Over 1 km it used to stay blank. On 150 new routes the blank share fell from
+  13.1 <!-- claim: results/road-names.json /newRoutes/before/blankPercent -->% to 8.3 <!-- claim: results/road-names.json /newRoutes/after/blankPercent -->% and the wrong share stayed at 0.6 <!-- claim: results/road-names.json /newRoutes/after/wrongPercent -->%.
+
+## 60. Following the drive
+- **Chosen:** the car moves at a steady 300 m a second at 1x, called playback speed because it is not a driving speed. It shows the distance left, not minutes: the service gives one time for the whole route, and sharing it out would
+  be a guess.
+- **Only the pause and stop buttons, Escape or arriving stop the car.** Zooming keeps the map on it. Dragging or "See the whole route" frees the map while it drives on.
+- **The road ahead points up,** except when zoomed far out or with reduced motion on, when north does.
+- **Names:** while following, streets round the car show too, within the same limits as entry 54.
+- **Dragging an end asks once,** when it is let go: the usual two requests. If the drag is interrupted, or ends outside the map, the old route returns and nothing is asked.
+
+## 61. Not built: watching the search
+The prototype showed every junction in the order the searches checked it. The service would have to send them. Worked out from 150 real searches, not built:
+
+| What is sent | Extra for the middle route, compressed | A month with every day full |
+|---|---|---|
+| Every junction, as text | 369 <!-- claim: results/map-redesign.json /watchTheSearchDots/everyDotAsText/gzipBytesARoute/middle /1e3 --> KB | A$2.98 <!-- claim: results/map-redesign.json /watchTheSearchDots/everyDotAsText/audAMonthIfEveryDayIsFull --> |
+| Every junction, packed | 269 <!-- claim: results/map-redesign.json /watchTheSearchDots/everyDotPacked/gzipBytesARoute/middle /1e3 --> KB | A$2.16 <!-- claim: results/map-redesign.json /watchTheSearchDots/everyDotPacked/audAMonthIfEveryDayIsFull --> |
+| At most 1,000 for each search | 10 <!-- claim: results/map-redesign.json /watchTheSearchDots/thousandDotsAsText/gzipBytesARoute/middle /1e3 --> KB | A$0.08 <!-- claim: results/map-redesign.json /watchTheSearchDots/thousandDotsAsText/audAMonthIfEveryDayIsFull --> |
+
+- **Today** the middle route reply is about 6 <!-- claim: results/map-page-build.json /compression/gzipBytes/p50 /1e3 --> KB compressed.
+- **Daily limit:** no more requests, if the dots come in the two replies the page already asks for. But a month of full days is already A$9.76 <!-- claim: results/map-page-design.json /costs/aud/everyDayFull/listPrice --> at list price, against the A$10 cap. Sending every junction would pass it, so
+  the limit of 2,000 would have to fall. The thinned version would fit.
+- **Not measured:** the time the service would take to collect and compress them. It would also be a change to the Java code.
+
+## 62. Proof for the new look
+- **Every older page test is kept.** Those that used removed buttons or wording now reach the same check another way. Names are checked by day and at night, each against the colour drawn round it.
+- **New tests** in real Chrome: search, one pair of requests for a dragged end, every playback speed, the car driving on while the map is zoomed, dragged and shown whole, reduced motion, the contrast of all text by day and
+  night, and no sideways scrolling at 360, 390, 700 and 1440 wide.
+- **The drawn route** is compared with the service's points, and is within a pixel both with north up and with the map turned.
+- **Planted bugs:** 24 <!-- claim: results/planted-bugs-map-redesign.json /caught --> of 24 <!-- claim: results/planted-bugs-map-redesign.json /planted --> caught. The figures are in [MEASUREMENTS.md](MEASUREMENTS.md), the new look.

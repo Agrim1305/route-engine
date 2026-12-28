@@ -1,0 +1,203 @@
+{
+  "about": "Bugs planted one at a time in copies of the new page's code by a throwaway script. Each named test was run before and after.",
+  "date": "2026-12-28T07:44:15.433Z",
+  "commit": "b6df6fe971d35b5f9e51fac34277c9dad964e6b9",
+  "dirty": "only by a link to the data folder",
+  "machine": "Apple M4, 16 GiB, macOS 27.3.1; other apps open",
+  "bugs": [
+    {
+      "name": "dragging an end asks at every move",
+      "file": "web/map.js",
+      "test": "browser.test.mjs ^a dragged end",
+      "passesWithoutBug": true,
+      "caught": true,
+      "firstFailure": "it stays with the pointer: 1119.9994948070805,612.7222663067969 is not 1030,552.7228825068419"
+    },
+    {
+      "name": "dragging the map stops the car",
+      "file": "web/map.js",
+      "test": "browser.test.mjs ^following: the car",
+      "passesWithoutBug": true,
+      "caught": true,
+      "firstFailure": "the car went from 1199.7314421247818 m to 1199.7314421247818 m while dragging the map"
+    },
+    {
+      "name": "zooming stops the car",
+      "file": "web/map.js",
+      "test": "browser.test.mjs ^following: the car",
+      "passesWithoutBug": true,
+      "caught": true,
+      "firstFailure": "the car went from 609.7492009371053 m to 619.7693637735379 m while turning the wheel"
+    },
+    {
+      "name": "the whole route stops the car",
+      "file": "web/map.js",
+      "test": "browser.test.mjs ^following: the car",
+      "passesWithoutBug": true,
+      "caught": true,
+      "firstFailure": "the car went from 2159.7307324646326 m to 2159.7307324646326 m while the whole route shows"
+    },
+    {
+      "name": "places are put wrongly once the map is turned",
+      "file": "web/map.js",
+      "test": "browser.test.mjs ^the route drawn",
+      "passesWithoutBug": true,
+      "caught": true,
+      "firstFailure": "805 places, 513.5111166512737 and 450.0613550570204 pixels off"
+    },
+    {
+      "name": "the route is drawn too roughly",
+      "file": "web/map.js",
+      "test": "browser.test.mjs ^the route drawn",
+      "passesWithoutBug": true,
+      "caught": true,
+      "firstFailure": "89 places, 2.8426546867678285e-11 and 4.210727791492145 pixels off"
+    },
+    {
+      "name": "the slowest speed is not slow enough",
+      "file": "web/drive.js",
+      "test": "browser.test.mjs ^following: start",
+      "passesWithoutBug": true,
+      "caught": true,
+      "firstFailure": "0.1x went at 0.25000900014413374x"
+    },
+    {
+      "name": "pause does nothing",
+      "file": "web/drive.js",
+      "test": "browser.test.mjs ^following: start",
+      "passesWithoutBug": true,
+      "caught": true,
+      "firstFailure": "paused"
+    },
+    {
+      "name": "Escape in the speed menu ends the drive",
+      "file": "web/map.js",
+      "test": "browser.test.mjs ^the speed menu",
+      "passesWithoutBug": true,
+      "caught": true,
+      "firstFailure": "Expected values to be strictly deep-equal:"
+    },
+    {
+      "name": "reduced motion does not stop the map turning",
+      "file": "web/drive.js",
+      "test": "browser.test.mjs ^with reduced",
+      "passesWithoutBug": true,
+      "caught": true,
+      "firstFailure": "north is still up: -3.0224116626615127 is not 0"
+    },
+    {
+      "name": "the night map is not used",
+      "file": "web/map.js",
+      "test": "browser.test.mjs ^day by",
+      "passesWithoutBug": true,
+      "caught": true,
+      "firstFailure": "the map is 243,244,240,255"
+    },
+    {
+      "name": "the notes are faint",
+      "file": "web/map.css",
+      "test": "browser.test.mjs ^day by",
+      "passesWithoutBug": true,
+      "caught": true,
+      "firstFailure": "From is faint with a route, day: #8a9691 on #eceeea"
+    },
+    {
+      "name": "the zoom buttons stick out",
+      "file": "web/map.css",
+      "test": "browser.test.mjs ^nothing scrolls",
+      "passesWithoutBug": true,
+      "caught": true,
+      "firstFailure": "with a route at 360"
+    },
+    {
+      "name": "the saved example asks the service",
+      "file": "web/map.js",
+      "test": "browser.test.mjs ^the saved example",
+      "passesWithoutBug": true,
+      "caught": true,
+      "firstFailure": "never said \"Saved example\" but: Fastest drive in Greater Adelaide"
+    },
+    {
+      "name": "street names load at the start",
+      "file": "web/map.js",
+      "test": "browser.test.mjs ^the saved example",
+      "passesWithoutBug": true,
+      "caught": true,
+      "firstFailure": "nor are the street names loaded"
+    },
+    {
+      "name": "what is typed is sent",
+      "file": "web/map.js",
+      "test": "browser.test.mjs ^search by",
+      "passesWithoutBug": true,
+      "caught": true,
+      "firstFailure": "what was typed was sent nowhere"
+    },
+    {
+      "name": "the cross shows after choosing with Enter",
+      "file": "web/map.css",
+      "test": "browser.test.mjs ^the cross",
+      "passesWithoutBug": true,
+      "caught": true,
+      "firstFailure": "not after choosing with Enter"
+    },
+    {
+      "name": "small typos find nothing",
+      "file": "web/places.js",
+      "test": "browser.test.mjs ^search by",
+      "passesWithoutBug": true,
+      "caught": true,
+      "firstFailure": "TypeError [Error]: Cannot read properties of undefined (reading '0')"
+    },
+    {
+      "name": "a repeated street name is listed once",
+      "file": "web/places.js",
+      "test": "places.test.mjs ^search: a street",
+      "passesWithoutBug": true,
+      "caught": true,
+      "firstFailure": "The expression evaluated to a falsy value:"
+    },
+    {
+      "name": "a road is named though another is as near",
+      "file": "web/places.js",
+      "test": "places.test.mjs ^road names: no name",
+      "passesWithoutBug": true,
+      "caught": true,
+      "firstFailure": "at the corner it could be either"
+    },
+    {
+      "name": "a long gap is filled though another road was near",
+      "file": "web/places.js",
+      "test": "places.test.mjs ^road names: a long gap",
+      "passesWithoutBug": true,
+      "caught": true,
+      "firstFailure": "Expected values to be strictly deep-equal:"
+    },
+    {
+      "name": "the example's roads do not add up",
+      "file": "web/example.json",
+      "test": "places.test.mjs ^the saved example",
+      "passesWithoutBug": true,
+      "caught": true,
+      "firstFailure": "no gap and no overlap"
+    },
+    {
+      "name": "A* is left alone at the end of a line",
+      "file": "web/messages.js",
+      "test": "page.test.mjs ^says what the two",
+      "passesWithoutBug": true,
+      "caught": true,
+      "firstFailure": "A* is never left alone at the end of a line"
+    },
+    {
+      "name": "\"same fastest time\" when it is not",
+      "file": "web/messages.js",
+      "test": "page.test.mjs ^says what the two",
+      "passesWithoutBug": true,
+      "caught": true,
+      "firstFailure": "not said when it is not so"
+    }
+  ],
+  "planted": 24,
+  "caught": 24
+}
