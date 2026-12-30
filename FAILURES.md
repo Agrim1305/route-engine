@@ -158,3 +158,17 @@ Figures here come from one-off investigation runs whose output was not saved; th
   Slowing the processor did not show it; waiting 0.3 s between steps did. The likely reason for the slowness is that three tabs were open together; I did not prove that.
 - **Fix:** the test times each absence by the page's own clock, and the screens are tested one at a time. It passes with steps 0.3 and 0.7 s apart, and
   with the page's one-second rule taken out, it fails. **Commit:** `41034da`
+
+## 18. The test that drags an end failed on CI, some of the time (2026-12-30)
+- **Noticed:** on two commits in a row, one of the two CI runs said the pin was not under the pointer: `1039,558.7` is not `1030,552.7`. That is one step
+  of the drag. The other run of each commit passed, and so did every run on the Mac.
+- **Likely cause:** in the test. It read the pin's place 30 ms after the last step, but the page moves the pin when it draws its next frame.
+  CI's log does not say when frames were drawn, so **it cannot prove this**. On the Mac, with every frame made 60 ms late, the test failed with the same numbers.
+  Slowing the processor, or running eight copies at once, did not show it.
+- **Fix:** the test waits until the pin is still, for at most ten seconds, and after the last step for two drawn frames. Then it checks once, to the same pixel.
+  It passes with frames 60 ms late, and fails if the page keeps the pin one step behind.
+- **The same weakness elsewhere:** late frames also broke the checks that names come along with a dragged map, that + and - zoom, that the car is in the middle, and
+  that the map is dark at night. They wait in the same way now.
+- **A separate failure, on Linux:** all 30 browser tests passed, then deleting Chrome's temporary folder failed with `ENOTEMPTY`. It is not in the logs of the CI runs above. Probably
+  Chrome's helpers were still writing there. The tests now ask Chrome to close, wait for it and its helpers, and only warn if the folder still cannot be deleted.
+- **Commit:** `9bcb2d7`
