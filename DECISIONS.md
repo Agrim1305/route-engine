@@ -523,7 +523,8 @@ not change.
 Entries 39 to 50 were **approved on 2026-12-28.** Agrim has chosen Melbourne, a public GitHub Release for the
 map data and a A$10 spend cap. **The first pull request, the page and the service's public mode, is built;** entry 51 says what changed on the way. Entries 52 to 56 are
 the dark map that replaced the first look, which Agrim approved from screenshots the same day.
-The second is not: nothing is deployed and no account exists. Sizes and memory come
+The second, everything for going live that needs no Google account, is built too; entry 63 says what
+changed. Nothing is deployed and no account exists. Sizes and memory come
 from throwaway scripts (`results/map-page-design.json`); what the build measured again is in `results/map-page-build.json`. Prices were read that day from Google's own pages.
 
 ## 39. Two parts, two pull requests
@@ -601,8 +602,7 @@ from throwaway scripts (`results/map-page-design.json`); what the build measured
 - **Proposed:** Melbourne (`australia-southeast2`), 1 processor, 512 MB, no copies when idle and **at most one copy**.
 - **Why Melbourne:** Sydney costs the same. Melbourne is about 650 km from Adelaide in a straight line and Sydney 1,160, and Google lists its
   electricity as [cleaner](https://cloud.google.com/sustainability/region-carbon) (416 against 468 g of CO2 a kWh). The difference in delay is not measured.
-- **Memory:** the service used 115 <!-- claim: results/map-page-design.json /serviceMemory/runs/1/residentMb --> to 212 <!-- claim: results/map-page-design.json /serviceMemory/runs/3/residentMb --> MB on this Mac with heaps of 64 to 256 MB, and never ran out. Linux is not measured yet; the first
-  build of the image does that.
+- **Memory:** the service used 115 <!-- claim: results/map-page-design.json /serviceMemory/runs/1/residentMb --> to 212 <!-- claim: results/map-page-design.json /serviceMemory/runs/3/residentMb --> MB on this Mac with heaps of 64 to 256 MB, and never ran out. In the Linux image, with 512 MB, it reached 130.8 <!-- claim: results/container.json /after1500Searches/programPeakMb --> MB after a full day's 1,500 searches; Cloud Run is not measured.
 - **One copy** makes the visitor limit in entry 45 exact and holds processor cost down. Google says the maximum can be
   [exceeded briefly](https://docs.cloud.google.com/run/docs/configuring/max-instances).
 - **One search thread, and a queue of 16.** The laptop's 4 threads and 16 places were tested on a machine with many processors, not on one.
@@ -639,10 +639,11 @@ from throwaway scripts (`results/map-page-design.json`); what the build measured
 - **Limits for the whole service,** checked after the visitor's own, so one visitor's refused requests do not use them up:
   - **Rate:** 16 requests at once, then 5 a second. That is 2 or 3 new routes a second, far above the busiest day allowed below, and it holds the
     data sent down when many addresses attack together.
-  - **Daily:** 2,000 requests, which is 1,000 routes, starting again at midnight in Adelaide. Only requests that reach a search count.
-  - **Why 1,000:** if every day were full and the service also started afresh every 15 minutes, a month would come to A$9.76 <!-- claim: results/map-page-design.json /costs/aud/everyDayFull/listPrice --> at list price, just under the
-    A$10 cap, and A$2.77 <!-- claim: results/map-page-design.json /costs/aud/everyDayFull/afterFree --> after the free tier. That is about 6,000 visits a month of 5 routes each,
+  - **Daily:** 1,500 requests, which is 750 routes, starting again at midnight in Adelaide. Only requests that reach a search count.
+  - **Why 750:** if every day were full and the service also started afresh every 15 minutes, a month would come to A$8.90 <!-- claim: results/go-live-costs.json /aud/everyDayFull/listPrice --> at list price, under the
+    A$10 cap, and A$1.96 <!-- claim: results/go-live-costs.json /aud/everyDayFull/afterFree --> after the free tier. That is 4,650 <!-- claim: results/go-live-costs.json /visitsAMonthOf5Routes --> visits a month of 5 routes each,
     though if every visit needed a fresh start the cap would act first (entry 46).
+  - **It was 2,000** until 2026-12-30. A full month then came to A$9.76 <!-- claim: results/map-page-design.json /costs/aud/everyDayFull/listPrice -->, so close to the cap that a small error in the assumptions would have passed it.
   - **After a restart the daily count is zero again,** because it is kept in memory. Google may stop an idle copy within 15 minutes, so this will happen often.
     The daily limit is therefore a guide, not a guarantee. The rate limit still holds, and the spend cap is behind both.
   - **Alternative:** keep the count in a database. That adds a service, a cost and a way to fail, to protect a limit the cap already backs up.
@@ -651,7 +652,7 @@ from throwaway scripts (`results/map-page-design.json`); what the build measured
 - **What this does not stop:**
   - a program, unlike a browser, can claim to be our page;
   - many addresses together get past the limit per visitor, and people sharing one address share a limit;
-  - one determined visitor, at 1 request a second, can use up the day's routes for everyone in about 33 minutes;
+  - one determined visitor, at 1 request a second, can use up the day's routes for everyone in about 25 <!-- claim: results/go-live-costs.json /minutesForOneVisitorToUseADay --> minutes;
   - every limit starts afresh when the service restarts;
   - every site under the same `github.io` address counts as our page;
   - a large attack can take routes offline. The map itself would stay up.
@@ -667,21 +668,21 @@ Google's prices: [Cloud Run](https://cloud.google.com/run/pricing), [data sent](
 |---|---|---|---|---|
 | Processor and memory | $0.0000336 a processor-second, $0.0000035 a GiB-second | 0, inside the free tier | 137 <!-- claim: results/map-page-design.json /costs/aud/noCapAt100RequestsASecond/asFirstDesigned/processorAndMemory --> | 137 <!-- claim: results/map-page-design.json /costs/aud/noCapAt100RequestsASecond/withCompressionAndLimits/processorAndMemory --> |
 | Requests | $0.40 a million after 2 million | 0 | 163 <!-- claim: results/map-page-design.json /costs/aud/noCapAt100RequestsASecond/asFirstDesigned/requests --> | 163 <!-- claim: results/map-page-design.json /costs/aud/noCapAt100RequestsASecond/withCompressionAndLimits/requests --> |
-| Data sent to Australia | $0.19 a GiB, none free; $0.18 past 1,024 | 0.01 <!-- claim: results/map-page-design.json /costs/aud/visits1000/afterFreeTier --> | 1,463 <!-- claim: results/map-page-design.json /costs/aud/noCapAt100RequestsASecond/asFirstDesigned/dataSent --> | 73 <!-- claim: results/map-page-design.json /costs/aud/noCapAt100RequestsASecond/withCompressionAndLimits/dataSent --> |
+| Data sent to Australia | $0.19 a GiB, none free; $0.18 past 1,024 | 0.01 <!-- claim: results/map-page-design.json /costs/aud/visits1000/afterFreeTier --> | 1,463 <!-- claim: results/map-page-design.json /costs/aud/noCapAt100RequestsASecond/asFirstDesigned/dataSent --> | 73 <!-- claim: results/go-live-costs.json /aud/noCapAt100RequestsASecond/dataSent --> |
 | Logs | $0.50 a GiB after 50 | 0 | 4 <!-- claim: results/map-page-design.json /costs/aud/noCapAt100RequestsASecond/asFirstDesigned/logs --> | 4 <!-- claim: results/map-page-design.json /costs/aud/noCapAt100RequestsASecond/withCompressionAndLimits/logs --> |
 | Images | about $0.10 a GiB after 0.5 | 0, keeping five | 0 | 0 |
-| **Total** |  | **0.01 <!-- claim: results/map-page-design.json /costs/aud/visits1000/afterFreeTier -->** | **1,767 <!-- claim: results/map-page-design.json /costs/aud/noCapAt100RequestsASecond/asFirstDesigned/total -->** | **377 <!-- claim: results/map-page-design.json /costs/aud/noCapAt100RequestsASecond/withCompressionAndLimits/total -->** |
+| **Total** |  | **0.01 <!-- claim: results/map-page-design.json /costs/aud/visits1000/afterFreeTier -->** | **1,767 <!-- claim: results/map-page-design.json /costs/aud/noCapAt100RequestsASecond/asFirstDesigned/total -->** | **377 <!-- claim: results/go-live-costs.json /aud/noCapAt100RequestsASecond/total -->** |
 
 - **Correction:** the first version of this table gave a worst case of A$377 before any of these changes, because it counted 1,000 bytes a reply and left out
   the route itself. With the middle route reply of 20,013 bytes plus 1,000 for headers, it was A$1,767.
 - **The worst case, with no spend cap,** is 100 requests a second for 31 days from many addresses, keeping one copy busy.
-  - *Before* means every reply is a full uncompressed route. *After* means 2,000 compressed routes a day, and a 1,000-byte refusal for the rest.
+  - *Before* means every reply is a full uncompressed route. *After* means 1,500 compressed routes a day, and a 1,000-byte refusal for the rest.
   - If restarts kept clearing the daily count, *after* would be A$398 <!-- claim: results/map-page-design.json /costs/aud/noCapAt100RequestsASecond/withDailyCountAlwaysLost/total -->.
   - **Our limits cut the data, not the rest.** Google charges for a request we refuse, and for the processor while we refuse it. **Requests have no ceiling of their own,**
     so a bigger attack costs more. Only the spend cap stops that.
 - **Normal use is an assumption:** 5 routes a visit. To be safe it charges a full second for each request and a 20-second start for every visit;
   neither is measured. The 1,000 bytes of headers are assumed too. Without the free tier it would be A$2.67 <!-- claim: results/map-page-design.json /costs/aud/visits1000/beforeFreeTier -->.
-- **The budget alert does not stop spending.** It sends emails at 50%, 90% and 100% of A$5.
+- **The budget alert does not stop spending.** It sends emails at 50%, 90% and 100% of A$5, counted before credits (entry 63).
 - **A spend cap does:** Google now offers a [monthly cap for Cloud Run](https://docs.cloud.google.com/billing/docs/how-to/budgets-spend-caps) that pauses it. Chosen: **A$10.**
   - It counts list prices and ignores the free tier. On the assumptions above, routes would pause after about 3,700 visits in a month, when the real bill was near
     A$3.05 <!-- claim: results/map-page-design.json /costs/aud/visitsWhenCapReached/afterFreeTier -->. So the cap also keeps normal use under the A$5 goal.
@@ -728,7 +729,7 @@ Google's prices: [Cloud Run](https://cloud.google.com/run/pricing), [data sent](
 
 - **Testing the rollback:** deploy two good versions, roll back while asking for a route every second, and record how long the change takes and any failures. Then
   give the script a version with a wrong graph and see it refused.
-- **By hand, once, by Agrim:** the Google account and card, the budget, the cap, and the link between GitHub and Google.
+- **By hand, once, by Agrim:** the Google account and card, the budget, the cap, and the link between GitHub and Google. (A script now does the last three: entry 63.)
 
 ## 48. Watching it
 - **Proposed:** one dashboard from Google's own free measurements: requests a second, errors by type, p99 time and copies running.
@@ -738,7 +739,7 @@ Google's prices: [Cloud Run](https://cloud.google.com/run/pricing), [data sent](
 ## 49. Proof
 - **Service tests:** POST gives the same answers as GET did; public mode refuses GET, other origins, large bodies and `/metrics`; every error can be read by the page; the
   visitor limit, with a clock the test controls and forged headers; no coordinate or network address in the log after any kind of request.
-- **Tests for the service's limits,** with the same clock: the 17th request at once is refused and one more is let in a fifth of a second later; request 2,001 of a day
+- **Tests for the service's limits,** with the same clock: the 17th request at once is refused and one more is let in a fifth of a second later; request 1,501 of a day
   is refused and the first after midnight in Adelaide is not; a visitor over their own limit does not use up the service's; bad requests do not count towards the day; `/health` always
   answers; and a new service starts from zero, as entry 45 says.
 - **Compression tests:** the unpacked reply equals the plain one, and a client that does not ask gets it plain.
@@ -881,13 +882,13 @@ The prototype showed every junction in the order the searches checked it. The se
 
 | What is sent | Extra for the middle route, compressed | A month with every day full |
 |---|---|---|
-| Every junction, as text | 369 <!-- claim: results/map-redesign.json /watchTheSearchDots/everyDotAsText/gzipBytesARoute/middle /1e3 --> KB | A$2.98 <!-- claim: results/map-redesign.json /watchTheSearchDots/everyDotAsText/audAMonthIfEveryDayIsFull --> |
-| Every junction, packed | 269 <!-- claim: results/map-redesign.json /watchTheSearchDots/everyDotPacked/gzipBytesARoute/middle /1e3 --> KB | A$2.16 <!-- claim: results/map-redesign.json /watchTheSearchDots/everyDotPacked/audAMonthIfEveryDayIsFull --> |
-| At most 1,000 for each search | 10 <!-- claim: results/map-redesign.json /watchTheSearchDots/thousandDotsAsText/gzipBytesARoute/middle /1e3 --> KB | A$0.08 <!-- claim: results/map-redesign.json /watchTheSearchDots/thousandDotsAsText/audAMonthIfEveryDayIsFull --> |
+| Every junction, as text | 369 <!-- claim: results/map-redesign.json /watchTheSearchDots/everyDotAsText/gzipBytesARoute/middle /1e3 --> KB | A$2.23 <!-- claim: results/go-live-costs.json /aud/watchTheSearchDotsIfEveryDayIsFull/everyDotAsText --> |
+| Every junction, packed | 269 <!-- claim: results/map-redesign.json /watchTheSearchDots/everyDotPacked/gzipBytesARoute/middle /1e3 --> KB | A$1.62 <!-- claim: results/go-live-costs.json /aud/watchTheSearchDotsIfEveryDayIsFull/everyDotPacked --> |
+| At most 1,000 for each search | 10 <!-- claim: results/map-redesign.json /watchTheSearchDots/thousandDotsAsText/gzipBytesARoute/middle /1e3 --> KB | A$0.06 <!-- claim: results/go-live-costs.json /aud/watchTheSearchDotsIfEveryDayIsFull/thousandDotsAsText --> |
 
 - **Today** the middle route reply is about 6 <!-- claim: results/map-page-build.json /compression/gzipBytes/p50 /1e3 --> KB compressed.
-- **Daily limit:** no more requests, if the dots come in the two replies the page already asks for. But a month of full days is already A$9.76 <!-- claim: results/map-page-design.json /costs/aud/everyDayFull/listPrice --> at list price, against the A$10 cap. Sending every junction would pass it, so
-  the limit of 2,000 would have to fall. The thinned version would fit.
+- **Daily limit:** no more requests, if the dots come in the two replies the page already asks for. But a month of full days is already A$8.90 <!-- claim: results/go-live-costs.json /aud/everyDayFull/listPrice --> at list price, against the A$10 cap. Sending every junction would pass it, at
+  A$10.52 <!-- claim: results/go-live-costs.json /aud/everyDayFullWithEveryDot/everyDotPacked --> even when packed, so the limit of 1,500 would have to fall. The thinned version would fit.
 - **Not measured:** the time the service would take to collect and compress them. It would also be a change to the Java code.
 
 ## 62. Proof for the new look
@@ -896,3 +897,37 @@ The prototype showed every junction in the order the searches checked it. The se
   night, and no sideways scrolling at 360, 390, 700 and 1440 wide.
 - **The drawn route** is compared with the service's points, and is within a pixel both with north up and with the map turned.
 - **Planted bugs:** 24 <!-- claim: results/planted-bugs-map-redesign.json /caught --> of 24 <!-- claim: results/planted-bugs-map-redesign.json /planted --> caught. The figures are in [MEASUREMENTS.md](MEASUREMENTS.md), the new look.
+
+## 63. Getting ready to go live
+Built on 2026-12-30. **Nothing is deployed or published, and no Google account exists.** The steps are in [docs/GO-LIVE.md](docs/GO-LIVE.md). Entries 43 to 49 were followed except as below.
+
+**Where Google's pages differ from those entries,** all read on 2026-12-30:
+
+| Now | Page | So |
+|---|---|---|
+| A script can set the spend cap and read its status | [Budget API](https://docs.cloud.google.com/billing/docs/reference/budget/rest/v1/billingAccounts.budgets) | `scripts/google_setup.sh` does both, and prints the steps by hand if the status is not "Configured" |
+| Cloud Run samples requests into Cloud Trace. This cannot be configured, and leaving out the request log does not cover it | [Tracing](https://docs.cloud.google.com/run/docs/trace) | Trace is added to the check for coordinates. The page never puts them in an address |
+| A version that has only a test address does not count towards the service's limit of copies | [Maximum instances](https://docs.cloud.google.com/run/docs/configuring/max-instances) | One copy is set on the service and on every version |
+
+**Changes to the design, approved by Agrim:**
+- **The budget email counts spending before credits.** The trial's credit would otherwise probably keep it silent for 90 days. The catch: it may come before anything is owed.
+- **The service begins as Google's sample page,** private and at most one copy. `gcloud` refuses to deploy a first version with no visitors. The setup script makes it public once, as its last step, and only if the
+  cap reads "Configured". So the account GitHub uses never needs permission to change who may visit.
+- **The test address is removed however a deploy ends.** The script does it on success, failure and most interruptions, and a separate step in the workflow does it again, because GitHub kills a cancelled step after about ten seconds. If it
+  cannot be removed, the job fails and prints the command to run. **Not covered:** GitHub's own machine dying. Then the next deploy stops and says so, and the version is still held to one copy.
+- **1,500 searches a day,** not 2,000: entry 45.
+
+**Who can deploy.** Google accepts a job only if GitHub vouches for all of these: this repository's permanent number and its owner's, the `main` branch, a push, and the environment `cloud-run`. The last is there because GitHub Pages
+makes the job that publishes the page hold the same permission (`id-token`). Only the deploy job names `cloud-run`, so Google refuses the other. Both jobs are skipped on pull requests. GitHub gives a
+pull request from someone's copy no such permission, and if a branch in this repository changed the workflow to ask for it, Google would refuse the branch.
+
+**Two deploys at once.** GitHub queues them and never cancels one that has begun. By hand, the script stops if it sees another's test address. That is a look and not a lock.
+
+**Other choices:**
+- **`scripts/check_service.mjs`** wants the golden routes to the millisecond, not within 1%, because the image must hold the very same graph.
+- **The image** is 85.6 <!-- claim: results/container.json /image/amd64/compressedBytes /1e6 --> MB compressed. It holds the program and the graph, both read-only, on the Java base, and runs as user 10001.
+- **The third-party actions,** Google's two, are fixed by commit. GitHub's own are fixed by version, as before.
+- **Google's tool is fixed at 596.0.2** in the workflow. Every command in the scripts was given to that version with no network, and it accepted all their options. That shows they are spelled right, not that they work.
+
+**Tests:** `src/test/go-live/scripts.test.mjs` runs in CI, with a stand-in for Google that I wrote, so it can share my mistakes. `container.test.mjs` uses the real graph, which is not in Git, so it is run by hand.
+**Not tested at all:** anything on the real Google, the Release and Pages. `docs/GO-LIVE.md` marks each such step.

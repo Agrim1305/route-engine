@@ -145,7 +145,7 @@ class PublicModeTest {
 
     @Test
     void theDaysRoutesRunOutAndComeBackAtMidnightInAdelaide() throws Exception {
-        for (int i = 0; i < 2_000; i++) {
+        for (int i = 0; i < 1_500; i++) {
             now = now.plusMillis(200);
             assertEquals(200, send(from("10.0." + i / 250 + "." + i % 250)).statusCode(), "request " + (i + 1));
         }

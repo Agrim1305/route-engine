@@ -1,6 +1,8 @@
 # Correctness only: no timing thresholds, shared runners are too noisy.
 name: ci
 on: [push, pull_request]
+permissions:
+  contents: read # only the two jobs below that need more ask for it
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -22,3 +24,88 @@ jobs:
           node-version: 24
       - name: the map page, in Node and in headless Chrome
         run: node --test --test-timeout=90000 "src/test/web/*.test.mjs"
+      - name: the go-live scripts, with a stand-in for Google
+        run: node --test --test-timeout=90000 src/test/go-live/scripts.test.mjs
+
+  # The two jobs below are skipped until the settings in docs/GO-LIVE.md exist, and always on a pull request.
+
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository_id == '1500487947' && vars.GCP_PROJECT != '' && vars.GCP_PROVIDER != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: cloud-run # Google accepts no other job: scripts/google_setup.sh
+    permissions:
+      contents: read
+      id-token: write # proves to Google which job this is
+    concurrency: # one at a time: a later one waits, and never cancels one that has begun
+      group: deploy
+      cancel-in-progress: false
+    env:
+      IMAGE: australia-southeast2-docker.pkg.dev/${{ vars.GCP_PROJECT }}/route-engine/service:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: build the image, which checks the graph
+        run: |
+          mvn -q -B -DskipTests package
+          curl --fail --silent --show-error --location --retry 3 --create-dirs --output data/adelaide.graph \
+            https://github.com/Agrim1305/route-engine/releases/download/map-data-2026-12-17/adelaide.graph
+          docker build --provenance=false --tag "$IMAGE" .
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          project_id: ${{ vars.GCP_PROJECT }}
+          workload_identity_provider: ${{ vars.GCP_PROVIDER }}
+          service_account: route-engine-deploy@${{ vars.GCP_PROJECT }}.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+        with:
+          version: 596.0.2 # the one the scripts' options were checked with
+      - name: store the image
+        run: |
+          gcloud auth configure-docker australia-southeast2-docker.pkg.dev --quiet
+          docker push "$IMAGE"
+      - name: deploy, check, then switch over
+        id: deploy
+        timeout-minutes: 12
+        run: exec scripts/deploy.sh "$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE")"
+      - name: take the test address away, however that ended
+        if: always() && steps.deploy.outcome != 'skipped'
+        timeout-minutes: 4
+        run: scripts/deploy.sh --clean-up
+
+  pages:
+    needs: deploy
+    if: vars.ROUTE_SERVICE_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: github-pages
+    permissions:
+      contents: read
+      pages: write
+      id-token: write # GitHub Pages asks for this; Google refuses this job, by its environment
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node scripts/build_pages.mjs "$ROUTE_SERVICE_URL"
+        env:
+          ROUTE_SERVICE_URL: ${{ vars.ROUTE_SERVICE_URL }}
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: target/pages
+      - uses: actions/deploy-pages@v5

@@ -3,3 +3,4 @@ target/
 .DS_Store
 *.jfr
 __pycache__/
+gha-creds-*.json

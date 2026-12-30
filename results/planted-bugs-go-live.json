@@ -1,0 +1,213 @@
+{
+  "run" : {
+    "command" : "pfx planted-bugs --bugs planted-bugs.json --out results/planted-bugs-go-live.json",
+    "date" : "2026-12-30T05:26:45Z",
+    "commit" : "6cc006fc5aa686950e46db5a8e4a678310ed9c2c",
+    "dirty" : true,
+    "machine" : "Apple M4, 4 performance + 6 efficiency cores, 16 GiB, macOS 27.3.1",
+    "jdk" : "25.0.4.1+1-LTS Eclipse Adoptium",
+    "jvmFlags" : [ ],
+    "power" : "Now drawing from 'Battery Power'",
+    "loadAverage" : "{ 3.17 2.79 2.54 }"
+  },
+  "bugs" : [ {
+    "name" : "merged edge forgets the middle segments",
+    "file" : "src/main/java/routeengine/graph/GraphBuilder.java",
+    "test" : "GraphBuilderTest",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "GraphBuilderTest.mergedAndUnmergedGraphsAgreeOnRandomNetworks:118 seed 0 0->1 ==> expected: <45122> but was: <77>"
+  }, {
+    "name" : "merges through any node with two roads in and two out",
+    "file" : "src/main/java/routeengine/graph/GraphBuilder.java",
+    "test" : "GraphBuilderTest",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "GraphBuilderTest.mergedAndUnmergedGraphsAgreeOnRandomNetworks:118 seed 1 0->3 ==> expected: <150161> but was: <280337>"
+  }, {
+    "name" : "oneway=-1 read as forward",
+    "file" : "scripts/prepare_data.py",
+    "test" : "ConversionTest",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "ConversionTest.appliesOnewayAccessAndSpeedRules:97 expected: <[10>11@50, 10>9@40, 11>10@50, 11>12@60, 12>11@60, 12>13@70, 13>12@90, 14>15@50, 15>14@50, 15>16@100, 16>15@100, 1>2@50, 2>1@50, 2>3@50, 3>2@50, 3>4@60, 5>4@60, 5>6@60, 6>7@100, 8>9@50, 9>10@40, 9>8@50]> but was: <[10>11@50, 10>9@40, 11>10@50, 11>12@60, 12>11@60, 12>13@70, 13>12@90, 14>15@50, 15>14@50, 15>16@100, 16>15@100, 1>2@50, 2>1@50, 2>3@50, 3>2@50, 3>4@60, 4>5@60, 5>6@60, 6>7@100, 8>9@50, 9>10@40, 9>8@50]>"
+  }, {
+    "name" : "a quoted node count in MEASUREMENTS.md is wrong",
+    "file" : "MEASUREMENTS.md",
+    "test" : "ClaimsTest",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "ClaimsTest.everyFigureInTheDocsMatchesItsSavedResult:22 expected: <[]> but was: <[MEASUREMENTS.md:49: says 72,000 but results/graph-stats.json /graphs/merged/nodes gives 72219]>"
+  }, {
+    "name" : "A* estimate can exceed the true time",
+    "file" : "src/main/java/routeengine/route/SearchRouter.java",
+    "test" : "RouterTest",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "RouterTest.matchesAPlainDijkstraBetweenAnyTwoPointsOfTheCbdExtract:106->assertMatchesPlainDijkstra:152 cbd plain 3299->7486 ==> expected: <196779> but was: <197271>"
+  }, {
+    "name" : "the chord estimate is one per cent too long",
+    "file" : "src/main/java/routeengine/graph/Geo.java",
+    "test" : "RouterTest#theChordEstimateNeverExceedsAnyEdgesTravelTime",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "RouterTest.theChordEstimateNeverExceedsAnyEdgesTravelTime:118 the chord estimate exceeds an edge's cost: Margin[smallestMillis=-5, edgesAtSmallest=2, edges=16815] ==> expected: <true> but was: <false>"
+  }, {
+    "name" : "a mid-road start ignores the part already driven",
+    "file" : "src/main/java/routeengine/route/SearchRouter.java",
+    "test" : "RouterTest",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "RouterTest.goesTheLongWayRoundAOneWayLoop:53->assertPasses:195->assertFollowsRoads:188 path ==> expected: <41844> but was: <58938>"
+  }, {
+    "name" : "search stops at the first way found to the goal",
+    "file" : "src/main/java/routeengine/route/SearchRouter.java",
+    "test" : "RouterTest",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "RouterTest.matchesAPlainDijkstraBetweenAnyTwoPointsOfTheCbdExtract:106->assertMatchesPlainDijkstra:152 cbd merged 4621->2211 ==> expected: <237580> but was: <244272>"
+  }, {
+    "name" : "two-way roads can only be joined one way",
+    "file" : "src/main/java/routeengine/route/RoadIndex.java",
+    "test" : "RouterTest",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "RouterTest.matchesAPlainDijkstraBetweenAnyTwoPointsOfTheCbdExtract:106->assertMatchesPlainDijkstra:149 cbd merged 8339->1238 ==> expected: <35783> but was: <40379>"
+  }, {
+    "name" : "snapping takes the first point found, not the nearest",
+    "file" : "src/main/java/routeengine/route/Snapper.java",
+    "test" : "SnapperTest",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "SnapperTest.agreesWithCheckingEveryPoint:30 spread 400000 ==> expected: <192.02807640438385> but was: <240.69845302665038>"
+  }, {
+    "name" : "verify: A* estimate can exceed the true time",
+    "file" : "src/main/java/routeengine/route/SearchRouter.java",
+    "test" : "VerifyTest#passesOnTheFixtureWithItsGoldenRoutes",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "VerifyTest.passesOnTheFixtureWithItsGoldenRoutes:47 mismatches=90 plainDijkstraDiffers=0 goldenRoutesOff=0 ==> expected: <0> but was: <1>"
+  }, {
+    "name" : "verify: search stops at the first way found to the goal",
+    "file" : "src/main/java/routeengine/route/SearchRouter.java",
+    "test" : "VerifyTest#passesOnTheFixtureWithItsGoldenRoutes",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "VerifyTest.passesOnTheFixtureWithItsGoldenRoutes:47 mismatches=5 plainDijkstraDiffers=1 goldenRoutesOff=0 ==> expected: <0> but was: <1>"
+  }, {
+    "name" : "verify: a mid-road start ignores the part already driven",
+    "file" : "src/main/java/routeengine/route/SearchRouter.java",
+    "test" : "VerifyTest#passesOnTheFixtureWithItsGoldenRoutes",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "VerifyTest.passesOnTheFixtureWithItsGoldenRoutes:47 mismatches=0 plainDijkstraDiffers=12 goldenRoutesOff=6 ==> expected: <0> but was: <1>"
+  }, {
+    "name" : "verify: every road costs a second more in the loop both routers share",
+    "file" : "src/main/java/routeengine/route/SearchRouter.java",
+    "test" : "VerifyTest#passesOnTheFixtureWithItsGoldenRoutes",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "VerifyTest.passesOnTheFixtureWithItsGoldenRoutes:47 mismatches=0 plainDijkstraDiffers=15 goldenRoutesOff=6 ==> expected: <0> but was: <1>"
+  }, {
+    "name" : "verify: driving straight along one edge is never considered",
+    "file" : "src/main/java/routeengine/route/SearchRouter.java",
+    "test" : "VerifyTest#passesOnTheFixtureWithItsGoldenRoutes",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "VerifyTest.passesOnTheFixtureWithItsGoldenRoutes:47 mismatches=0 plainDijkstraDiffers=15 goldenRoutesOff=0 ==> expected: <0> but was: <1>"
+  }, {
+    "name" : "searches running at once share one cost array",
+    "file" : "src/main/java/routeengine/route/SearchRouter.java",
+    "test" : "ConcurrentSearchTest",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "ConcurrentSearchTest.manySearchesAtOnceOnOneRouterGiveTheSequentialAnswers:63 » Execution java.util.NoSuchElementException: No value present"
+  }, {
+    "name" : "/health waits for the search pool",
+    "file" : "src/main/java/routeengine/service/RouteService.java",
+    "test" : "RouteServiceTest#healthAndMetricsAnswerWhileThePoolIsFull",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "RouteServiceTest.healthAndMetricsAnswerWhileThePoolIsFull:180->ok:365 {\"error\":{\"code\":\"internal\",\"message\":\"something went wrong; it is logged as request 24\"}}"
+  }, {
+    "name" : "any number of requests may wait for a search",
+    "file" : "src/main/java/routeengine/service/RouteService.java",
+    "test" : "RouteServiceTest#aFullPoolRefusesTheNextRequestAndStillAnswersTheOnesItAccepted",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "RouteServiceTest.aFullPoolRefusesTheNextRequestAndStillAnswersTheOnesItAccepted:165->get:356 » HttpTimeout request timed out"
+  }, {
+    "name" : "the log has the coordinates asked for",
+    "file" : "src/main/java/routeengine/service/RouteService.java",
+    "test" : "RouteServiceTest#logsOneJsonLineARequestAndNeverACoordinate",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "RouteServiceTest.logsOneJsonLineARequestAndNeverACoordinate:225 {\"time\":\"2026-12-30T05:28:36.940417Z\",\"level\":\"info\",\"event\":\"request\",\"request\":1,\"path\":\"/route\",\"algorithm\":\"astar\",\"asked\":\"-34.9285,138.6007\",\"waitMillis\":0.694042,\"searchMillis\":1.116375,\"nodesExamined\":616,\"status\":200,\"millis\":10.588625} ==> expected: <false> but was: <true>"
+  }, {
+    "name" : "load test: latency counted from when a request was sent, not due",
+    "file" : "src/main/java/routeengine/cli/LoadClient.java",
+    "test" : "LoadTestTest#latencyCountsFromWhenTheRequestWasDue",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "LoadTestTest.latencyCountsFromWhenTheRequestWasDue:124 the delay is part of the latency ==> expected: <true> but was: <false>"
+  }, {
+    "name" : "load test: each request waits for the reply before it",
+    "file" : "src/main/java/routeengine/cli/LoadClient.java",
+    "test" : "LoadTestTest#sendsEveryRequestWhileTheFirstIsStillUnanswered",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "LoadTestTest.sendsEveryRequestWhileTheFirstIsStillUnanswered:111 expected: <5> but was: <1>"
+  }, {
+    "name" : "load test: wrong answers are not counted",
+    "file" : "src/main/java/routeengine/cli/LoadTest.java",
+    "test" : "LoadTestTest#loadsTheRealServiceAndRefusesAWrongAnswer",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "LoadTestTest.loadsTheRealServiceAndRefusesAWrongAnswer:262 expected: <1> but was: <0>"
+  }, {
+    "name" : "load test: the slowed build failing is not required",
+    "file" : "scripts/summarise_load.py",
+    "test" : "LoadSummaryTest#theCheckWorksOnlyIfTheSameCommitPassesAndTheSlowedOneFails",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "LoadSummaryTest.theCheckWorksOnlyIfTheSameCommitPassesAndTheSlowedOneFails:106 expected: <1> but was: <0>"
+  }, {
+    "name" : "public mode: one limit shared by all visitors",
+    "file" : "src/main/java/routeengine/service/Limits.java",
+    "test" : "PublicModeTest#aVisitorGetsTenRequestsAtOnceThenOneASecond",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "PublicModeTest.aVisitorGetsTenRequestsAtOnceThenOneASecond:115 someone else has their own limit ==> expected: <200> but was: <429>"
+  }, {
+    "name" : "public mode: a visitor can choose their own address",
+    "file" : "src/main/java/routeengine/service/Limits.java",
+    "test" : "PublicModeTest#aVisitorGetsTenRequestsAtOnceThenOneASecond",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "PublicModeTest.aVisitorGetsTenRequestsAtOnceThenOneASecond:113->assertRefused:397 {\"algorithm\":\"astar\",\"millis\":220137,\"seconds\":220.137,\"meters\":2961.209332218171,\"nodesExamined\":616,\"fromSnapped\":[-34.9285241,138.600704],\"fromSnappedMeters\":2.704498691507697,\"toSnapped\":[-34.9061749,138.5943764],\"toSnappedMeters\":39.450717311021194}"
+  }, {
+    "name" : "public mode: the daily count never goes up",
+    "file" : "src/main/java/routeengine/service/Limits.java",
+    "test" : "PublicModeTest#theDaysRoutesRunOutAndComeBackAtMidnightInAdelaide",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "PublicModeTest.theDaysRoutesRunOutAndComeBackAtMidnightInAdelaide:153->assertRefused:397 {\"algorithm\":\"astar\",\"millis\":220137,\"seconds\":220.137,\"meters\":2961.209332218171,\"nodesExamined\":616,\"fromSnapped\":[-34.9285241,138.600704],\"fromSnappedMeters\":2.704498691507697,\"toSnapped\":[-34.9061749,138.5943764],\"toSnappedMeters\":39.450717311021194}"
+  }, {
+    "name" : "public mode: the page may not read a refusal",
+    "file" : "src/main/java/routeengine/service/RouteService.java",
+    "test" : "PublicModeTest#refusesWhatThePageWouldNotSendInWordsThePageMayRead",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "PublicModeTest.refusesWhatThePageWouldNotSendInWordsThePageMayRead:89->assertRefused:399 method_not_allowed ==> expected: <http://localhost:8000> but was: <none>"
+  }, {
+    "name" : "public mode: any other site may ask for routes",
+    "file" : "src/main/java/routeengine/service/RouteService.java",
+    "test" : "PublicModeTest#refusesWhatThePageWouldNotSendInWordsThePageMayRead",
+    "passesWithoutBug" : true,
+    "caught" : true,
+    "firstFailure" : "PublicModeTest.refusesWhatThePageWouldNotSendInWordsThePageMayRead:94->assertRefused:397 {\"algorithm\":\"astar\",\"millis\":220137,\"seconds\":220.137,\"meters\":2961.209332218171,\"nodesExamined\":616,\"fromSnapped\":[-34.9285241,138.600704],\"fromSnappedMeters\":2.704498691507697,\"toSnapped\":[-34.9061749,138.5943764],\"toSnappedMeters\":39.450717311021194}"
+  } ],
+  "planted" : 28,
+  "distinctCodeChanges" : 24,
+  "caught" : 28
+}

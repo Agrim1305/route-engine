@@ -134,7 +134,7 @@ counts for Prometheus. Started like this there is no login, HTTPS or limit per c
 
 ## Open the map
 
-The map runs on your own computer; it is not online. It needs the full graph from [Build the graph](#build-the-graph). Start the service for the page:
+The map runs on your own computer; it is not online. What is ready for that, and the steps left, are in [docs/GO-LIVE.md](docs/GO-LIVE.md). It needs the full graph from [Build the graph](#build-the-graph). Start the service for the page:
 
 ```bash
 ./pfx serve --public http://localhost:8000
@@ -151,7 +151,7 @@ an end; "Follow the drive" plays it. Drag, scroll or pinch to move and zoom, or 
 
 `--public` answers only the page at that address. Coordinates travel in the body of a POST, so they are not in any address that gets logged;
 `/metrics` is closed; and there are limits: 10 requests at once and then 1 a second for each visitor, 16 and then 5 a second for everyone
-together, and 2,000 a day. The page makes two for each route. The design is in [DECISIONS.md](DECISIONS.md), entries 39 to 62.
+together, and 1,500 a day. The page makes two for each route. The design is in [DECISIONS.md](DECISIONS.md), entries 39 to 63.
 
 ## Check a change
 
@@ -170,6 +170,12 @@ The map page has its own tests, which need Node 22 or newer, Chrome, and the pro
 
 ```bash
 node --test --test-timeout=90000 "src/test/web/*.test.mjs"
+```
+
+The scripts for putting it online have tests too, which need Docker. They use a stand-in for Google:
+
+```bash
+node --test --test-timeout=90000 src/test/go-live/scripts.test.mjs
 ```
 
 ## Load test

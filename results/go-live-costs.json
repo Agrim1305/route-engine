@@ -1,0 +1,33 @@
+{
+  "about": "The costs that change when the daily limit goes from 2,000 searches to 1,500. Calculated, not billed, with the same prices, exchange rate and assumptions as results/map-page-design.json, whose own figures for 2,000 the same sums give again.",
+  "date": "2026-12-30",
+  "dailySearches": 1500,
+  "routesADay": 750,
+  "visitsAMonthOf5Routes": 4650,
+  "minutesForOneVisitorToUseADay": 25,
+  "aud": {
+    "everyDayFull": {
+      "routes": 2.6,
+      "starts": 6.3,
+      "listPrice": 8.9,
+      "afterFree": 1.96
+    },
+    "noCapAt100RequestsASecond": {
+      "processorAndMemory": 137.23,
+      "requests": 163.12,
+      "dataSent": 72.78,
+      "logs": 3.74,
+      "total": 376.87
+    },
+    "watchTheSearchDotsIfEveryDayIsFull": {
+      "everyDotAsText": 2.23,
+      "everyDotPacked": 1.62,
+      "thousandDotsAsText": 0.06
+    },
+    "everyDayFullWithEveryDot": {
+      "everyDotAsText": 11.13,
+      "everyDotPacked": 10.52,
+      "thousandDotsAsText": 8.96
+    }
+  }
+}
