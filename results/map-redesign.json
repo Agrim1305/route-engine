@@ -1,0 +1,674 @@
+{
+ "about": "Measured on 2026-12-28 on the redesigned map page. The download and drawing figures come from a throwaway script.",
+ "machine": "Apple M4, 16 GiB, macOS 27.3.1; other apps open",
+ "before": "the page on main at 9aaca93",
+ "download": {
+  "how": "every file of the page asked for in the first 2.5 seconds in headless Chrome at 1440x900, with nothing touched. atStart adds the text files compressed with gzip to the others as they are; headers are not counted. This is calculated from the files, not measured on the live site",
+  "before": {
+   "files": 12,
+   "bytes": 779712,
+   "each": {
+    "index.html": {
+     "bytes": 2005,
+     "gzipBytes": 950
+    },
+    "inter.woff2": {
+     "bytes": 13756,
+     "gzipBytes": 13756
+    },
+    "map.css": {
+     "bytes": 2994,
+     "gzipBytes": 1215
+    },
+    "map.js": {
+     "bytes": 21520,
+     "gzipBytes": 7880
+    },
+    "roads.js": {
+     "bytes": 3260,
+     "gzipBytes": 1248
+    },
+    "names.js": {
+     "bytes": 7124,
+     "gzipBytes": 2626
+    },
+    "messages.js": {
+     "bytes": 1628,
+     "gzipBytes": 875
+    },
+    "water-parks.bin": {
+     "bytes": 77646,
+     "gzipBytes": 77646
+    },
+    "roads-main.bin": {
+     "bytes": 158420,
+     "gzipBytes": 158420
+    },
+    "names.json": {
+     "bytes": 17697,
+     "gzipBytes": 6290
+    },
+    "icon.svg": {
+     "bytes": 408,
+     "gzipBytes": 227
+    },
+    "roads-small.bin": {
+     "bytes": 473254,
+     "gzipBytes": 473254
+    }
+   },
+   "atStart": 744387
+  },
+  "after": {
+   "files": 15,
+   "bytes": 881335,
+   "each": {
+    "index.html": {
+     "bytes": 5991,
+     "gzipBytes": 2216
+    },
+    "overpass.woff2": {
+     "bytes": 39904,
+     "gzipBytes": 39904
+    },
+    "map.css": {
+     "bytes": 11610,
+     "gzipBytes": 3466
+    },
+    "map.js": {
+     "bytes": 45920,
+     "gzipBytes": 15484
+    },
+    "roads.js": {
+     "bytes": 3260,
+     "gzipBytes": 1248
+    },
+    "names.js": {
+     "bytes": 7124,
+     "gzipBytes": 2626
+    },
+    "places.js": {
+     "bytes": 10455,
+     "gzipBytes": 4199
+    },
+    "drive.js": {
+     "bytes": 4541,
+     "gzipBytes": 1831
+    },
+    "messages.js": {
+     "bytes": 2780,
+     "gzipBytes": 1333
+    },
+    "names.json": {
+     "bytes": 17697,
+     "gzipBytes": 6290
+    },
+    "water-parks.bin": {
+     "bytes": 77646,
+     "gzipBytes": 77646
+    },
+    "roads-main.bin": {
+     "bytes": 158420,
+     "gzipBytes": 158420
+    },
+    "example.json": {
+     "bytes": 22325,
+     "gzipBytes": 6951
+    },
+    "roads-small.bin": {
+     "bytes": 473254,
+     "gzipBytes": 473254
+    },
+    "icon.svg": {
+     "bytes": 408,
+     "gzipBytes": 230
+    }
+   },
+   "atStart": 795098
+  },
+  "gsapNotUsed": {
+   "bytes": 72214,
+   "gzipBytes": 28073
+  },
+  "namesLater": {
+   "how": "road-names.bin on zooming in or following the drive; both on first use of the search or the first live route; street-names.bin also on zooming in further",
+   "roadNamesBytes": 58329,
+   "streetNamesBytes": 473792
+  }
+ },
+ "drawing": {
+  "how": "headless Chrome on this Mac, 2 runs of each page in turn. Milliseconds in the page's own code for a frame; painting by the browser is not included. middleMillis, p95Millis and slowestMillis are the worse of the two runs. Both pages open on the whole map with no route, and are given the same saved reply for a 94.4 km route. following is the new page only.",
+  "laptop1440x900": {
+   "zoomIn": {
+    "before": {
+     "runs": [
+      {
+       "frames": 134,
+       "middle": 2,
+       "p95": 3.4,
+       "slowest": 5.1,
+       "gapMiddle": 16.7,
+       "gapP95": 16.7
+      },
+      {
+       "frames": 133,
+       "middle": 1.5,
+       "p95": 2.6,
+       "slowest": 4.3,
+       "gapMiddle": 16.7,
+       "gapP95": 16.8
+      }
+     ],
+     "middleMillis": 2,
+     "p95Millis": 3.4,
+     "slowestMillis": 5.1
+    },
+    "after": {
+     "runs": [
+      {
+       "frames": 136,
+       "middle": 2.6,
+       "p95": 3.8,
+       "slowest": 6.2,
+       "gapMiddle": 16.7,
+       "gapP95": 16.8
+      },
+      {
+       "frames": 136,
+       "middle": 1.8,
+       "p95": 3.8,
+       "slowest": 7.1,
+       "gapMiddle": 16.7,
+       "gapP95": 16.8
+      }
+     ],
+     "middleMillis": 2.6,
+     "p95Millis": 3.8,
+     "slowestMillis": 7.1
+    }
+   },
+   "dragStreets": {
+    "before": {
+     "runs": [
+      {
+       "frames": 124,
+       "middle": 1.6,
+       "p95": 10.2,
+       "slowest": 11.8,
+       "gapMiddle": 16.7,
+       "gapP95": 16.8
+      },
+      {
+       "frames": 123,
+       "middle": 1,
+       "p95": 3.4,
+       "slowest": 4.1,
+       "gapMiddle": 16.7,
+       "gapP95": 16.8
+      }
+     ],
+     "middleMillis": 1.6,
+     "p95Millis": 10.2,
+     "slowestMillis": 11.8
+    },
+    "after": {
+     "runs": [
+      {
+       "frames": 124,
+       "middle": 2.5,
+       "p95": 8.7,
+       "slowest": 14.1,
+       "gapMiddle": 16.7,
+       "gapP95": 16.8
+      },
+      {
+       "frames": 124,
+       "middle": 1.6,
+       "p95": 5.6,
+       "slowest": 6.7,
+       "gapMiddle": 16.7,
+       "gapP95": 16.8
+      }
+     ],
+     "middleMillis": 2.5,
+     "p95Millis": 8.7,
+     "slowestMillis": 14.1
+    }
+   },
+   "dragLongRouteWholeMap": {
+    "before": {
+     "runs": [
+      {
+       "frames": 102,
+       "middle": 2.4,
+       "p95": 3,
+       "slowest": 4.6,
+       "gapMiddle": 16.7,
+       "gapP95": 16.7
+      },
+      {
+       "frames": 102,
+       "middle": 1.9,
+       "p95": 2.4,
+       "slowest": 3.2,
+       "gapMiddle": 16.7,
+       "gapP95": 16.8
+      }
+     ],
+     "middleMillis": 2.4,
+     "p95Millis": 3,
+     "slowestMillis": 4.6
+    },
+    "after": {
+     "runs": [
+      {
+       "frames": 101,
+       "middle": 3,
+       "p95": 4.5,
+       "slowest": 11,
+       "gapMiddle": 16.7,
+       "gapP95": 16.8
+      },
+      {
+       "frames": 98,
+       "middle": 2.4,
+       "p95": 3.7,
+       "slowest": 5.8,
+       "gapMiddle": 16.7,
+       "gapP95": 16.8
+      }
+     ],
+     "middleMillis": 3,
+     "p95Millis": 4.5,
+     "slowestMillis": 11
+    }
+   },
+   "dragLongRouteSuburbs": {
+    "before": {
+     "runs": [
+      {
+       "frames": 113,
+       "middle": 3,
+       "p95": 3.3,
+       "slowest": 3.5,
+       "gapMiddle": 16.7,
+       "gapP95": 16.7
+      },
+      {
+       "frames": 113,
+       "middle": 2.6,
+       "p95": 2.7,
+       "slowest": 3,
+       "gapMiddle": 16.7,
+       "gapP95": 16.7
+      }
+     ],
+     "middleMillis": 3,
+     "p95Millis": 3.3,
+     "slowestMillis": 3.5
+    },
+    "after": {
+     "runs": [
+      {
+       "frames": 107,
+       "middle": 3.7,
+       "p95": 4.6,
+       "slowest": 11.7,
+       "gapMiddle": 16.7,
+       "gapP95": 16.7
+      },
+      {
+       "frames": 109,
+       "middle": 3.4,
+       "p95": 4.1,
+       "slowest": 7.7,
+       "gapMiddle": 16.7,
+       "gapP95": 16.8
+      }
+     ],
+     "middleMillis": 3.7,
+     "p95Millis": 4.6,
+     "slowestMillis": 11.7
+    }
+   },
+   "following": {
+    "after": {
+     "runs": [
+      {
+       "frames": 189,
+       "middle": 1.3,
+       "p95": 3.4,
+       "slowest": 3.9,
+       "gapMiddle": 16.7,
+       "gapP95": 16.8
+      },
+      {
+       "frames": 189,
+       "middle": 1.3,
+       "p95": 3.9,
+       "slowest": 5,
+       "gapMiddle": 16.7,
+       "gapP95": 16.7
+      }
+     ],
+     "middleMillis": 1.3,
+     "p95Millis": 3.9,
+     "slowestMillis": 5
+    }
+   },
+   "followingAt4x": {
+    "after": {
+     "runs": [
+      {
+       "frames": 129,
+       "middle": 1.5,
+       "p95": 4.8,
+       "slowest": 6.8,
+       "gapMiddle": 16.7,
+       "gapP95": 16.8
+      },
+      {
+       "frames": 129,
+       "middle": 1.3,
+       "p95": 4.7,
+       "slowest": 6.6,
+       "gapMiddle": 16.7,
+       "gapP95": 16.7
+      }
+     ],
+     "middleMillis": 1.5,
+     "p95Millis": 4.8,
+     "slowestMillis": 6.8
+    }
+   }
+  },
+  "phoneSizedProcessorSlowed4Times": {
+   "zoomIn": {
+    "before": {
+     "runs": [
+      {
+       "frames": 118,
+       "middle": 1.6,
+       "p95": 4,
+       "slowest": 15.1,
+       "gapMiddle": 16.7,
+       "gapP95": 49.9
+      },
+      {
+       "frames": 117,
+       "middle": 1.8,
+       "p95": 4,
+       "slowest": 12.6,
+       "gapMiddle": 16.7,
+       "gapP95": 50
+      }
+     ],
+     "middleMillis": 1.8,
+     "p95Millis": 4,
+     "slowestMillis": 15.1
+    },
+    "after": {
+     "runs": [
+      {
+       "frames": 106,
+       "middle": 2.9,
+       "p95": 5.5,
+       "slowest": 16.6,
+       "gapMiddle": 16.7,
+       "gapP95": 50
+      },
+      {
+       "frames": 107,
+       "middle": 3.2,
+       "p95": 6.4,
+       "slowest": 15,
+       "gapMiddle": 16.7,
+       "gapP95": 49.9
+      }
+     ],
+     "middleMillis": 3.2,
+     "p95Millis": 6.4,
+     "slowestMillis": 16.6
+    }
+   },
+   "dragStreets": {
+    "before": {
+     "runs": [
+      {
+       "frames": 109,
+       "middle": 0.9,
+       "p95": 6.3,
+       "slowest": 7.6,
+       "gapMiddle": 16.7,
+       "gapP95": 16.7
+      },
+      {
+       "frames": 113,
+       "middle": 1.1,
+       "p95": 7.1,
+       "slowest": 9.3,
+       "gapMiddle": 16.7,
+       "gapP95": 16.7
+      }
+     ],
+     "middleMillis": 1.1,
+     "p95Millis": 7.1,
+     "slowestMillis": 9.3
+    },
+    "after": {
+     "runs": [
+      {
+       "frames": 110,
+       "middle": 2.2,
+       "p95": 7.7,
+       "slowest": 9.1,
+       "gapMiddle": 16.7,
+       "gapP95": 16.8
+      },
+      {
+       "frames": 109,
+       "middle": 2.4,
+       "p95": 9.9,
+       "slowest": 11,
+       "gapMiddle": 16.7,
+       "gapP95": 16.8
+      }
+     ],
+     "middleMillis": 2.4,
+     "p95Millis": 9.9,
+     "slowestMillis": 11
+    }
+   },
+   "dragLongRouteWholeMap": {
+    "before": {
+     "runs": [
+      {
+       "frames": 97,
+       "middle": 3.3,
+       "p95": 3.7,
+       "slowest": 4,
+       "gapMiddle": 16.7,
+       "gapP95": 16.7
+      },
+      {
+       "frames": 103,
+       "middle": 3.6,
+       "p95": 4.2,
+       "slowest": 4.7,
+       "gapMiddle": 16.7,
+       "gapP95": 16.8
+      }
+     ],
+     "middleMillis": 3.6,
+     "p95Millis": 4.2,
+     "slowestMillis": 4.7
+    },
+    "after": {
+     "runs": [
+      {
+       "frames": 102,
+       "middle": 5.2,
+       "p95": 6.2,
+       "slowest": 6.4,
+       "gapMiddle": 16.7,
+       "gapP95": 16.8
+      },
+      {
+       "frames": 103,
+       "middle": 5.3,
+       "p95": 8.4,
+       "slowest": 9,
+       "gapMiddle": 16.7,
+       "gapP95": 16.7
+      }
+     ],
+     "middleMillis": 5.3,
+     "p95Millis": 8.4,
+     "slowestMillis": 9
+    }
+   },
+   "dragLongRouteSuburbs": {
+    "before": {
+     "runs": [
+      {
+       "frames": 94,
+       "middle": 1.6,
+       "p95": 2.2,
+       "slowest": 2.5,
+       "gapMiddle": 16.7,
+       "gapP95": 33.2
+      },
+      {
+       "frames": 93,
+       "middle": 2,
+       "p95": 2.5,
+       "slowest": 2.8,
+       "gapMiddle": 16.7,
+       "gapP95": 16.8
+      }
+     ],
+     "middleMillis": 2,
+     "p95Millis": 2.5,
+     "slowestMillis": 2.8
+    },
+    "after": {
+     "runs": [
+      {
+       "frames": 96,
+       "middle": 2.5,
+       "p95": 3.3,
+       "slowest": 4.5,
+       "gapMiddle": 16.7,
+       "gapP95": 16.8
+      },
+      {
+       "frames": 96,
+       "middle": 2.6,
+       "p95": 4.1,
+       "slowest": 4.4,
+       "gapMiddle": 16.7,
+       "gapP95": 16.8
+      }
+     ],
+     "middleMillis": 2.6,
+     "p95Millis": 4.1,
+     "slowestMillis": 4.5
+    }
+   },
+   "following": {
+    "after": {
+     "runs": [
+      {
+       "frames": 189,
+       "middle": 2.4,
+       "p95": 5.4,
+       "slowest": 6.2,
+       "gapMiddle": 16.7,
+       "gapP95": 16.7
+      },
+      {
+       "frames": 189,
+       "middle": 2.4,
+       "p95": 8.5,
+       "slowest": 10.8,
+       "gapMiddle": 16.7,
+       "gapP95": 16.8
+      }
+     ],
+     "middleMillis": 2.4,
+     "p95Millis": 8.5,
+     "slowestMillis": 10.8
+    }
+   },
+   "followingAt4x": {
+    "after": {
+     "runs": [
+      {
+       "frames": 129,
+       "middle": 2.5,
+       "p95": 5.3,
+       "slowest": 6.5,
+       "gapMiddle": 16.7,
+       "gapP95": 16.7
+      },
+      {
+       "frames": 129,
+       "middle": 2.2,
+       "p95": 8.2,
+       "slowest": 9.3,
+       "gapMiddle": 16.7,
+       "gapP95": 16.8
+      }
+     ],
+     "middleMillis": 2.5,
+     "p95Millis": 8.2,
+     "slowestMillis": 9.3
+    }
+   }
+  }
+ },
+ "watchTheSearchDots": {
+  "about": "What the \"Watch the search\" dots would add to the two replies of one route. Calculated from real searches, not built. Money is data sent only, at the price in results/map-page-design.json, before the free tier credit; compressing time on the service is not measured.",
+  "how": "150 random routes, seed 5, by the design prototype's own copy of the search, which checks as many junctions as the service on the example route; replies compressed with gzip",
+  "exampleRouteJunctions": {
+   "astar": 9468,
+   "dijkstra": 50886
+  },
+  "audPerGib": 0.2915,
+  "dotsARoute": {
+   "middle": 67672,
+   "p95": 124311,
+   "most": 140828
+  },
+  "everyDotAsText": {
+   "gzipBytesARoute": {
+    "middle": 368637,
+    "p95": 684535,
+    "most": 774832,
+    "mean": 353765
+   },
+   "plainBytesMiddle": 1473806,
+   "audAMonthIfEveryDayIsFull": 2.98
+  },
+  "everyDotPacked": {
+   "gzipBytesARoute": {
+    "middle": 269141,
+    "p95": 495207,
+    "most": 561332,
+    "mean": 256443
+   },
+   "plainBytesMiddle": 360920,
+   "audAMonthIfEveryDayIsFull": 2.16
+  },
+  "thousandDotsAsText": {
+   "gzipBytesARoute": {
+    "middle": 9669,
+    "p95": 9983,
+    "most": 10045,
+    "mean": 8936
+   },
+   "plainBytesMiddle": 39562,
+   "audAMonthIfEveryDayIsFull": 0.08
+  }
+ }
+}

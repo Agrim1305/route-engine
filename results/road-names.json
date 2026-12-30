@@ -1,0 +1,75 @@
+{
+ "about": "How often the page names a road wrongly or not at all, as a share of the distance of 150 random routes. The rule for long gaps was tuned on seed 5 only; seed 2028 was run once with each rule, after the rule was fixed.",
+ "command": "node scripts/road_names.mjs --seed 5 (or 2028) gives the after figures; before is the same script with web/places.js filling gaps of up to 1 km only",
+ "rightNameIs": "every 25 m, the name of the nearest road in the download, if within 2 m; any within 0.3 m of the nearest counts",
+ "download": {
+  "file": "tile_bb6821d110f8.json",
+  "sha256": "b69fc8960eeefc6e9c2dc7f5da612f6b8de7ff00e6327f2e6b574e4c749c15bf",
+  "asOf": "2026-12-17T00:10:38Z"
+ },
+ "graphSha256": "bfe3992f6be3de3cf8bc9a19a9ce297df762b3d6ebc7988127f0b8f54b44c06f",
+ "tunedOn": {
+  "before": {
+   "seed": 5,
+   "routes": 150,
+   "kilometres": 5950,
+   "wrongPercent": 0.6,
+   "blankPercent": 12.82,
+   "percent": {
+    "right": 86.58,
+    "otherRoadsName": 0.3,
+    "namedButHasNone": 0.3,
+    "blankButHasAName": 11.77,
+    "blankAndHasNone": 1.05,
+    "noRoadNear": 0
+   }
+  },
+  "after": {
+   "seed": 5,
+   "routes": 150,
+   "kilometres": 5950,
+   "wrongPercent": 0.6,
+   "blankPercent": 8.08,
+   "percent": {
+    "right": 91.32,
+    "otherRoadsName": 0.3,
+    "namedButHasNone": 0.3,
+    "blankButHasAName": 7.03,
+    "blankAndHasNone": 1.05,
+    "noRoadNear": 0
+   }
+  }
+ },
+ "newRoutes": {
+  "before": {
+   "seed": 2028,
+   "routes": 150,
+   "kilometres": 6132,
+   "wrongPercent": 0.58,
+   "blankPercent": 13.13,
+   "percent": {
+    "right": 86.29,
+    "otherRoadsName": 0.3,
+    "namedButHasNone": 0.28,
+    "blankButHasAName": 12.2,
+    "blankAndHasNone": 0.93,
+    "noRoadNear": 0
+   }
+  },
+  "after": {
+   "seed": 2028,
+   "routes": 150,
+   "kilometres": 6132,
+   "wrongPercent": 0.58,
+   "blankPercent": 8.25,
+   "percent": {
+    "right": 91.17,
+    "otherRoadsName": 0.3,
+    "namedButHasNone": 0.28,
+    "blankButHasAName": 7.32,
+    "blankAndHasNone": 0.93,
+    "noRoadNear": 0
+   }
+  }
+ }
+}

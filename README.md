@@ -2,7 +2,7 @@
 
 Finds the fastest drive between any two places in Greater Adelaide, like the routing part of Google Maps.
 
-![A dark map of Greater Adelaide with a glowing cyan route from Adelaide to Mount Barker, and a card saying 23 min, 32.5 km](docs/map.png)
+![A light map of Greater Adelaide with a red route from Victoria Square to Mount Barker, and a panel with 23 min, 32.5 km, the junctions each search checked and the main roads](docs/map.png)
 
 It works from this map page, from the command line (`pfx`) or over HTTP. It is interesting for how it shows its answers
 are right: a fast search is checked against simpler ones, bugs are planted to prove the tests catch them, and measured
@@ -146,12 +146,12 @@ In a second terminal, serve the page:
 python3 -m http.server 8000 --bind 127.0.0.1 --directory web
 ```
 
-Then open <http://localhost:8000> and press "Try an example", or click a start and an end. Drag, scroll or pinch to move and zoom;
-or use the arrow keys, + and -, and Enter to pick the middle. More names appear as you zoom in.
+Then open <http://localhost:8000>. It shows a saved example. For a live route, search for a suburb, street or landmark, click the map, or drag
+an end; "Follow the drive" plays it. Drag, scroll or pinch to move and zoom, or use the arrow keys, + and -, and Enter to pick the middle.
 
 `--public` answers only the page at that address. Coordinates travel in the body of a POST, so they are not in any address that gets logged;
 `/metrics` is closed; and there are limits: 10 requests at once and then 1 a second for each visitor, 16 and then 5 a second for everyone
-together, and 2,000 a day. The page makes two for each route. The design is in [DECISIONS.md](DECISIONS.md), entries 39 to 56.
+together, and 2,000 a day. The page makes two for each route. The design is in [DECISIONS.md](DECISIONS.md), entries 39 to 62.
 
 ## Check a change
 
@@ -227,5 +227,5 @@ The code is under the [MIT licence](LICENSE). The map data and anything built fr
 Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under
 the [Open Database Licence (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Graphs built
 from it, including the test extract in `src/test/resources/fixture/` and the map page's roads, water, parks and names in `web/`, are
-derived databases under the same licence. The page's font is [Inter](https://github.com/rsms/inter) by The Inter Project Authors, under the
-[SIL Open Font License](web/inter-licence.txt).
+derived databases under the same licence. The page's font is [Overpass](https://github.com/RedHatOfficial/Overpass), under the
+[SIL Open Font License](web/overpass-licence.txt), and its icons are [Phosphor](https://phosphoricons.com)'s, under the [MIT licence](web/phosphor-licence.txt).
