@@ -31,10 +31,28 @@ before(async () => {
     `--user-data-dir=${profile}`, 'about:blank'], {stdio: ['ignore', 'ignore', 'pipe']});
   cleanUp.push(async () => {
     const ended = new Promise(resolve => program.on('exit', resolve));
-    program.kill();
+    if (chrome) { // asked to close, it closes its helpers and finishes writing
+      const socket = new WebSocket((await (await fetch(`http://${chrome}/json/version`)).json()).webSocketDebuggerUrl);
+      socket.onopen = () => socket.send('{"id": 1, "method": "Browser.close"}');
+    } else {
+      program.kill();
+    }
+    const stuck = setTimeout(() => program.kill('SIGKILL'), 10000);
     await ended;
+    clearTimeout(stuck);
     program.stderr.destroy(); // Chrome may have started its updater, which would hold this open and keep us here
-    rmSync(profile, {recursive: true, force: true, maxRetries: 5, retryDelay: 200});
+    // Its helpers may end a little later. They were all started with the folder's name.
+    const helpers = () => execFileSync('ps', ['-A', '-ww', '-o', 'pid=,command='], {encoding: 'utf8'}).split('\n')
+      .filter(line => line.includes(profile)).map(line => parseInt(line, 10));
+    for (const deadline = performance.now() + 5000; helpers().length && performance.now() < deadline;) await sleep(50);
+    for (const pid of helpers()) {
+      try { process.kill(pid, 'SIGKILL'); } catch { /* it has just ended */ }
+    }
+    try {
+      rmSync(profile, {recursive: true, force: true, maxRetries: 5, retryDelay: 200});
+    } catch (problem) {
+      console.warn(`Warning: Chrome's temporary folder was not deleted: ${problem.message}`);
+    }
   });
   for await (const line of createInterface({input: program.stderr})) {
     const found = line.match(/ws:\/\/\S+/);
@@ -174,6 +192,21 @@ const eventually = async (check, what) => {
     assert.ok(performance.now() < deadline, `never ${what}`);
   }
 };
+/** Waits for two drawn frames, so that what was last done to the page is on the screen. */
+const twoFrames = page => page.run('new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done())))');
+/** Waits until something in the page has been the same for ten drawn frames, and fails if it still changes after ten seconds. */
+const still = async (page, what, name) => assert.ok(await page.run(`new Promise(done => {
+  const begun = performance.now();
+  let was, same = 0;
+  requestAnimationFrame(function next() {
+    const now = JSON.stringify(${what});
+    same = now === was ? same + 1 : 0;
+    was = now;
+    if (now && same >= 10) done(true);
+    else if (performance.now() - begun > 10000) done(false);
+    else requestAnimationFrame(next);
+  });
+})`), `${name} was still moving after 10 seconds`);
 const near = (actual, wanted, within, what) => actual.forEach((value, i) => assert.ok(Math.abs(value - wanted[i]) <= within,
   `${what}: ${actual} is not ${wanted}`));
 const stubbed = async (answer, options) => {
@@ -265,7 +298,7 @@ test('an example trip works by keyboard alone', async () => {
 });
 
 test('arrows, + and - and Enter work the map', async () => {
-  const page = await stubbed(refuse(404, 'no_route'));
+  const page = await stubbed(refuse(404, 'no_route'), {watched: true});
   const [middle, east] = await page.places([600, 400], [700, 400]);
   const pixel = (east[1] - middle[1]) / 100;
   const press = async (...keys) => { // then pick the middle twice, which is what Enter does
@@ -273,7 +306,7 @@ test('arrows, + and - and Enter work the map', async () => {
     const before = page.asked.length;
     for (const key of [...keys, 'Enter', 'Enter']) {
       await page.key(key);
-      if ('+=-'.includes(key)) await sleep(400); // the zoom glides
+      if ('+=-'.includes(key)) await still(page, 'frames_.length', 'the map'); // the zoom glides, and then nothing more is drawn
     }
     await eventually(() => page.asked.length > before, 'asked for a route');
     assert.equal(page.asked[before].from, page.asked[before].to);
@@ -492,6 +525,7 @@ for (const kind of [...screens.map((each, i) => ({...each, dark: i === 1})), {..
           await sleep(16);
         }
         await page.mouse('mouseReleased', cx - 160, cy + 80);
+        await twoFrames(page);
       });
       together(moves, stage);
       last = (await step(stage, settled)).at(-1);
@@ -681,7 +715,7 @@ test('search by keyboard: typos, repeated street names, no match, and what is ty
 test('a dragged end asks once, on release', async () => {
   for (const touch of [false, true]) {
     const page = await stubbed(found(), {example: true, touch, watched: true});
-    await sleep(1000);
+    await still(page, 'pins_.end', 'the pin');
     const {end: [x, y]} = await pins(page);
     const [start, move, over] = touch ? ['touchStart', 'touchMove', 'touchEnd'] : ['mousePressed', 'mouseMoved', 'mouseReleased'];
     const at = (type, px, py) => (touch ? page.fingers(type, ...(type === over ? [] : [[px, py]])) : page.mouse(type, px, py, {buttons: 1}));
@@ -690,6 +724,7 @@ test('a dragged end asks once, on release', async () => {
       await at(move, x - 9 * i, y - 6 * i);
       await sleep(30);
     }
+    await twoFrames(page);
     near((await pins(page)).end, [x - 90, y - 60], 1, 'it stays with the pointer');
     assert.equal(page.asked.length, 0, 'nothing is asked during the drag');
     await at(over, x - 90, y - 60);
@@ -732,7 +767,10 @@ test('following: start, every speed, pause, resume and stop, with the distance l
 test('following: the car drives on while the map is zoomed, dragged and shown whole', async () => {
   for (const kind of screens.slice(0, 2)) {
     const page = await stubbed(found(), {...kind, example: true, watched: true});
-    const middle = async what => near([(await pins(page)).car[0]], [kind.width / 2], 3, what);
+    const middle = async what => {
+      await still(page, 'pins_.car && Math.round(pins_.car[0] * 10)', 'the car, across the screen,');
+      near([(await pins(page)).car[0]], [kind.width / 2], 3, what);
+    };
     const says = () => inPage(page, 'view');
     await page.press('follow');
     await sleep(2000);
@@ -771,6 +809,7 @@ test('following: the car drives on while the map is zoomed, dragged and shown wh
       await page.press('view');
       await sleep(1100);
     });
+    await still(page, 'pins_.end', 'the map');
     const {done, route, car} = await drawn(page);
     const [start, end] = [done[0], route.at(-1)];
     for (const [x, y] of [start, end, car]) assert.ok(x > 0 && x < kind.width && y > 0 && y < kind.height, `all in view: ${[start, end, car]}`);
@@ -867,6 +906,7 @@ test('with reduced motion the map and the panel jump, and north stays up', async
 test('day by default and night when asked, with text that is easy to read in both', async () => {
   for (const dark of [false, true]) {
     const page = await stubbed(found(), {example: true, dark});
+    await twoFrames(page);
     const painted = await page.run("[...document.getElementById('map').getContext('2d').getImageData(1150, 780, 1, 1).data]");
     assert.equal(painted[0] < 128, dark, `the map is ${painted}`);
     const check = async stage => {
