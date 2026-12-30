@@ -5,10 +5,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 tag=map-data-2026-12-17
 (cd data && shasum -a 256 -c ../release/SHA256SUMS)
-rm -rf target/release
-mkdir -p target/release
 ./pfx build-graph --edges data/adelaide.edges.tsv --out target/rebuilt.graph > /dev/null
 cmp target/rebuilt.graph data/adelaide.graph # the road list really does give this graph
+rm -rf target/release # only now: pfx may have rebuilt itself, which empties target
+mkdir -p target/release
 cp data/adelaide.graph data/adelaide.edges.tsv release/SHA256SUMS release/MAP-DATA-LICENCE.txt target/release/
 ls -l target/release
 echo "Ready. To publish it for everyone to see:"

@@ -165,8 +165,9 @@ describe('google_setup.sh', {concurrency: true}, () => {
     }
   });
   for (const [name, state, reason] of [
-    ['Google refuses the cap', {refuseCap: true}, /Google refused it, above/],
+    ['Google refuses the cap', {refuseCap: true}, /not for this account[^]*Google refused it, above/],
     ['the cap never says Configured', {capState: 'STATE_UNSPECIFIED'}, /it says: STATE_UNSPECIFIED/],
+    ['the status of the cap cannot be read', {unreadable: true}, /it says: its status could not be read/],
     ['the cap has already been reached', {capState: 'ENFORCED'}, /it says: ENFORCED/],
     ['a cap made by hand is too high', {budgets: [{amount: {specifiedAmount: {units: '50'}}, spendCap: {outputState: 'CONFIGURED'},
       budgetFilter: {projects: ['projects/test-project'], services: ['services/152E-C115-5142']}}]}, /over A\$10: it is A\$50/],

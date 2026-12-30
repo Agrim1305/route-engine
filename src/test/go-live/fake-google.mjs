@@ -21,7 +21,10 @@ appendFileSync(`${process.env.FAKE}/log`, `${JSON.stringify([basename(process.ar
 
 if (basename(process.argv[1]) === 'curl') {
   const body = value('--data');
-  if (!body) done(JSON.stringify({budgets: state.budgets}));
+  if (!body) {
+    if (state.unreadable && state.budgets.some(each => each.spendCap)) done('{"error": {"message": "try later"}}', 22);
+    done(JSON.stringify({budgets: state.budgets}));
+  }
   const budget = JSON.parse(body);
   if (budget.spendCap && state.refuseCap) done('{"error": {"message": "not for this account"}}', 22);
   if (budget.spendCap) budget.spendCap.outputState = state.capState ?? 'CONFIGURED';

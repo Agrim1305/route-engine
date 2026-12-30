@@ -101,10 +101,19 @@ find_budget() {
     return cap.spendCap.reconciling ? "changing" : cap.spendCap.outputState ?? "unknown";
   })()' "$1" "$run" "projects/$number" "projects/$project"
 }
+make_budget() {
+  local reply
+  reply=$(ask_budgets POST "$bill/budgets" "$1") || { echo "Google's answer: $reply" >&2; return 1; }
+}
+cap_state() {
+  local state
+  if state=$(find_budget cap); then echo "$state"; else echo "its status could not be read"; fi
+}
 cap_by_hand() {
   cat >&2 <<TEXT
 
-The spend cap could not be confirmed (it says: $1). Nothing has been made public.
+The spend cap could not be confirmed (it says: $1). This run has made nothing public.
+If the service was public already, it still is. To switch it off: gcloud run services update $service --region $region --scaling=0
 To set it by hand:
   1. Open https://console.cloud.google.com/billing and choose your billing account, then "Budgets & alerts".
   2. If the list has "route-engine cap at A\$10", look at its spend cap status. If it says "Configured", go to step 7.
@@ -118,15 +127,15 @@ TEXT
   exit 1
 }
 found=$(find_budget email) || stop "cannot read the budgets. If the services were only just switched on, wait five minutes and run this again."
-[ "$found" = email ] || ask_budgets POST "$bill/budgets" "$email_budget" > /dev/null || stop "the budget email was not made"
+[ "$found" = email ] || make_budget "$email_budget" || stop "the budget email was not made"
 [ "$(find_budget email)" = email ] || stop "the budget email was made but cannot be found again"
 echo "Budget email: there. Google sends it to you as the owner, at A\$2.50, A\$4.50 and A\$5."
-state=$(find_budget cap)
+state=$(cap_state)
 if [ "$state" = none ]; then
-  ask_budgets POST "$bill/budgets" "$cap_budget" > /dev/null || cap_by_hand "Google refused it, above"
+  make_budget "$cap_budget" || cap_by_hand "Google refused it, above"
 fi
 for try in 1 2 3 4 5 6 7 8 9 10 11 12; do
-  state=$(find_budget cap)
+  state=$(cap_state)
   [ "$state" != CONFIGURED ] || break
   sleep "${PAUSE:-10}"
 done
@@ -182,7 +191,7 @@ alert=$(json it.displayName < scripts/google/alert.json)
   gcloud monitoring dashboards create --config-from-file scripts/google/dashboard.json
 
 step "9. Make the service public"
-state=$(find_budget cap)
+state=$(cap_state)
 [ "$state" = CONFIGURED ] || cap_by_hand "$state"
 gcloud run services update $service --region $region --max 1 --no-invoker-iam-check
 
