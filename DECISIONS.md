@@ -839,7 +839,7 @@ Entries 52 and 54 replace the first three points: the names, how they are placed
 
 ## 57. A new look
 Replaces entry 52.
-- **Chosen:** a light map by day, a dark one when the device asks for it, and one red for the route and the main button. No glow. The design is Agrim's prototype; its router, graph
+- **Chosen:** a light map by day, a dark one when the device asks for it, and one red for the route and the main button. No glow. The design follows a working prototype; its router, graph
   and demo data are not used.
 - **Why:** the page should show within a few seconds that it is an engineering project. So the panel says what the two searches found, shows how many junctions each checked as
   two bars, and links to "How it's tested" and "Code". The dark, glowing map was only a look, and gave these one small line.
