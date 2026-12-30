@@ -974,7 +974,7 @@ From `results/map-dark.json`, which says how each was measured. All on this Mac,
 **Sizes** are in [DECISIONS.md](DECISIONS.md), entries 52 to 55.
 
 **Routes against the roads drawn:** across all 400 <!-- claim: results/map-dark.json /routesToRoadsDrawn/routes --> random routes on the whole map, checked every 5 m or less, the farthest any was from a drawn road is
-2.26 <!-- claim: results/map-dark.json /routesToRoadsDrawn/farthestMetres --> m. Agrim's own check of 400 other routes had found 2.3 m at most.
+2.26 <!-- claim: results/map-dark.json /routesToRoadsDrawn/farthestMetres --> m. A separate check of 400 other routes during review had found 2.3 m at most.
 
 ### Drawing speed, before and after
 
@@ -1072,3 +1072,28 @@ To measure again: `node scripts/road_names.mjs --seed 2028`.
 are off. A* examined 22,961,444 <!-- claim: results/verify-map-redesign.json /work/astarNodesExamined --> nodes, the same as before. No Java changed, so the 28 bugs in the Java code were not planted again.
 
 **Planted bugs in the page:** 24 <!-- claim: results/planted-bugs-map-redesign.json /planted --> planted, 24 <!-- claim: results/planted-bugs-map-redesign.json /caught --> caught, one at a time on copies, by a throwaway script. Each named test was also run without the bug, and passed. They are listed in `results/planted-bugs-map-redesign.json`.
+
+## The image for going live
+
+From `results/container.json`: the image from `Dockerfile`, held to 512 MB and 1 processor in Docker on this Mac. **These are not Cloud Run figures.** Its processor, its start and its network are different, and nothing has run there.
+
+| | |
+|---|---|
+| Image, compressed, for Cloud Run's kind of processor (amd64) | 85.6 <!-- claim: results/container.json /image/amd64/compressedBytes /1e6 --> MB |
+| The same, unpacked | 228 <!-- claim: results/container.json /image/amd64/unpackedBytes /1e6 --> MB |
+| Start until it answers, middle of 10 | 611 <!-- claim: results/container.json /untilItAnswersMs/median --> ms |
+| Slowest of the 10 | 762 <!-- claim: results/container.json /untilItAnswersMs/slowest --> ms |
+| Most memory the program held, just started | 105 <!-- claim: results/container.json /afterStarting/programPeakMb --> MB |
+| Most memory the program held, after 1,500 searches | 131 <!-- claim: results/container.json /after1500Searches/programPeakMb --> MB |
+| Time to stop | 219 <!-- claim: results/container.json /stopMs --> ms |
+
+- **Start** is counted from the `docker run` command, so it includes Docker's own work. The image was already on the Mac.
+- **Memory** is the program's own peak as Linux reports it. All but the size was measured with the arm64 image, because this Mac would only imitate amd64.
+- **The 1,500 searches** were the 20 golden routes in turn, both searches, with their paths, at 5 a second. That is the real daily limit, reached with a real clock: search 1,501 was refused.
+
+**Checked in the container:** the 20 golden routes to the millisecond; another site refused; too large, garbled and random requests refused; the limits for one visitor, for everyone and for the day; a forged address in front of the real one; no
+coordinate or address in the log; the program running as user 10001, unable to write to its own folder; and the page built for GitHub Pages getting a route from it in headless Chrome.
+**A wrong graph** stops the image build at the checksum. To run them again: `node --test --test-timeout=600000 src/test/go-live/container.test.mjs`.
+
+**Planted bugs in the Java code:** 28 <!-- claim: results/planted-bugs-go-live.json /caught --> of 28 <!-- claim: results/planted-bugs-go-live.json /planted --> caught, after the daily limit changed.
+`./pfx verify --out results/verify-go-live.json`: 0 <!-- claim: results/verify-go-live.json /mismatches --> differences between A* and Dijkstra, and 0 <!-- claim: results/verify-go-live.json /golden/failed --> golden routes off.

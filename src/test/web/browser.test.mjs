@@ -245,6 +245,37 @@ test('two clicks give a route from the real service', async () => {
   assert.deepEqual(page.problems, []);
 });
 
+test('the page built for GitHub Pages works in its folder, saved example first', async () => {
+  // ROUTE_SERVICE tries it with a service that is already running for the page at http://localhost:PAGE_PORT.
+  let address = process.env.ROUTE_SERVICE;
+  const port = await listen(createServer((request, reply) => {
+    const file = join(root, 'target/pages', request.url.replace(/^\/route-engine\//, '').replace(/^$/, 'index.html'));
+    if (!request.url.startsWith('/route-engine/') || !existsSync(file)) return reply.writeHead(404).end();
+    return reply.writeHead(200, {'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream'}).end(readFileSync(file));
+  }), Number(process.env.PAGE_PORT ?? 0));
+  const origin = `http://localhost:${port}`;
+  if (!address) {
+    const jar = ['-jar', join(root, 'target/pfx.jar')];
+    const graph = join(root, 'target/pages-test.graph');
+    execFileSync('java', [...jar, 'build-graph', '--edges', join(root, 'src/test/resources/fixture/cbd.edges.tsv'), '--out', graph]);
+    const service = spawn('java', [...jar, 'serve', '--graph', graph, '--port', '0', '--public', origin], {stdio: ['ignore', 'pipe', 'inherit']});
+    cleanUp.push(() => service.kill());
+    address = `http://127.0.0.1:${JSON.parse((await createInterface({input: service.stdout})[Symbol.asyncIterator]().next()).value).port}`;
+  }
+  execFileSync('node', [join(root, 'scripts/build_pages.mjs'), address]);
+
+  const page = await open(`${origin}/route-engine/`, {example: true});
+  const [a, b] = [[800, 250], [1000, 550]];
+  const [[top, left], [bottom, right]] = await page.places(a, b);
+  const city = [a[0] + (138.6 - left) / (right - left) * (b[0] - a[0]), a[1] + (-34.92 - top) / (bottom - top) * (b[1] - a[1])];
+  for (let i = 0; i < 3; i++) await page.mouse('mouseWheel', ...city, {deltaX: 0, deltaY: -400, button: 'none'});
+  await sleep(500); // for any answer about the first two places
+  await page.places(city, [city[0], city[1] + 60]);
+  await page.until(SAME);
+  assert.ok(page.urls.every(url => url.startsWith(`${origin}/route-engine/`) || url === `${address}/route`), `${page.urls}`);
+  assert.deepEqual(page.problems, []);
+});
+
 test('each refusal has its message', async () => {
   let answer;
   const page = await stubbed(form => answer(form));
@@ -981,7 +1012,7 @@ test('the sheet on a phone opens and folds by dragging, and its links can be rea
   assert.equal(await open(), 'true');
   await page.run("document.querySelector('nav a').scrollIntoView()");
   const reached = await page.run("[...document.querySelectorAll('nav a')].map(a => { const {left, top, width, height} = a.getBoundingClientRect(); return document.elementFromPoint(left + width / 2, top + height / 2) === a; })");
-  assert.deepEqual(reached, [true, true]);
+  assert.deepEqual(reached, [true, true, true]);
   await page.run("document.getElementById('panel').scrollTop = 0");
   [x, y] = await grip();
   await page.drag([x, y], [x, y + 250]);

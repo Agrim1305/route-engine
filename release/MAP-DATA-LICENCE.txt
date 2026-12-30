@@ -1,0 +1,11 @@
+Road data for route-engine, https://github.com/Agrim1305/route-engine
+
+adelaide.edges.tsv   the list of roads, made from OpenStreetMap by scripts/prepare_data.py
+adelaide.graph       the same roads as the route service reads them, made from that list by "./pfx build-graph"
+SHA256SUMS           checksums: "shasum -a 256 -c SHA256SUMS" checks both
+
+The OpenStreetMap data is as of 17 December 2026.
+
+Map data (c) OpenStreetMap contributors, https://www.openstreetmap.org/copyright
+Both files are available under the Open Database License (ODbL) 1.0:
+https://opendatacommons.org/licenses/odbl/1-0/

@@ -17,7 +17,7 @@ import java.util.regex.Pattern;
  * It is all kept in memory, so a new service starts afresh. Addresses are never logged.
  */
 final class Limits {
-    static final int DAILY = 2_000; // searches; the page makes two for a route
+    static final int DAILY = 1_500; // searches; the page makes two for a route
     static final int VISITORS = 10_000; // remembered at once
     private static final int VISITOR_BURST = 10;
     private static final double VISITOR_PER_SECOND = 1;

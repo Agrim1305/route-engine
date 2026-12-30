@@ -1,0 +1,20 @@
+{
+  "displayName": "Route service",
+  "gridLayout": {
+    "columns": "2",
+    "widgets": [
+      {"title": "Requests a second", "xyChart": {"dataSets": [{"plotType": "LINE", "timeSeriesQuery": {"timeSeriesFilter": {
+        "filter": "resource.type = \"cloud_run_revision\" AND resource.labels.service_name = \"route-engine\" AND metric.type = \"run.googleapis.com/request_count\"",
+        "aggregation": {"alignmentPeriod": "60s", "perSeriesAligner": "ALIGN_RATE", "crossSeriesReducer": "REDUCE_SUM"}}}}]}},
+      {"title": "Errors by type (429 is a limit, 5xx is a fault or too busy)", "xyChart": {"dataSets": [{"plotType": "STACKED_BAR", "timeSeriesQuery": {"timeSeriesFilter": {
+        "filter": "resource.type = \"cloud_run_revision\" AND resource.labels.service_name = \"route-engine\" AND metric.type = \"run.googleapis.com/request_count\" AND metric.labels.response_code_class = one_of(\"4xx\", \"5xx\")",
+        "aggregation": {"alignmentPeriod": "60s", "perSeriesAligner": "ALIGN_DELTA", "crossSeriesReducer": "REDUCE_SUM", "groupByFields": ["metric.labels.response_code"]}}}}]}},
+      {"title": "Time that 99 in 100 replies beat (p99)", "xyChart": {"dataSets": [{"plotType": "LINE", "timeSeriesQuery": {"timeSeriesFilter": {
+        "filter": "resource.type = \"cloud_run_revision\" AND resource.labels.service_name = \"route-engine\" AND metric.type = \"run.googleapis.com/request_latencies\"",
+        "aggregation": {"alignmentPeriod": "60s", "perSeriesAligner": "ALIGN_DELTA", "crossSeriesReducer": "REDUCE_PERCENTILE_99"}}}}]}},
+      {"title": "Copies running", "xyChart": {"dataSets": [{"plotType": "STACKED_AREA", "timeSeriesQuery": {"timeSeriesFilter": {
+        "filter": "resource.type = \"cloud_run_revision\" AND resource.labels.service_name = \"route-engine\" AND metric.type = \"run.googleapis.com/container/instance_count\"",
+        "aggregation": {"alignmentPeriod": "60s", "perSeriesAligner": "ALIGN_MAX", "crossSeriesReducer": "REDUCE_SUM", "groupByFields": ["metric.labels.state"]}}}}]}}
+    ]
+  }
+}

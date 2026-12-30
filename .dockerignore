@@ -1,0 +1,4 @@
+*
+!target/pfx.jar
+!data/adelaide.graph
+!release/SHA256SUMS
