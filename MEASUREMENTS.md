@@ -2,8 +2,20 @@
 
 For every measurement: the prediction (written down first), the result, and what was surprising.
 
-Results come from commands in this repo and are saved as JSON under `results/`, together with the
-command, machine, JDK, power source, load average, date and commit. A figure followed by a `claim:`
+Most results come from `pfx` commands in this repo and are saved as JSON under `results/`, together with
+the command, machine, JDK, power source, load average, date and commit. These were made in other ways, and
+their files hold only part of that:
+
+- **Throwaway scripts, not kept in the repo:** `map-page-design.json`, the drawing and compression times in
+  `map-page-build.json`, the drawing times in `map-dark.json`, the download and drawing figures in
+  `map-redesign.json`, and `planted-bugs-map-redesign.json`.
+- **Other scripts and tests in the repo:** `container.json`, `road-names.json` and `nodelay-check.json`.
+- **Worked out from saved runs by scripts in the repo:** `isolated/summary.json`, `load-report.json` and the
+  summary of each part in `load/`. The runs behind them have the full details.
+- **Calculated, not measured:** `go-live-costs.json`, and the costs in `map-page-design.json`.
+- **No saved file:** the Google Maps figures, typed in by hand, and one-off checks, which say so where they appear.
+
+A figure followed by a `claim:`
 comment (hidden when rendered) is checked against that JSON by `ClaimsTest` at the precision shown.
 Predictions are not checked. MB means 1,000,000 bytes.
 
@@ -843,6 +855,8 @@ collection done alongside the searches or the cost of allocating and clearing th
 
 **3,299,895 <!-- claim: results/load-report.json /replies/checked --> replies checked, 0 <!-- claim: results/load-report.json /replies/wrong --> wrong:** every successful `/route` reply in the measured steps of all 29 <!-- claim: results/load-report.json /replies/runs --> runs, against `pfx route`
 (DECISIONS.md, entry 35). Warm-up replies are not checked, and `/health` replies carry no route.
+The replies repeat 1,000 pairs of places, and `pfx route` uses the same search code. So this shows that the service gave the same
+answers under load, not that the search is right. `pfx verify` checks the search, partly against a separate, simpler Dijkstra.
 
 ### Noise and the regression check
 
@@ -1070,6 +1084,7 @@ To measure again: `node scripts/road_names.mjs --seed 2028`.
 
 `./pfx verify --out results/verify-map-redesign.json`: A* against Dijkstra differ on 0 <!-- claim: results/verify-map-redesign.json /mismatches --> pairs, Dijkstra against the separate one on 0 <!-- claim: results/verify-map-redesign.json /plainDijkstra/mismatches -->, and 0 <!-- claim: results/verify-map-redesign.json /golden/failed --> golden routes
 are off. A* examined 22,961,444 <!-- claim: results/verify-map-redesign.json /work/astarNodesExamined --> nodes, the same as before. No Java changed, so the 28 bugs in the Java code were not planted again.
+(Note, 31 December 2026: not all 28 are in Java code. Two are in Python scripts and one is in this file.)
 
 **Planted bugs in the page:** 24 <!-- claim: results/planted-bugs-map-redesign.json /planted --> planted, 24 <!-- claim: results/planted-bugs-map-redesign.json /caught --> caught, one at a time on copies, by a throwaway script. Each named test was also run without the bug, and passed. They are listed in `results/planted-bugs-map-redesign.json`.
 
@@ -1098,4 +1113,4 @@ coordinate or address in the log; the program running as user 10001, unable to w
 **Planted bugs:** 28 <!-- claim: results/planted-bugs-daily-limit.json /planted --> planted bugs, 24 <!-- claim: results/planted-bugs-daily-limit.json /distinctCodeChanges --> of them distinct code changes, and all 28 <!-- claim: results/planted-bugs-daily-limit.json /caught --> caught. This ran on 31 December 2026 on a clean copy of `f5a6994`,
 after the daily limit changed. The run in `results/planted-bugs-go-live.json` tested the commit before that change.
 
-`./pfx verify --out results/verify-go-live.json`: 0 <!-- claim: results/verify-go-live.json /mismatches --> differences between A* and Dijkstra, and 0 <!-- claim: results/verify-go-live.json /golden/failed --> golden routes off.
+`./pfx verify --out results/verify-daily-limit.json`, on a clean copy of the same commit: 0 <!-- claim: results/verify-daily-limit.json /mismatches --> differences between A* and Dijkstra, and 0 <!-- claim: results/verify-daily-limit.json /golden/failed --> golden routes off.

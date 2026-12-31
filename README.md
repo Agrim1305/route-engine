@@ -1,17 +1,17 @@
 # route-engine
 
-A driving-route engine for Greater Adelaide, with checks that catch wrong routes before a change is released.
+A driving-route engine for Greater Adelaide, with checks designed to catch wrong routes before a change is released.
 
 ![A light map of Greater Adelaide with a red route from Victoria Square to Mount Barker, and a panel with 23 min, 32.5 km, the junctions each search checked and the main roads](docs/map.png)
 
 Give it two places and it finds the fastest drive between them, from this map page, from the command line (`pfx`) or over
-HTTP. A fast search is checked against simpler ones, bugs are planted to prove the tests catch them, and measured figures
-are tied to saved results.
+HTTP. A fast search is checked against simpler ones, bugs are planted by hand to test the checks, and most measured figures
+are tied to saved results (not the Google Maps comparison or one-off checks).
 
 **The map covers Gawler to Willunga, and out to Mount Barker.** The load test ran on all of it.
 
 - **Load test:** 1,800 <!-- claim: results/load/climb.json /astar/middle/top --> requests a second on one MacBook Air with under 1% failing. 99 in 100 of the
-  successful replies came within 10.0 <!-- claim: results/load/climb.json /astar/middle/latencyMillis/p99 --> ms, a figure known as the p99.
+  successful replies came within 10.0 <!-- claim: results/load/climb.json /astar/middle/latencyMillis/p99 --> ms, a figure known as the p99, in the middle of three runs ([range](MEASUREMENTS.md#step-5-the-load-test)).
 - **Answers checked:** all 3,299,895 <!-- claim: results/load-report.json /replies/checked --> successful replies matched the answers from `pfx route`. They repeat
   1,000 pairs of places, and the expected answers use the same search code, so this catches faults under load and not faults
   in the search. For those, `pfx verify` checks A*'s routes against Dijkstra's, and some of them against a separate, simpler
