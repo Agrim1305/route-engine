@@ -1,19 +1,21 @@
 # route-engine
 
-Finds the fastest drive between any two places in Greater Adelaide, like the routing part of Google Maps.
+A driving-route engine for Greater Adelaide, with checks that catch wrong routes before a change is released.
 
 ![A light map of Greater Adelaide with a red route from Victoria Square to Mount Barker, and a panel with 23 min, 32.5 km, the junctions each search checked and the main roads](docs/map.png)
 
-It works from this map page, from the command line (`pfx`) or over HTTP. It is interesting for how it shows its answers
-are right: a fast search is checked against simpler ones, bugs are planted to prove the tests catch them, and measured
-figures are tied to saved results.
+Give it two places and it finds the fastest drive between them, from this map page, from the command line (`pfx`) or over
+HTTP. A fast search is checked against simpler ones, bugs are planted to prove the tests catch them, and measured figures
+are tied to saved results.
 
-**It covers all of Greater Adelaide: Gawler to Willunga, and out to Mount Barker.** The load test ran on that whole map.
+**The map covers Gawler to Willunga, and out to Mount Barker.** The load test ran on all of it.
 
 - **Load test:** 1,800 <!-- claim: results/load/climb.json /astar/middle/top --> requests a second on one MacBook Air with under 1% failing. 99 in 100 of the
   successful replies came within 10.0 <!-- claim: results/load/climb.json /astar/middle/latencyMillis/p99 --> ms, a figure known as the p99.
-- **Answers checked:** all 3,299,895 <!-- claim: results/load-report.json /replies/checked --> successful replies matched the answers from `pfx route`. Separately, `pfx verify`
-  checks A*'s routes against Dijkstra's.
+- **Answers checked:** all 3,299,895 <!-- claim: results/load-report.json /replies/checked --> successful replies matched the answers from `pfx route`. They repeat
+  1,000 pairs of places, and the expected answers use the same search code, so this catches faults under load and not faults
+  in the search. For those, `pfx verify` checks A*'s routes against Dijkstra's, and some of them against a separate, simpler
+  Dijkstra.
 - **Limits:** the client shared the laptop, requests were evenly spaced and there was no real network ([details](#load-test)).
 
 ```mermaid
@@ -192,7 +194,8 @@ On one MacBook Air (M4) and the full Greater Adelaide graph, `/route` with A* an
 The two columns are at different rates, so they do not compare the algorithms. At the same 1,200 a second, p99 was
 5.3 <!-- claim: results/load-report.json /passedByAllRuns/1200/astar/p99/middle --> ms with A* and 6.8 <!-- claim: results/load-report.json /passedByAllRuns/1200/dijkstra/p99/middle --> ms with Dijkstra; at 1,000 and below, Dijkstra's was slightly lower.
 
-All 3,299,895 <!-- claim: results/load-report.json /replies/checked --> replies checked matched `pfx route`. **Limits:** the client ran on the same laptop, requests were
+All 3,299,895 <!-- claim: results/load-report.json /replies/checked --> replies checked matched `pfx route`. They repeat 1,000 pairs of places, and the
+expected answers use the same search code. **Limits:** the client ran on the same laptop, requests were
 evenly spaced and there was no real network, so this is not what a server would do under real traffic. A*'s p99 ranged from
 8.1 <!-- claim: results/load-report.json /passedByAllRuns/1800/astar/p99/lowest --> to 11.2 <!-- claim: results/load-report.json /passedByAllRuns/1800/astar/p99/highest --> ms in these runs and was about 6 <!-- claim: results/load-report.json /topRateWithQueue16/p99/middle --> ms in shorter ones at the same rate; heat may be the reason, but that
 was not shown. One of Dijkstra's three runs was ended by the client. Details are in

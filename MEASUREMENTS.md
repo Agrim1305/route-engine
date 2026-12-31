@@ -1095,5 +1095,7 @@ From `results/container.json`: the image from `Dockerfile`, held to 512 MB and 1
 coordinate or address in the log; the program running as user 10001, unable to write to its own folder; and the page built for GitHub Pages getting a route from it in headless Chrome.
 **A wrong graph** stops the image build at the checksum. To run them again: `node --test --test-timeout=600000 src/test/go-live/container.test.mjs`.
 
-**Planted bugs in the Java code:** 28 <!-- claim: results/planted-bugs-go-live.json /caught --> of 28 <!-- claim: results/planted-bugs-go-live.json /planted --> caught, after the daily limit changed.
+**Planted bugs:** 28 <!-- claim: results/planted-bugs-daily-limit.json /planted --> planted bugs, 24 <!-- claim: results/planted-bugs-daily-limit.json /distinctCodeChanges --> of them distinct code changes, and all 28 <!-- claim: results/planted-bugs-daily-limit.json /caught --> caught. This ran on 31 December 2026 on a clean copy of `f5a6994`,
+after the daily limit changed. The run in `results/planted-bugs-go-live.json` tested the commit before that change.
+
 `./pfx verify --out results/verify-go-live.json`: 0 <!-- claim: results/verify-go-live.json /mismatches --> differences between A* and Dijkstra, and 0 <!-- claim: results/verify-go-live.json /golden/failed --> golden routes off.
