@@ -1,6 +1,6 @@
 # Going live
 
-Nothing here has been done yet: the map is not online. These are the steps to put it there, watch what it costs and switch it off.
+The map is not online yet. The map data Release was published on 30 December 2026 ([step 5](#5-publish-the-map-data)). These are the steps to put it there, watch what it costs and switch it off.
 
 **[Not tested]** marks a step that has never been tried on the real Google or GitHub. The scripts were tried with a stand-in, and their options
 were checked against Google's own `gcloud` program, version 596.0.2, without signing in. So expect a surprise or two, and stop if you see something
@@ -15,6 +15,7 @@ the first deploy downloads the map data from the Release, and the page has to kn
 
 - **Normal use: about A$0.01 a month** for 1,000 visits, worked out from Google's prices and not yet seen on a bill ([DECISIONS.md](../DECISIONS.md), entry 46).
 - **During the 90-day trial,** use comes out of Google's US$300 credit, and Google does not bill you unless you upgrade.
+- **Google may ask for a one-time prepayment** before the billing account becomes active. It asked for A$50 on 31 December 2026. Its message says the money is refundable if the account is closed.
 - **The spend cap is not instant.** Google says so, and says that anything over it is billed as normal.
 - **About A$100 is the planned worst case. It is not guaranteed.** A faster attack or a slower cap would cost more.
 - **Nobody knows yet if a trial account can have a spend cap.** Google's pages do not say. You find out in step 4, before anything is public.
@@ -44,8 +45,9 @@ The 90 days begin when you sign up, so do all of this first.
 3. At the top of the console, open the project list and choose **New project**. Name it `route-engine`. Google may add numbers to make the **project ID**. You need the ID, not the name.
    - **You should see:** the project's page, with its ID.
 4. Open **Billing** in the menu and check that the project is linked to your billing account.
+   - **If Google asks for a prepayment,** the billing account is not active until you pay it: see [the costs](#what-it-could-cost-first).
 
-**Cost:** nothing. An empty project is free.
+**Cost:** the prepayment, if Google asks for one. An empty project is free.
 
 ## 3. Run the setup script
 
@@ -108,17 +110,17 @@ answering. If you lift the cap yourself, it does not act again that month.
 
 ## 5. Publish the map data
 
-This needs no Google account, so you may do it sooner. It must come before the first deploy, which downloads the graph from it. It makes the files public.
+**Done:** the [Release](https://github.com/Agrim1305/route-engine/releases/tag/map-data-2026-12-17) was published on 30 December 2026, so go on to step 6. The first deploy downloads the graph from it.
 
-On your Mac, in the project's folder:
+This is how it was made. On a Mac, in the project's folder:
 
 ```bash
 scripts/prepare_release.sh
 ```
 
-It checks both files, rebuilds the graph from the road list to show that they match, and prints one `gh release create` command. Run that command. **[Not tested]**: it has never been run.
+It checks both files, rebuilds the graph from the road list to show that they match, and prints one `gh release create` command, which makes the files public.
 
-- **You should see:** a Release called "Map data, 17 December 2026" with four files.
+- **What is there:** a Release called "Map data, 17 December 2026" with four files.
 - **Cost:** nothing.
 
 ## 6. The first deploy
@@ -199,6 +201,9 @@ gcloud run services update route-engine --region australia-southeast2 --scaling=
 
 The map stays up and says the server is not answering. Requests already being answered finish. No deploy turns it back on. If a deploy was running, check that its job
 says `The test address is gone.`
+
+**While it is off, later changes to `main` show a red `deploy` job.** That is the deploy stopping, as it should. To make the job skip instead, remove the `GCP_PROJECT` variable
+in GitHub, under **Settings, Secrets and variables, Actions, Variables**. Add it back when you switch the service on again. The `pages` job waits for `deploy`, so the page is not updated either way.
 
 To switch it on again:
 

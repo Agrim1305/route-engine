@@ -527,6 +527,8 @@ The second, everything for going live that needs no Google account, is built too
 changed. Nothing is deployed and no account exists. Sizes and memory come
 from throwaway scripts (`results/map-page-design.json`); what the build measured again is in `results/map-page-build.json`. Prices were read that day from Google's own pages.
 
+**Note, 31 December 2026:** the map data Release is now published, and a Google project was created on this day. Billing is not active yet, and nothing is deployed.
+
 ## 39. Two parts, two pull requests
 - **Proposed:** GitHub Pages serves the page and the road files. Google Cloud Run runs `pfx serve` and answers route requests only.
 - **Why apart:** the map draws at once, even while the service is starting, and drawing it costs the service nothing.
@@ -703,6 +705,7 @@ Google's prices: [Cloud Run](https://cloud.google.com/run/pricing), [data sent](
   [trial](https://docs.cloud.google.com/free/docs/free-cloud-features) and its [questions](https://cloud.google.com/signup-faqs) do not say. So **before the link is shared**, Agrim sets the cap and sees its status read "Configured".
   Then a small cap is set on the separate load-test copy's own project, to see it pause and how late it acts. If the trial refuses a cap, the link waits
   until the account is a paid one with the cap set. During the trial Google does not bill, so the risk begins with the paid account.
+  (On 31 December 2026 Google asked for a one-time prepayment of A$50 before billing becomes active.)
 - **The trial:** US$300 for [90 days](https://docs.cloud.google.com/free/docs/free-cloud-features). Unless the account is upgraded to a paid one, everything stops when it ends.
 - **Alerts** are free for now; Google plans to charge from September 2027 at the earliest.
 - **Switching off:** one command stops all route requests. The map stays up and says the server is not answering. The stored images stay, inside the free tier.
@@ -901,6 +904,8 @@ The prototype showed every junction in the order the searches checked it. The se
 ## 63. Getting ready to go live
 Built on 2026-12-30. **Nothing is deployed or published, and no Google account exists.** The steps are in [docs/GO-LIVE.md](docs/GO-LIVE.md). Entries 43 to 49 were followed except as below.
 
+**Note, 31 December 2026:** the map data Release was published on 30 December, and a Google project was created on 31 December. Billing is not active yet, and nothing is deployed.
+
 **Where Google's pages differ from those entries,** all read on 2026-12-30:
 
 | Now | Page | So |
@@ -931,3 +936,4 @@ pull request from someone's copy no such permission, and if a branch in this rep
 
 **Tests:** `src/test/go-live/scripts.test.mjs` runs in CI, with a stand-in for Google that I wrote, so it can share my mistakes. `container.test.mjs` uses the real graph, which is not in Git, so it is run by hand.
 **Not tested at all:** anything on the real Google, the Release and Pages. `docs/GO-LIVE.md` marks each such step.
+(Note, 31 December 2026: the Release is now published. The first deploy, which downloads the graph from it, has not run.)
